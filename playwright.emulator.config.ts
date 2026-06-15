@@ -1,0 +1,35 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Emulator-backed E2E: the full gameplay flow (sign in -> create room -> add bot -> start -> play)
+// against the Firebase emulators. Run via `npm run test:e2e:gameplay`, which builds the functions
+// bundle and wraps this in `firebase emulators:exec` (auth + database + functions). Kept separate
+// from playwright.config.ts so the backend-free smoke suite stays fast and credential-free.
+const PORT = 3211;
+const baseURL = `http://localhost:${PORT}`;
+
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: '**/gameplay.spec.ts',
+  fullyParallel: false, // a single shared emulator backend; keep room state from colliding
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: { baseURL, trace: 'on-first-retry' },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: {
+    command: `npx next dev -p ${PORT}`,
+    url: baseURL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+    // Point the client at the local emulators. The Firebase config values are placeholders - the
+    // emulators ignore credentials - but the SDK still requires them to initialize.
+    env: {
+      NEXT_PUBLIC_USE_EMULATORS: 'true',
+      NEXT_PUBLIC_FIREBASE_API_KEY: 'test-api-key',
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: 'test.firebaseapp.com',
+      NEXT_PUBLIC_FIREBASE_DATABASE_URL: 'https://test-default-rtdb.firebaseio.com',
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'test',
+      NEXT_PUBLIC_FIREBASE_APP_ID: 'test-app-id',
+    },
+  },
+});

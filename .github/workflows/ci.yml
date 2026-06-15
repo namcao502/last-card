@@ -47,6 +47,15 @@ jobs:
       - name: Engine unit tests
         run: npm run test:engine
 
+      - name: Functions unit tests (serde, auth)
+        run: npm --prefix functions test
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Functions emulator tests (RTDB rules + game integration)
+        run: npm run test:emulator
+
       - name: Production build
         run: npm run build
 

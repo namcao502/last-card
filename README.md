@@ -25,7 +25,7 @@ re-validated server-side inside an RTDB transaction (`applyAuthoritative`).
 
 ```
 npm install
-npm run test:engine            # engine unit tests (101)
+npm run test:engine            # engine unit tests (138)
 
 # In one shell - emulators (requires Java):
 npx firebase emulators:start --only functions,database,auth
@@ -43,7 +43,7 @@ import). For a real project, fill `.env.local`; for deploy, `apphosting.yaml`.
 Last Card is THE ruleset; what you tune is the **deck composition** (per-card counts) plus a few
 settings, all in `RuleConfig` (`packages/engine/src/config.ts`). The lobby's Deck Config screen edits
 these (see `lib/config-fields.ts`). The resolved rules are documented in
-`docs/last-card-design.md` (RD1-RD20); the source ruleset is `docs/last-card-rules.md`.
+`docs/last-card-design.md` (RD1-RD22); the source ruleset is `docs/last-card-rules.md`.
 
 ### Adding a new card kind
 
@@ -57,7 +57,10 @@ these (see `lib/config-fields.ts`). The resolved rules are documented in
 | Suite | Command |
 |-------|---------|
 | Engine (pure) | `npm run test:engine` |
-| Functions serde | `npx vitest run --root functions test/serde.test.ts` |
-| RTDB rules (needs Java emulator) | `npx firebase emulators:exec --only database "npx vitest run --root functions test/rules.test.ts"` |
+| Functions unit (serde, auth) | `npm --prefix functions test` |
+| Functions emulator (RTDB rules + game integration, needs Java) | `npm run test:emulator` |
+| E2E smoke (no backend) | `npm run test:e2e` |
+| E2E gameplay (emulators, needs Java) | `npm run test:e2e:gameplay` |
 
-See `docs/DEPLOY.md` for deployment.
+CI runs everything except the gameplay E2E (it drives the Auth emulator's sign-in widget and is run
+manually for now). See `docs/DEPLOY.md` for deployment.

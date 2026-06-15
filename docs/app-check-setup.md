@@ -2,7 +2,7 @@
 
 App Check binds backend access (RTDB reads + callable Cloud Functions) to the real app, blocking
 scripted/abusive clients that have your public Firebase config. The **code is already wired** (client
-init in `lib/firebase.ts`, callable enforcement in `functions/src/firebase.ts`) but stays **inert
+init in `lib/firebase/app.ts`, callable enforcement in `functions/src/firebase.ts`) but stays **inert
 until you do the console + env steps below**, so nothing breaks before it's configured.
 
 ## 1. Console: register the app

@@ -108,7 +108,7 @@ only non-anonymous (Google) users may act. Mirrored on the client (`SignInGate`)
 
 - `cards.ts` — `Card`, `CardKind`, `CardColor`, `buildDeck`, `cardName`, `cardPoints`.
 - `config.ts` — `RuleConfig` (zod), `DEFAULT_CONFIG`, `mergeConfig` (validates), `deckTotal`.
-- `state.ts` — `GameState`, `PlayerState`, `LogEntry`, `createGame`, turn helpers (`nextActiveIndex`, `recycleTarget`).
+- `state.ts` — `GameState`, `PlayerState`, `LogEntry`, `createGame`, turn helpers (`nextActiveIndex`, `recycleTarget`, `activeId`).
 - `combos.ts` — `classifySet`: validates multi-card plays (pair/run/pairsRun/x2/single).
 - `rules.ts` — `isMoveLegal` (pure, exhaustive legality), `isPlayable`, `getPlayableCards`, `canStackDraw`.
 - `moves.ts` — `applyMove` (immutable: always `clone()` first), effect resolution, draw stacks, duel/bomb sub-phases, `skipTurn`, `forfeit`, `seatPlayer`.
@@ -116,14 +116,15 @@ only non-anonymous (Google) users may act. Mirrored on the client (`SignInGate`)
 - `bot.ts` — `botChooseMove` AI. `rng.ts` — seeded deterministic RNG.
 
 `GameState.phase` is `playing | duel | bombResponse | gameOver`. The id of who must act depends on the
-phase (bomb response queue / duel `activeId` / `turnIndex`) — there are repeated `activeIdOf`-style
-helpers in game.ts, bots.ts, rules.ts, view.ts; keep them consistent if you touch turn logic.
+phase (bomb response queue / duel `activeId` / `turnIndex`); the single `activeId(state)` helper in
+`state.ts` resolves it for every call site (game.ts, bots.ts, rules.ts, view.ts) — use it rather than
+re-deriving the turn holder.
 
 ## Game rules
 
 Last Card is THE ruleset; what you tune is **deck composition** (per-card counts) + a few settings, all
 in `RuleConfig`. The lobby Deck Config screen edits these (`lib/config-fields.ts`). Resolved rules are
-documented as RD1–RD20 in `docs/last-card-design.md` (referenced throughout the engine, e.g. "RD19:
+documented as RD1–RD22 in `docs/last-card-design.md` (referenced throughout the engine, e.g. "RD19:
 cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`.
 
 ### Adding a new card kind (TDD — keep `npm run test:engine` green)
@@ -137,7 +138,7 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
 
 - **Region:** functions run in `asia-southeast1` — set in `functions/src/firebase.ts` `setGlobalOptions`
   (it must be there, not index.ts, because the function modules evaluate before index.ts's body) and
-  must match `getFunctions(app, 'asia-southeast1')` in `lib/firebase.ts`. A mismatch makes every
+  must match `getFunctions(app, 'asia-southeast1')` in `lib/firebase/functions.ts`. A mismatch makes every
   callable 404 silently.
 - **Repo layout:** the Next.js app lives at the **repo root** (`app/`, `components/`, `lib/`), not in an
   `apps/web/` subdir. The dated plan docs under `docs/plans/` describe the original `apps/web` +

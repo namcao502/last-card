@@ -95,6 +95,15 @@ export function recycleTarget(discardPile: Card[]): { card: Card; index: number 
 export const currentPlayer = (s: GameState): PlayerState => s.players[s.turnIndex];
 export const activePlayers = (s: GameState): PlayerState[] => s.players.filter(p => p.status === 'active');
 
+/** The id of the player who must act now, accounting for the duel / bomb sub-phases:
+ *  the bomb-response queue head, else the duel's active duelist, else the seat at turnIndex.
+ *  Returns undefined only for a malformed state (e.g. an empty bomb queue or bad turnIndex). */
+export function activeId(s: GameState): string | undefined {
+  return s.phase === 'bombResponse' && s.bombResponse ? s.bombResponse.pending[0]
+    : s.phase === 'duel' && s.duel ? s.duel.activeId
+    : s.players[s.turnIndex]?.id;
+}
+
 /** Index of the player `steps` active seats from `from`, in s.direction, skipping 'out' players. */
 export function nextActiveIndex(s: GameState, from: number, steps: number): number {
   const n = s.players.length;

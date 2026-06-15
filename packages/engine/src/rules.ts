@@ -1,5 +1,5 @@
 import { isBlack, isDraw, type Card, type CardColor } from './cards';
-import { topCard, recycleTarget, type GameState, type PendingDraw } from './state';
+import { topCard, recycleTarget, activeId, type GameState, type PendingDraw } from './state';
 import { classifySet } from './combos';
 import type { Move, LegalityResult } from './types';
 
@@ -54,10 +54,7 @@ export function getPlayableCards(state: GameState, playerId: string): Card[] {
 
 export function isMoveLegal(state: GameState, move: Move): LegalityResult {
   if (!['playing', 'duel', 'bombResponse'].includes(state.phase)) return { ok: false, reason: 'Game not in progress' };
-  const turnId = state.phase === 'bombResponse' ? state.bombResponse!.pending[0]
-    : state.phase === 'duel' ? state.duel!.activeId
-    : state.players[state.turnIndex].id;
-  if (move.playerId !== turnId) return { ok: false, reason: 'Not your turn' };
+  if (move.playerId !== activeId(state)) return { ok: false, reason: 'Not your turn' };
   const me = state.players.find(p => p.id === move.playerId);
   if (!me || me.status !== 'active') return { ok: false, reason: 'You are not in the game' };
 

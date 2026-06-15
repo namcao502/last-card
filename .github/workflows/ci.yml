@@ -29,6 +29,12 @@ jobs:
           node-version: 22
           cache: npm
 
+      # The Firebase emulators run on a JVM; firebase-tools requires JDK 21+.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Install dependencies (web)
         run: npm ci
 

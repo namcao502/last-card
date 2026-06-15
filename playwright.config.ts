@@ -8,6 +8,8 @@ const baseURL = `http://localhost:${PORT}`;
 // Firebase emulators + an auth bypass and is intentionally out of scope here.
 export default defineConfig({
   testDir: './e2e',
+  // The emulator-backed gameplay flow runs under playwright.emulator.config.ts, not here.
+  testIgnore: '**/gameplay.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

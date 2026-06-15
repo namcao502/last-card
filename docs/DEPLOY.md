@@ -42,7 +42,7 @@ grep -c buildDeck functions/lib/index.js   # > 0  => engine is inlined
 ## Notes
 
 - Region is `asia-southeast1` in both `functions/src/firebase.ts` (`setGlobalOptions`) and the client
-  (`lib/firebase.ts` `getFunctions(app, 'asia-southeast1')`). Keep them in sync - a mismatch makes every
+  (`lib/firebase/functions.ts` `getFunctions(app, 'asia-southeast1')`). Keep them in sync - a mismatch makes every
   callable 404 silently.
 - `functions/src/firebase.ts` (not `index.ts`) holds `setGlobalOptions`: the function modules evaluate
   before `index.ts`'s body runs, so the region must be set in the file they all import first.

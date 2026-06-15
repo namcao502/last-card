@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "test:engine": "vitest run packages/engine",
-    "test:e2e": "playwright test"
+    "test:rules": "firebase emulators:exec --only database \"npx vitest run --root functions test/rules.test.ts\"",
+    "test:emulator": "firebase emulators:exec --only database \"npx vitest run --root functions test/rules.test.ts test/game.integration.test.ts\"",
+    "test:e2e": "playwright test",
+    "test:e2e:gameplay": "npm --prefix functions run build && firebase emulators:exec --only auth,database,functions \"npx playwright test --config playwright.emulator.config.ts\""
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",

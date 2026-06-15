@@ -2,17 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import {
-  canStackDraw, isPlayable, classifySet, type Card, type CardColor, type CardKind, type Move, type LogEntry,
-} from '@last-card/engine';
-import { useRoom, type PublicState } from '@/lib/hooks/useRoom';
+import { classifySet, type Card, type Move, type LogEntry } from '@last-card/engine';
+import { useRoom } from '@/lib/hooks/useRoom';
 import { useHand } from '@/lib/hooks/useHand';
 import { usePresence } from '@/lib/hooks/usePresence';
 import { usePeek } from '@/lib/hooks/usePeek';
 import { useServerNow } from '@/lib/hooks/useServerNow';
 import { useAuth } from '@/lib/auth';
 import { callSubmitMove, callForceTimeout, callPauseGame, callResumeGame } from '@/lib/functions';
-import { Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from './GameCard';
@@ -23,34 +20,15 @@ import { RoundTable } from './RoundTable';
 import { ConnectionBanner } from './ConnectionBanner';
 import { RoundEndDialog } from './RoundEndDialog';
 import { LeaveRoomButton } from '@/components/lobby/LeaveRoomButton';
-import { CARD_COLORS, TIMING } from '@/lib/constants';
+import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
 import { LanguageToggle } from '@/components/LanguageToggle';
-
-const WILD_COLORS: CardColor[] = ['red', 'green', 'blue', 'yellow'];
-const TARGETED = new Set<CardKind>(['duel', 'eye', 'swap', 'steal', 'gift']);
-const needsColor = (c: Card) => c.kind === 'wild' || c.kind === 'drawUntilColor' || c.kind === 'duel' || c.kind === 'bomb'
-  || (c.kind === 'draw' && c.color === 'black');
-const ACTIONABLE_PHASES = ['playing', 'duel', 'bombResponse'];
-const DISCARD_PILE_MAX = 10;   // how many recently-played cards to keep fanned on the board
-
-/** Hand display order: group by color (red -> green -> blue -> yellow -> black), then value
- *  ascending (value-less specials sort last within a color), with kind as a stable tiebreak. */
-const HAND_COLOR_RANK: Record<CardColor, number> = { red: 0, green: 1, blue: 2, yellow: 3, black: 4 };
-function compareHand(a: Card, b: Card): number {
-  return (HAND_COLOR_RANK[a.color] - HAND_COLOR_RANK[b.color])
-    || ((a.value ?? 99) - (b.value ?? 99))
-    || a.kind.localeCompare(b.kind);
-}
-
-/** Whether a single card is a legal lead/response given the current public state. */
-function isCardPlayable(c: Card, pub: PublicState, drawnPlayableCardId: string | null): boolean {
-  if (drawnPlayableCardId) return c.id === drawnPlayableCardId; // after a draw, only the drawn card may be played
-  if (pub.phase === 'bombResponse') return c.kind === 'shield' || c.kind === 'counter';
-  if (pub.pendingUntil) return c.kind === 'drawUntilColor' || c.kind === 'recycle'; // bounce a draw-until-color threat
-  if (pub.pending) return canStackDraw(pub.pending, c) || c.kind === 'div' || c.kind === 'mult' || c.kind === 'shield' || c.kind === 'counter';
-  return isPlayable(c, pub.discardTop, pub.currentColor, pub.colorLocked);
-}
+import { Overlay, Picker, PlaySelectedButton, FlyIn } from './table/primitives';
+import { PlayDraftOverlay } from './table/PlayDraftOverlay';
+import {
+  TARGETED, ACTIONABLE_PHASES, DISCARD_PILE_MAX, needsColor, compareHand,
+  isCardPlayable, colorHex, seatName, scatter, describedCard, type PlayDraft,
+} from './table/helpers';
 
 export function GameTable({ roomId }: { roomId: string }) {
   const { meta, seats, pub, presence } = useRoom(roomId);
@@ -65,7 +43,7 @@ export function GameTable({ roomId }: { roomId: string }) {
   const [selected, setSelected] = useState<string[]>([]);
   // a play awaiting extra input (color / target / gift / minus discards). `effective` is the card
   // whose inputs we collect - the copied card for a recycle, otherwise the lead itself.
-  const [draft, setDraft] = useState<{ cardIds: string[]; lead: Card; effective: Card; chosenColor?: CardColor; targetId?: string; minusDiscardIds?: string[] } | null>(null);
+  const [draft, setDraft] = useState<PlayDraft | null>(null);
   // a card whose effect the player is inspecting
   const [inspect, setInspect] = useState<Card | null>(null);
   const [pauseBusy, setPauseBusy] = useState(false);
@@ -253,12 +231,6 @@ export function GameTable({ roomId }: { roomId: string }) {
   const sortedHand = [...hand].sort(compareHand);   // display order only; selection is by id
   // Screen-reader cue: announce when it becomes the player's turn (the moment they must act).
   const liveMessage = !eliminated && myTurn && ACTIONABLE_PHASES.includes(pub.phase) ? t.game.yourTurn : '';
-
-  // RD19: a recycled minus is black, so dumping every remaining card would empty the hand on a black
-  // card - illegal. (A direct, colored minus may empty the hand to win, so this only guards recycle.)
-  const minusWouldEmpty = (d: NonNullable<typeof draft>): boolean =>
-    d.lead.kind === 'recycle'
-    && hand.filter((c) => !d.cardIds.includes(c.id) && !(d.minusDiscardIds ?? []).includes(c.id)).length === 0;
 
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-4 px-4 py-6 lg:grid-cols-[1fr_300px]">
@@ -486,77 +458,15 @@ export function GameTable({ roomId }: { roomId: string }) {
 
       {/* Overlays: color / target / gift / minus pickers - driven by the effective (copied) card */}
       {draft && (
-        <Overlay onClose={() => setDraft(null)}>
-          {needsColor(draft.effective) && !draft.chosenColor && (
-            <Picker title={t.game.chooseColor}>
-              <div className="grid grid-cols-2 gap-3">
-                {WILD_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-label={t.colors[c]}
-                    onClick={() => finalizeDraft({ chosenColor: c })}
-                    className={`flex h-24 w-32 items-center justify-center rounded-2xl border-4 border-white text-lg font-extrabold shadow-lg transition-transform duration-150 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-yellow sm:h-28 sm:w-36 ${c === 'yellow' ? 'text-lc-ink' : 'text-white'}`}
-                    style={{ backgroundColor: colorHex(c) }}
-                  >
-                    {t.colors[c]}
-                  </button>
-                ))}
-              </div>
-            </Picker>
-          )}
-          {(!needsColor(draft.effective) || draft.chosenColor) && TARGETED.has(draft.effective.kind) && !draft.targetId && (
-            <Picker title={t.game.choosePlayer}>
-              {activeOpponents.map((o) => (
-                <Button key={o.id} size="lg" variant="outline" onClick={() => finalizeDraft({ targetId: o.id })}>{o.name}</Button>
-              ))}
-            </Picker>
-          )}
-          {draft.effective.kind === 'gift' && draft.targetId && (
-            <Picker title={t.game.chooseGift}>
-              <div className="flex flex-wrap gap-2">
-                {hand.filter((c) => !draft.cardIds.includes(c.id)).map((c) => (
-                  <button key={c.id} onClick={() => submit({ type: 'play', playerId: myId, cardIds: draft.cardIds, targetId: draft.targetId, giftCardId: c.id })}>
-                    <GameCard card={c} />
-                  </button>
-                ))}
-              </div>
-            </Picker>
-          )}
-          {draft.effective.kind === 'minus' && (
-            <Picker title={t.game.dumpColor(t.colors[draft.effective.color])}>
-              <div className="flex max-w-md flex-wrap gap-2">
-                {hand.filter((c) => c.color === draft.effective.color && !draft.cardIds.includes(c.id)).map((c) => {
-                  const picked = (draft.minusDiscardIds ?? []).includes(c.id);
-                  return (
-                    <button
-                      key={c.id}
-                      aria-pressed={picked}
-                      onClick={() => setDraft((d) => {
-                        if (!d) return d;
-                        const cur = d.minusDiscardIds ?? [];
-                        return { ...d, minusDiscardIds: cur.includes(c.id) ? cur.filter((x) => x !== c.id) : [...cur, c.id] };
-                      })}
-                    >
-                      <GameCard card={c} selected={picked} />
-                    </button>
-                  );
-                })}
-              </div>
-              <Button
-                size="lg"
-                className="mt-3"
-                disabled={minusWouldEmpty(draft)}
-                onClick={() => submit({ type: 'play', playerId: myId, cardIds: draft.cardIds, minusDiscardIds: draft.minusDiscardIds ?? [] })}
-              >
-                {(draft.minusDiscardIds?.length ?? 0) > 0 ? t.game.discardN(draft.minusDiscardIds!.length) : t.game.keepAll}
-              </Button>
-              {minusWouldEmpty(draft) && (
-                <span className="mt-2 block text-xs text-lc-red">{t.game.minusKeepOne}</span>
-              )}
-            </Picker>
-          )}
-        </Overlay>
+        <PlayDraftOverlay
+          draft={draft}
+          setDraft={setDraft}
+          finalizeDraft={finalizeDraft}
+          submit={submit}
+          hand={hand}
+          activeOpponents={activeOpponents}
+          myId={myId}
+        />
       )}
 
       {/* Card inspect */}
@@ -582,91 +492,6 @@ export function GameTable({ roomId }: { roomId: string }) {
           </Picker>
         </Overlay>
       )}
-    </div>
-  );
-}
-
-function colorHex(c: CardColor): string {
-  return CARD_COLORS[c];
-}
-function seatName(seats: { id: string; name: string }[], id: string): string {
-  return seats.find((s) => s.id === id)?.name ?? id;
-}
-/** Deterministic small scatter (rotation + offset) for a discarded card, keyed by its id so the
- *  pile stays put across re-renders. Kept small so the stack reads as a neat pile, not a mess. */
-function scatter(id: string): { rot: number; dx: number; dy: number } {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
-  return { rot: ((h >>> 0) % 13) - 6, dx: ((h >>> 4) % 7) - 3, dy: ((h >>> 8) % 7) - 3 };
-}
-/** The card whose effect to describe under the hand: the lone selection, or the lead of a combo. */
-function describedCard(cards: Card[]): Card | null {
-  if (cards.length === 0) return null;
-  if (cards.length === 1) return cards[0];
-  const res = classifySet(cards);
-  return res.ok ? res.combo.lead : cards[cards.length - 1];
-}
-
-function Overlay({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()}>{children}</div>
-    </div>
-  );
-}
-/** Primary table action: brand-yellow CTA showing the selected-card count, with a ready-glow when
- *  cards are selected and a muted state when nothing is. Replaces the plain "Play selected" button. */
-function PlaySelectedButton({ count, onClick }: { count: number; onClick: () => void }) {
-  const t = useT();
-  const ready = count > 0;
-  return (
-    <button
-      type="button"
-      disabled={!ready}
-      onClick={onClick}
-      className={cn(
-        'inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-base font-bold shadow-md transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-yellow/60',
-        ready
-          ? 'animate-play-ready bg-lc-yellow text-lc-ink hover:brightness-105 active:scale-95 motion-reduce:animate-none'
-          : 'cursor-not-allowed bg-muted text-muted-foreground opacity-70',
-      )}
-    >
-      <Layers className="h-5 w-5" />
-      {ready ? t.game.playCount(count) : t.game.playSelected}
-    </button>
-  );
-}
-/** Flies its child in from (x, y) px to its resting spot on mount: a card animating from the
- *  player's seat into the center pile. Honors prefers-reduced-motion (no movement). */
-function FlyIn({ x, y, children }: { x: number; y: number; children: React.ReactNode }) {
-  const reduce = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const [landed, setLanded] = useState(reduce);
-  useEffect(() => {
-    if (reduce) return;
-    const id = requestAnimationFrame(() => setLanded(true));
-    return () => cancelAnimationFrame(id);
-  }, [reduce]);
-  return (
-    <span
-      className="block"
-      style={{
-        transform: landed ? 'none' : `translate(${x}px, ${y}px) scale(0.65) rotate(-12deg)`,
-        opacity: landed ? 1 : 0,
-        transition: reduce ? undefined : 'transform 600ms cubic-bezier(0.18,0.89,0.32,1.15), opacity 350ms ease-out',
-      }}
-    >
-      {children}
-    </span>
-  );
-}
-
-function Picker({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border bg-card p-5">
-      <h3 className="mb-4 text-xl font-bold sm:text-2xl">{title}</h3>
-      {/* Stack children vertically so any action (choose player / discard) sits BELOW the cards,
-          not in line with them. Card collections wrap within their own row (see callers). */}
-      <div className="flex flex-col gap-3">{children}</div>
     </div>
   );
 }

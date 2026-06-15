@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { logger } from 'firebase-functions/v2';
 import {
-  createGame, applyMove, isMoveLegal, redactFor, topCard,
+  createGame, applyMove, isMoveLegal, redactFor, topCard, activeId,
   type GameState, type Move,
 } from '@last-card/engine';
 import { db } from './firebase.js';
@@ -119,6 +120,7 @@ export const startGame = onCall(async (req) => {
   await db.ref(`rooms/${roomId}`).update(presenceSeed);
   // Keep the room in the browse index but mark it in-progress (mid-game join is allowed).
   if (meta.isPublic) await db.ref(`lobbies/${roomId}/phase`).set('playing');
+  logger.info('Game started', { roomId, players: ordered.length, bots: ordered.filter((s) => s.isBot).length });
   return { ok: true };
 });
 
@@ -171,11 +173,9 @@ export const forceTimeout = onCall(async (req) => {
 
   const expected = pub.turnId;
   const result = await applyAuthoritative(roomId, (state) => {
-    const activeId = state.phase === 'bombResponse' && state.bombResponse ? state.bombResponse.pending[0]
-      : state.phase === 'duel' && state.duel ? state.duel.activeId
-      : state.players[state.turnIndex]?.id;
-    if (!['playing', 'duel', 'bombResponse'].includes(state.phase) || activeId !== expected) return undefined;
-    const move: Move = { type: 'draw', playerId: activeId };
+    const actorId = activeId(state);
+    if (!['playing', 'duel', 'bombResponse'].includes(state.phase) || actorId !== expected) return undefined;
+    const move: Move = { type: 'draw', playerId: actorId };
     if (!isMoveLegal(state, move).ok) return undefined;
     return applyMove(state, move);
   });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createGame, nextActiveIndex, type PlayerSeed } from './state';
+import { createGame, nextActiveIndex, activeId, type PlayerSeed } from './state';
 import { DEFAULT_CONFIG, deckTotal } from './config';
 
 const seeds: PlayerSeed[] = [
@@ -43,5 +43,32 @@ describe('nextActiveIndex', () => {
     expect(nextActiveIndex(g, 0, 1)).toBe(2);    // 0 -> skip 1 -> 2
     g.direction = -1;
     expect(nextActiveIndex(g, 0, 1)).toBe(2);    // backward also skips 1 -> wraps to 2
+  });
+});
+
+describe('activeId', () => {
+  it('returns the seat at turnIndex while playing', () => {
+    const g = createGame(seeds, DEFAULT_CONFIG, 's');
+    expect(activeId(g)).toBe('p1');              // turnIndex 0
+    g.turnIndex = 2;
+    expect(activeId(g)).toBe('b1');
+  });
+  it('returns the active duelist during a duel', () => {
+    const g = createGame(seeds, DEFAULT_CONFIG, 's');
+    g.phase = 'duel';
+    g.duel = { challengerId: 'p1', opponentId: 'p2', activeId: 'p2' };
+    expect(activeId(g)).toBe('p2');              // duel pointer wins over turnIndex
+  });
+  it('returns the head of the bomb-response queue', () => {
+    const g = createGame(seeds, DEFAULT_CONFIG, 's');
+    g.phase = 'bombResponse';
+    g.bombResponse = { bomberId: 'p1', pending: ['p2', 'b1'], bomberDraw: 0, endColor: 'red' };
+    expect(activeId(g)).toBe('p2');
+  });
+  it('returns undefined for a malformed state (empty bomb queue)', () => {
+    const g = createGame(seeds, DEFAULT_CONFIG, 's');
+    g.phase = 'bombResponse';
+    g.bombResponse = { bomberId: 'p1', pending: [], bomberDraw: 0, endColor: 'red' };
+    expect(activeId(g)).toBeUndefined();
   });
 });

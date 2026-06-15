@@ -1,5 +1,5 @@
 import type { Card, CardColor } from './cards';
-import { recycleTarget, type GameState, type GamePhase, type PendingDraw, type PendingUntil, type DuelState, type BombResponse, type LogEntry } from './state';
+import { recycleTarget, activeId, type GameState, type GamePhase, type PendingDraw, type PendingUntil, type DuelState, type BombResponse, type LogEntry } from './state';
 
 export interface PublicPlayer {
   id: string; name: string; isBot: boolean; connected: boolean;
@@ -28,9 +28,7 @@ export interface PublicView {
 
 export function redactFor(state: GameState, viewerId: string | null): PublicView {
   const me = viewerId ? state.players.find(p => p.id === viewerId) ?? null : null;
-  const turnId = state.phase === 'bombResponse' && state.bombResponse ? state.bombResponse.pending[0]
-    : state.phase === 'duel' && state.duel ? state.duel.activeId
-    : state.players[state.turnIndex]?.id ?? '';
+  const turnId = activeId(state) ?? '';
   return {
     phase: state.phase,
     players: state.players.map(p => ({

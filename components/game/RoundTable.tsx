@@ -118,22 +118,29 @@ function arcPath(startDeg: number, endDeg: number, steps = 48): string {
 function DirectionArrow({ direction }: { direction: number }) {
   const start = 38;
   const end = 322;
-  const d = arcPath(start, end);
 
-  // Arrowhead at the leading (clockwise) end, pointing along the tangent.
+  // Arrowhead geometry at the leading (clockwise) end, measured along the tangent.
+  const ARROW_TIP = 5;        // tip extends this far past the arc end
+  const ARROW_BACK = 3;       // base sits this far behind the arc end
+  const ARROW_HALF = 4;       // half-width of the base
+  const STROKE_WIDTH = 2.2;
+
   const te = (end * Math.PI) / 180;
   const ex = 50 - ARC_RADIUS * Math.sin(te);
   const ey = 50 + ARC_RADIUS * Math.cos(te);
-  const tx = -Math.cos(te);
-  const ty = -Math.sin(te);
-  const tl = Math.hypot(tx, ty);
-  const ux = tx / tl;
-  const uy = ty / tl;
+  const ux = -Math.cos(te);   // clockwise tangent unit vector (sin/cos are already normalized)
+  const uy = -Math.sin(te);
   const nx = -uy;
   const ny = ux;
-  const tip = `${(ex + ux * 5).toFixed(2)},${(ey + uy * 5).toFixed(2)}`;
-  const b1 = `${(ex - ux * 3 + nx * 4).toFixed(2)},${(ey - uy * 3 + ny * 4).toFixed(2)}`;
-  const b2 = `${(ex - ux * 3 - nx * 4).toFixed(2)},${(ey - uy * 3 - ny * 4).toFixed(2)}`;
+  const tip = `${(ex + ux * ARROW_TIP).toFixed(2)},${(ey + uy * ARROW_TIP).toFixed(2)}`;
+  const b1 = `${(ex - ux * ARROW_BACK + nx * ARROW_HALF).toFixed(2)},${(ey - uy * ARROW_BACK + ny * ARROW_HALF).toFixed(2)}`;
+  const b2 = `${(ex - ux * ARROW_BACK - nx * ARROW_HALF).toFixed(2)},${(ey - uy * ARROW_BACK - ny * ARROW_HALF).toFixed(2)}`;
+
+  // End the line at the back of the arrowhead (plus the round-cap radius) so the
+  // semi-transparent stroke meets the head cleanly instead of showing through it.
+  const lineSetback = ARROW_BACK + STROKE_WIDTH / 2;
+  const lineEndDeg = end - (lineSetback / ARC_RADIUS) * (180 / Math.PI);
+  const d = arcPath(start, lineEndDeg);
 
   return (
     <svg
@@ -147,7 +154,7 @@ function DirectionArrow({ direction }: { direction: number }) {
         fill="none"
         stroke="var(--color-lc-yellow)"
         strokeOpacity={0.5}
-        strokeWidth={2.2}
+        strokeWidth={STROKE_WIDTH}
         strokeLinecap="round"
       />
       <polygon points={`${tip} ${b1} ${b2}`} fill="var(--color-lc-yellow)" fillOpacity={0.7} />

@@ -1,19 +1,13 @@
 import { onValueWritten } from 'firebase-functions/v2/database';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { botChooseMove, isMoveLegal, applyMove, skipTurn, forfeit, type GameState } from '@last-card/engine';
+import { logger } from 'firebase-functions/v2';
+import { botChooseMove, isMoveLegal, applyMove, skipTurn, forfeit, activeId } from '@last-card/engine';
 import { db } from './firebase.js';
 import { requireHuman } from './auth.js';
 import { applyAuthoritative, TURN_MS } from './game.js';
 
 const ACTIONABLE = ['playing', 'duel', 'bombResponse'];
 const DISCONNECT_MS = 30000; // grace to reconnect before being moved to the audience
-
-/** The id of the player who must act now, accounting for duel / bomb sub-phases. */
-function activeIdOf(s: GameState): string | undefined {
-  return s.phase === 'bombResponse' && s.bombResponse ? s.bombResponse.pending[0]
-    : s.phase === 'duel' && s.duel ? s.duel.activeId
-    : s.players[s.turnIndex]?.id;
-}
 
 const isPaused = async (roomId: string): Promise<boolean> =>
   (await db.ref(`rooms/${roomId}/meta/paused`).get()).val() === true;
@@ -36,7 +30,7 @@ export async function driveTurnOnce(roomId: string, turnId: string): Promise<voi
   // A bot can stay on turn after its own move - RD7 playAgain (no advance), or a skip in a
   // 2-player game that bounces back to the same seat. public/turnId is then unchanged, so the
   // turnId-change trigger never re-fires; we must drive the same bot again here or it freezes.
-  // (redactFor computes public/turnId exactly like activeIdOf, so an unchanged activeId means an
+  // (redactFor computes public/turnId exactly like activeId, so an unchanged activeId means an
   // unchanged turnId and no trigger.) Loop until the turn leaves this bot; cap as a safety net.
   if (seat?.isBot === true) {
     let actingId = turnId;
@@ -44,20 +38,24 @@ export async function driveTurnOnce(roomId: string, turnId: string): Promise<voi
       await new Promise((r) => setTimeout(r, 900));
       if (await isPaused(roomId)) return;                  // host paused during the pacing delay
       const after = await applyAuthoritative(roomId, (state) => {
-        if (!ACTIONABLE.includes(state.phase) || activeIdOf(state) !== actingId) return undefined;
+        if (!ACTIONABLE.includes(state.phase) || activeId(state) !== actingId) return undefined;
         // If the AI ever picks an illegal move (e.g. a targeted card with no valid opponent),
         // fall back to the safe default (draw) so the bot can never freeze its own turn.
         let move = botChooseMove(state, actingId);
-        if (!isMoveLegal(state, move).ok) move = { type: 'draw', playerId: actingId };
+        if (!isMoveLegal(state, move).ok) {
+          logger.warn('Bot picked an illegal move; falling back to draw', { roomId, botId: actingId, phase: state.phase });
+          move = { type: 'draw', playerId: actingId };
+        }
         return isMoveLegal(state, move).ok ? applyMove(state, move) : undefined;
       });
       if (!after) return;                                  // aborted (illegal / turn already moved) or game gone
-      const nextId = activeIdOf(after);
+      const nextId = activeId(after);
       if (nextId !== actingId) return;                     // turn advanced -> the turnId trigger drives the next actor
       if (!ACTIONABLE.includes(after.phase)) return;       // game over / non-actionable phase
       if (after.players.find((p) => p.id === nextId)?.isBot !== true) return; // a human now holds the repeat turn
       actingId = nextId;                                   // same bot still on turn -> drive it again
     }
+    logger.warn('Bot turn loop hit its iteration cap (possible stuck turn)', { roomId, botId: actingId });
     return;
   }
 
@@ -71,17 +69,28 @@ export async function driveTurnOnce(roomId: string, turnId: string): Promise<voi
   if (presence?.online !== false) return;        // reconnected during the grace
 
   const offlineMs = Date.now() - (presence?.lastSeen ?? Date.now());
-  await applyAuthoritative(roomId, (state) => {
-    if (!ACTIONABLE.includes(state.phase) || activeIdOf(state) !== turnId) return undefined;
-    return offlineMs >= DISCONNECT_MS ? forfeit(state, turnId) : skipTurn(state);
+  const forfeited = offlineMs >= DISCONNECT_MS;
+  const result = await applyAuthoritative(roomId, (state) => {
+    if (!ACTIONABLE.includes(state.phase) || activeId(state) !== turnId) return undefined;
+    return forfeited ? forfeit(state, turnId) : skipTurn(state);
   });
+  if (result)
+    logger.info(`Offline player ${forfeited ? 'forfeited to the audience' : 'skipped'}`, { roomId, turnId, offlineMs });
 }
 
 /** Fires whenever the active turn changes. */
 export const driveBots = onValueWritten('rooms/{roomId}/public/turnId', async (event) => {
   const turnId = event.data.after.val() as string | null;
   if (!turnId) return;
-  await driveTurnOnce(event.params.roomId, turnId);
+  const { roomId } = event.params;
+  try {
+    await driveTurnOnce(roomId, turnId);
+  } catch (err) {
+    // The platform would log an unhandled rejection with no context; attach room/turn and rethrow
+    // so the trigger's normal retry semantics are preserved.
+    logger.error('driveBots failed to drive the turn', { roomId, turnId, error: err instanceof Error ? err.message : String(err) });
+    throw err;
+  }
 });
 
 /** Host pauses the game: freeze the turn timer (clear the deadline) and stop all auto-driving. */

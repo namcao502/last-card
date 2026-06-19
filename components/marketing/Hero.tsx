@@ -23,13 +23,13 @@ export function Hero() {
           {t.hero.subtitle}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/?create" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          <Link href="/?create" scroll={false} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
             {t.hero.createRoom}
           </Link>
-          <Link href="/?browse" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          <Link href="/?browse" scroll={false} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
             {t.hero.browseRooms}
           </Link>
-          <Link href="/?join" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          <Link href="/?join" scroll={false} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
             {t.hero.joinWithCode}
           </Link>
         </div>

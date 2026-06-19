@@ -34,6 +34,8 @@ export const TIMING = {
   serverTickMs: 500,
   /** Seconds a disconnected player has to reconnect before removal. */
   reconnectSeconds: 30,
+  /** Full turn length in seconds. Must match the server's TURN_MS (functions/src/game.ts). */
+  turnSeconds: 30,
   /** Seconds remaining at which the turn timer turns red. */
   timerWarnSeconds: 3,
   /** Delay before the lobby shows "room not found". */

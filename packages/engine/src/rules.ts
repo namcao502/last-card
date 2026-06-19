@@ -1,4 +1,4 @@
-import { isBlack, isDraw, type Card, type CardColor } from './cards';
+import { isBlack, type Card, type CardColor } from './cards';
 import { topCard, recycleTarget, activeId, type GameState, type PendingDraw } from './state';
 import { classifySet } from './combos';
 import type { Move, LegalityResult } from './types';
@@ -10,8 +10,12 @@ function needsColor(card: Card): boolean {
     || (card.kind === 'draw' && isBlack(card));
 }
 
+// A reverseDraw (+4/+10) stacks like a plain +draw of the same value; it only differs in flipping
+// direction when applied (RD13). Both count as "draw-like" for stacking legality.
+const isDrawLike = (card: Card): boolean => card.kind === 'draw' || card.kind === 'reverseDraw';
+
 export function canStackDraw(pending: PendingDraw, card: Card): boolean {
-  return isDraw(card)
+  return isDrawLike(card)
     && (card.value ?? 0) >= pending.topValue
     && (pending.source !== 'blackDraw' || isBlack(card));
 }
@@ -100,7 +104,7 @@ export function isMoveLegal(state: GameState, move: Move): LegalityResult {
       return needsColor(c.draw!) && !move.chosenColor ? { ok: false, reason: 'Choose a color' } : { ok: true };
     }
     if (c.kind === 'single' && c.lead.kind === 'mult') return { ok: true }; // x2 alone: doubles the current stack top
-    if (c.kind === 'single' && isDraw(c.lead)) {
+    if (c.kind === 'single' && isDrawLike(c.lead)) {
       if (!canStackDraw(state.pending, c.lead)) return { ok: false, reason: stackDrawReason(state.pending, c.lead) };
       return needsColor(c.lead) && !move.chosenColor ? { ok: false, reason: 'Choose a color' } : { ok: true };
     }

@@ -133,6 +133,12 @@ const CASES: Case[] = [
   { name: 'counter needs a pending and a held counter', over: { pending: { total: 4, topValue: 4, source: 'blackDraw' } }, hand: [cardOf({ id: 'c', color: 'black', kind: 'counter', value: null }), spare], move: { type: 'counter', playerId: 'p1' }, ok: true },
   { name: 'a normal card cannot be played on a stack', over: { pending: { total: 4, topValue: 4, source: 'colorDraw' } }, hand: [num('a', 'red', 9)], move: play(['a']), ok: false },
 
+  // --- reverse +draw stacks like a +draw but flips direction (RD13; rules.md Section 7 / 13.2) ---
+  { name: 'reverse +draw stacks on a colored stack (value >= top)', over: { pending: { total: 2, topValue: 2, source: 'colorDraw' } }, hand: [cardOf({ id: 'a', color: 'black', kind: 'reverseDraw', value: 4 }), spare], move: play(['a']), ok: true },
+  { name: 'reverse +draw stacks on a black stack', over: { pending: { total: 4, topValue: 4, source: 'blackDraw' } }, hand: [cardOf({ id: 'a', color: 'black', kind: 'reverseDraw', value: 4 }), spare], move: play(['a']), ok: true },
+  { name: 'reverse +draw too low to stack is illegal', over: { pending: { total: 10, topValue: 10, source: 'blackDraw' } }, hand: [cardOf({ id: 'a', color: 'black', kind: 'reverseDraw', value: 4 }), spare], move: play(['a']), ok: false },
+  { name: 'reverse +draw cannot be your last card on a stack (RD19)', over: { pending: { total: 2, topValue: 2, source: 'colorDraw' } }, hand: [cardOf({ id: 'a', color: 'black', kind: 'reverseDraw', value: 4 })], move: play(['a']), ok: false },
+
   // --- draw-until-color threat ---
   { name: 'draw-until-color bounces a draw-until-color threat', over: { pendingUntil: { color: 'red' } }, hand: [cardOf({ id: 'a', color: 'black', kind: 'drawUntilColor', value: null }), spare], move: play(['a'], { chosenColor: 'green' }), ok: true },
   { name: 'recycle (with a real target) may answer the threat', over: { pendingUntil: { color: 'red' }, discardPile: [num('beneath', 'red', 3), top] }, hand: [cardOf({ id: 'a', color: 'black', kind: 'recycle', value: null }), spare], move: play(['a']), ok: true },

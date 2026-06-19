@@ -143,10 +143,15 @@ play any ordinary card, and you may not play a multi-card set (pair / run) onto 
   +4 is legal. Black +draws can stack on either colored or black +draws if their value is equal or
   higher. If the current top +draw is **Black**, the next +draw must also be **Black**; for example, a
   Red +4 cannot be stacked on a Black +4.
+- **Stack a Reverse +draw.** Same value rule (**>= the current top value**); its value is added to the
+  total, but it also **flips the direction** of play, so the stack heads back the way it came. Reverse
+  draws are black, so once one is on the stack only **black** +draws may continue.
 - **Play x2.** See below.
 - **Play /2.** The total is **halved (rounded down)**, **you** draw that many, and the stack clears.
-- **Shield** - pass the entire stack, unchanged, to the **next** player. (Not allowed as your last card.)
-- **Counter** - bounce the entire stack back to the **previous** player. (Not allowed as your last card.)
+- **Shield** - pass the stack (same total) to the **next** player. Shield is black, so the stack is now
+  **black-only** for whoever continues it. (Not allowed as your last card.)
+- **Counter** - bounce the stack back to the **previous** player. Counter is black, so the stack is now
+  **black-only**. (Not allowed as your last card.)
 
 Once the stack is finally drawn, the active color is the color of the **last +draw** played onto it -
 its own color for a colored draw, or the chooser's color for a black draw.
@@ -159,8 +164,10 @@ x2 can only be played on an active stack. It comes in two forms:
   and added to the total, and the + card's value becomes the new top value.
   Example: A plays +2, B plays +4, C plays +4 together with x2 -> the next player draws `2 + 4 + 8 = 14`.
 - **Alone** (no + card attached): the **current top value is added again** - in effect this doubles the
-  most recent + card. The top value is unchanged.
-  Example: A plays +2, B plays +4, C plays x2 -> the next player draws `2 + 4 + 4 = 10`.
+  most recent + card. The top value is unchanged, and the stack is **locked to black** (x2 is a black
+  card): from here only black +draws may continue, even if the stack was opened by a colored +draw.
+  Example: A plays +2, B plays +4, C plays x2 -> the next player draws `2 + 4 + 4 = 10`, and may only
+  stack a black +draw.
 
 x2 is a black card, so (like any black card) it **cannot be your last card** - you cannot finish on it.
 
@@ -204,7 +211,8 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
 - It opens a **black** stack, so that player answers it like any black draw stack: draw the total,
   Shield, Counter, /2, or stack a **black** +draw of equal-or-higher value (a colored +draw cannot stack
   on it). Responding to it is their turn.
-- Reverse opens a stack but cannot itself be played onto an existing one (no flipping mid-stack).
+- A Reverse +draw can **also** be played onto an existing stack: it stacks like a black +draw (value
+  **>= the current top value**) and **flips the direction** mid-stack.
 
 ### 💥 +4T (Duel)
 
@@ -229,7 +237,9 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
 - Repeats the **effect of the card directly beneath it** on the discard pile (including special effects).
   If it copies a **+draw**, it opens a fresh draw stack; if it copies a **minus**, you choose which
   cards (of the copied minus's color) to dump - but you cannot empty your hand, since recycle is black.
-- If that card needs a color, target, or gift card, you supply those when you recycle.
+- You **always choose the active color** when you recycle - your chosen color wins over the copied
+  card's own color (so a recycle doubles as a color change). You also supply any **target** or **gift**
+  card the copied card needs.
 - You **can** recycle onto another Recycle: it is treated as the card that Recycle copied, so it
   **sees through** the recycle(s) to the nearest real card beneath and repeats that. You still cannot
   recycle the opening card (there is nothing real to copy).
@@ -272,13 +282,15 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
 ### 🛡 Shield
 
 - Only playable against an active draw stack (including a Bomb).
-- Passes the **entire stack to the next player**, unchanged.
+- Passes the **entire stack (same total) to the next player**.
+- Shield is black, so the stack becomes **black-only**: only black +draws may continue it.
 - Cannot be your last card.
 
 ### 🌀 Counter
 
 - Only playable against an active draw stack (including a Bomb).
 - **Bounces the entire stack back to the previous player.**
+- Counter is black, so the stack becomes **black-only**: only black +draws may continue it.
 - Cannot be your last card.
 
 ---
@@ -308,3 +320,54 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
   disconnected past a **30-second** grace period becomes a spectator; reconnecting in time restores you.
 - **No playable card.** If it is your turn and nothing in your hand is legal, the game draws for you
   automatically (you do not have to hunt for the draw button).
+
+---
+
+## 13. Appendix: per-card playability (quick reference)
+
+Legality depends on **which context you are in**:
+
+- **Normal turn** - no active draw stack, color not locked (Section 5).
+- **Responding** - an active +draw stack, a Bomb, or a Draw-until-color threat (Sections 7, 9, 10).
+
+A card that is legal in one context is often illegal in the other (e.g. Eye plays on a +2 that is just
+the top discard, but **not** on a +2 that is a live stack aimed at you).
+
+### 13.1 Normal turn - what each card can be played on
+
+"Black = any top" means the card plays on any top card (black ignores color and the color lock).
+
+| Card | Can be played on (normal turn) | Color effect | Can finish hand? |
+|------|--------------------------------|--------------|:----------------:|
+| Number N (colored) | same color, **or** any number of value N (any color) | sets active color to its own | ✅ |
+| +2 / +4 (colored) | same color, **or** any +draw card (any color/value) | sets its color; opens a stack | ✅ |
+| Play again (colored) | same color, **or** another Play again (any color) | sets its color | ✅ |
+| Skip (colored) | same color, **or** another Skip (any color) | sets its color | ✅ |
+| Minus (colored) | same color, **or** another Minus (any color) | sets its color | ✅ |
+| +2…+10 (black draw) | any top | **picks** color; opens a stack | ❌ |
+| Reverse +4 / +10 | any top | **keeps** color; opens a stack **+ flips direction** | ❌ |
+| Wild | any top | **picks** color | ❌ |
+| +4T Duel | any top | **picks** color; starts a 1v1 duel | ❌ |
+| ++4 Bomb | **number top only** | **picks** color | ❌ |
+| Recycle | any top | copies the card beneath it | ❌ |
+| Eye / Swap / Steal / Gift | any top | keeps color | ❌ (Gift also not 2nd-to-last) |
+| Draw-until-color | any top | **picks** color; aims the threat | ❌ |
+| x2 / /2 | **never a normal lead** - stack response only | - | ❌ |
+| Shield / Counter | **never a normal lead** - stack/bomb response only | - | ❌ |
+
+### 13.2 Responding - what can answer each live threat
+
+| Live threat | Legal responses |
+|-------------|-----------------|
+| **+draw stack, top is colored** | Draw all · stack a +draw (colored **or** black, value ≥ top) · Reverse +draw (flips direction) · x2 · /2 · Shield · Counter |
+| **+draw stack, top is black / reverse / duel** | Draw all · stack a **black** +draw or Reverse (value ≥ top) · x2 · /2 · Shield · Counter · (a **colored** +draw is **not** allowed) |
+| **Bomb (++4)** | Accept (draw 4) · Shield · Counter — *not* with your last card |
+| **Draw-until-color** | Play Draw-until-color · Recycle · or take it (draw until the chosen color, then skipped) |
+
+Reminders: a stacked +draw must be **≥ the current top value**; once a **black** +draw (incl. Reverse)
+is on the stack, only black +draws may continue; **Shield / Counter / x2 / /2 / Reverse** are black, so
+none may be your **last** card.
+
+> These two tables are locked to the engine by `packages/engine/src/legality.matrix.test.ts`: 13.1 by
+> the exhaustive `isPlayable` matrix, 13.2 by the `isMoveLegal` equivalence-class cases. If a rule here
+> drifts from the code, that test fails.

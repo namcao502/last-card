@@ -59,6 +59,16 @@ describe('special effects', () => {
     const drew = applyMove(opened, { type: 'draw', playerId: 'p3' });
     expect(drew.players[2].hand.length).toBe(2 + 4); // p3 chooses to absorb the 4
   });
+  it('reverseDraw stacks onto an active draw stack like a +draw, but flips direction (RD13)', () => {
+    const s = mk({ pending: { total: 2, topValue: 2, source: 'colorDraw' }, chainId: 1 },
+      [[], [C({ id: 'rv', color: 'black', kind: 'reverseDraw', value: 4 }), C({ id: 'k', value: 3 })], []]);
+    s.turnIndex = 1;                                          // p2 must respond to the +2 stack
+    expect(isMoveLegal(s, { type: 'play', playerId: 'p2', cardIds: ['rv'] }).ok).toBe(true);
+    const r = applyMove(s, { type: 'play', playerId: 'p2', cardIds: ['rv'] });
+    expect(r.pending).toMatchObject({ total: 6, topValue: 4 }); // 2 + 4, extended like a draw
+    expect(r.direction).toBe(-1);                            // direction flipped
+    expect(r.turnIndex).toBe(0);                             // flows backward to p1, not forward to p3
+  });
   it('bomb opens a response phase; accepting draws 4, countering bounces 4 to the bomber (RD12)', () => {
     const s = mk({}, [
       [C({ id: 'a', color: 'black', kind: 'bomb', value: 4 }), C({ id: 'k', value: 3 })],
@@ -211,6 +221,25 @@ describe('recycle on a recycle (see-through)', () => {
     const loneOpener = mk({ discardPile: [C({ id: 'op', color: 'red', value: 5 })] },
       [[RECYCLE('r'), C({ id: 'k', value: 3 })], [], []]);
     expect(isMoveLegal(loneOpener, { type: 'play', playerId: 'p1', cardIds: ['r'] }).ok).toBe(false);
+  });
+  it('recycle uses the chosen color, overriding the copied card color', () => {
+    const s = mk({ currentColor: 'red', discardPile: [C({ id: 'sk', color: 'red', kind: 'skip', value: null })] },
+      [[RECYCLE('r'), C({ id: 'k', value: 3 })], [], []]);
+    const r = applyMove(s, { type: 'play', playerId: 'p1', cardIds: ['r'], chosenColor: 'blue' });
+    expect(r.currentColor).toBe('blue');
+  });
+  it('recycle copying a colored +2 takes the chosen color for the new stack', () => {
+    const s = mk({ currentColor: 'red', discardPile: [C({ id: 'd', color: 'green', kind: 'draw', value: 2 })] },
+      [[RECYCLE('r'), C({ id: 'k', value: 3 })], [], []]);
+    const r = applyMove(s, { type: 'play', playerId: 'p1', cardIds: ['r'], chosenColor: 'blue' });
+    expect(r.pending).toMatchObject({ total: 2, topValue: 2 });
+    expect(r.currentColor).toBe('blue');
+  });
+  it('recycle without a chosen color still falls back to the copied colored card color', () => {
+    const s = mk({ currentColor: 'red', discardPile: [C({ id: 'sk', color: 'green', kind: 'skip', value: null })] },
+      [[RECYCLE('r'), C({ id: 'k', value: 3 })], [], []]);
+    const r = applyMove(s, { type: 'play', playerId: 'p1', cardIds: ['r'] });
+    expect(r.currentColor).toBe('green');
   });
 });
 

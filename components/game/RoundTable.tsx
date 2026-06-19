@@ -1,5 +1,6 @@
 'use client';
 import type React from 'react';
+import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
@@ -11,6 +12,8 @@ interface RoundTableProps {
   direction: number;                      // pub.direction: 1 = clockwise, -1 = counter-clockwise
   presence: Record<string, PresenceInfo>;
   serverNow: number;
+  accent?: string;                        // current active color (hex/css var) tinting the felt
+  callout?: { seatId: string; text: string; seq: number } | null;  // transient action label over a seat
   children: React.ReactNode;              // center cluster: draw + discard + pending
 }
 
@@ -26,7 +29,7 @@ function seatPos(k: number, n: number): { left: string; top: string } {
   return { left: `${left}%`, top: `${top}%` };
 }
 
-export function RoundTable({ seats, myId, direction, presence, serverNow, children }: RoundTableProps) {
+export function RoundTable({ seats, myId, direction, presence, serverNow, accent, callout, children }: RoundTableProps) {
   // Eliminated players (status 'out') stay seated but dimmed; true spectators
   // (isAudience) are not at the table. Rotate so I sit at the bottom (k=0).
   const participants = seats.filter((s) => !s.isAudience);
@@ -36,8 +39,11 @@ export function RoundTable({ seats, myId, direction, presence, serverNow, childr
 
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[520px]">
-      {/* Felt */}
-      <div className="absolute inset-0 rounded-full border bg-lc-table shadow-inner" />
+      {/* Felt - inner ring tinted with the current active color so it reads at a glance. */}
+      <div
+        className="absolute inset-0 rounded-full border bg-lc-table shadow-inner transition-shadow duration-300"
+        style={accent ? { boxShadow: `inset 0 0 0 4px color-mix(in oklab, ${accent}, transparent 45%)` } : undefined}
+      />
 
       {/* Direction-of-play arrow (behind the piles) */}
       {n > 1 && <DirectionArrow direction={direction} />}
@@ -54,10 +60,29 @@ export function RoundTable({ seats, myId, direction, presence, serverNow, childr
         const { left, top } = seatPos(k, n);
         return (
           <div key={s.id} className="absolute z-30 -translate-x-1/2 -translate-y-1/2" style={{ left, top }}>
+            {callout && callout.seatId === s.id && (
+              <SeatCallout key={callout.seq} text={callout.text} />
+            )}
             <SeatChip seat={s} isMe={s.id === myId} offline={offline} reconnectLeft={reconnectLeft} />
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Brief action label that pops above a seat, then fades itself out after ~1.3s. Remounted per
+ *  action via a `key` on the seq, so each new move re-triggers it. */
+function SeatCallout({ text }: { text: string }) {
+  const [show, setShow] = useState(true);
+  useEffect(() => {
+    const id = setTimeout(() => setShow(false), 1300);
+    return () => clearTimeout(id);
+  }, []);
+  if (!show) return null;
+  return (
+    <div className="absolute -top-7 left-1/2 z-40 -translate-x-1/2 animate-badge-bump whitespace-nowrap rounded-full bg-lc-ink px-2 py-0.5 text-[11px] font-bold text-white shadow-lg motion-reduce:animate-none">
+      {text}
     </div>
   );
 }
@@ -77,6 +102,7 @@ function SeatChip({ seat, isMe, offline, reconnectLeft }: SeatChipProps) {
       className={cn(
         'w-[92px] rounded-lg border bg-card/95 px-2 py-1.5 text-center shadow-md backdrop-blur-sm',
         seat.turn && 'border-lc-yellow animate-turn-glow motion-reduce:animate-none',
+        !out && seat.status === 'active' && seat.handCount === 1 && 'ring-2 ring-lc-red animate-pulse motion-reduce:animate-none',
         (offline || out) && 'opacity-60',
       )}
     >

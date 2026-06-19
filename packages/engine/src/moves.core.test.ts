@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyMove } from './moves';
+import { isMoveLegal } from './rules';
 import { DEFAULT_CONFIG } from './config';
 import type { GameState, PlayerState, PendingDraw } from './state';
 import type { Card } from './cards';
@@ -105,13 +106,22 @@ describe('applyMove - core', () => {
     expect(r.pending).toMatchObject({ total: 8, topValue: 4, source: 'blackDraw' });
     expect(r.currentColor).toBe('blue');
   });
-  it('x2 alone (no attached draw) adds the current stack top to the total (2+4+4=10)', () => {
+  it('x2 alone (no attached draw) adds the current stack top to the total (2+4+4=10) and locks it black', () => {
     const pending: PendingDraw = { total: 6, topValue: 4, source: 'colorDraw' };
-    const s = mk({ pending, turnIndex: 0 }, [[C({ id: 'm', color: 'black', kind: 'mult', value: 2 }), C({ id: 'k', value: 3 })], [], []]);
+    // p2 holds both a colored +4 and a black +4 to probe stacking after the lock.
+    const s = mk({ pending, turnIndex: 0 }, [
+      [C({ id: 'm', color: 'black', kind: 'mult', value: 2 }), C({ id: 'k', value: 3 })],
+      [C({ id: 'cd', color: 'red', kind: 'draw', value: 4 }), C({ id: 'bd', color: 'black', kind: 'draw', value: 4 }), C({ id: 'pad', value: 1 })],
+      [],
+    ]);
     const r = applyMove(s, { type: 'play', playerId: 'p1', cardIds: ['m'] });
     expect(r.pending!.total).toBe(10);
-    expect(r.pending!.topValue).toBe(4); // unchanged: no new + card was played
+    expect(r.pending!.topValue).toBe(4);          // unchanged: no new + card was played
+    expect(r.pending!.source).toBe('blackDraw');  // x2 locks the stack to black-only
     expect(r.turnIndex).toBe(1);
+    // After the lock, p2's colored +4 can no longer stack, but a black +4 still can.
+    expect(isMoveLegal(r, { type: 'play', playerId: 'p2', cardIds: ['cd'] }).ok).toBe(false);
+    expect(isMoveLegal(r, { type: 'play', playerId: 'p2', cardIds: ['bd'], chosenColor: 'green' }).ok).toBe(true);
   });
   it('/2 halves the pending; the player draws the result (RD5: 6 -> 3)', () => {
     const pending: PendingDraw = { total: 6, topValue: 4, source: 'colorDraw' };
@@ -128,6 +138,25 @@ describe('applyMove - core', () => {
     expect(r.pending).toEqual(pending);  // stack preserved
     expect(r.turnIndex).toBe(1);         // now p2 faces it
     expect(r.players[0].hand.length).toBe(1); // p1 drew nothing; shield card consumed
+  });
+  it('shield locks a colored stack to black (only black draws may follow)', () => {
+    const pending: PendingDraw = { total: 2, topValue: 2, source: 'colorDraw' };
+    const s = mk({ pending, turnIndex: 0 }, [
+      [C({ id: 'sh', color: 'black', kind: 'shield', value: null }), C({ id: 'a', value: 1 })],
+      [C({ id: 'cd', color: 'red', kind: 'draw', value: 4 }), C({ id: 'bd', color: 'black', kind: 'draw', value: 4 }), C({ id: 'pad', value: 1 })],
+      [],
+    ]);
+    const r = applyMove(s, { type: 'shield', playerId: 'p1' });
+    expect(r.pending!.source).toBe('blackDraw');
+    expect(r.turnIndex).toBe(1);
+    expect(isMoveLegal(r, { type: 'play', playerId: 'p2', cardIds: ['cd'] }).ok).toBe(false);          // colored blocked
+    expect(isMoveLegal(r, { type: 'play', playerId: 'p2', cardIds: ['bd'], chosenColor: 'green' }).ok).toBe(true); // black ok
+  });
+  it('counter locks a colored stack to black', () => {
+    const pending: PendingDraw = { total: 2, topValue: 2, source: 'colorDraw' };
+    const s = mk({ pending, turnIndex: 1 }, [[], [C({ id: 'cn', color: 'black', kind: 'counter', value: null }), C({ id: 'a', value: 1 })], []]);
+    const r = applyMove(s, { type: 'counter', playerId: 'p2' });
+    expect(r.pending!.source).toBe('blackDraw');
   });
   it('drawing the stack draws total and passes (victim skipped)', () => {
     const pending: PendingDraw = { total: 4, topValue: 4, source: 'blackDraw' };

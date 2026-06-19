@@ -171,15 +171,17 @@ function discardKind(s: GameState, p: PlayerState, kind: 'shield' | 'counter'): 
 }
 function resolveShield(s: GameState): GameState {           // push pending to next player
   const p = acting(s); discardKind(s, p, 'shield');        // legality forbids this being the last card (RD19)
+  if (s.pending) s.pending.source = 'blackDraw';           // shield is black, so it locks the stack to black-only
   pushLog(s, { actorId: p.id, actorName: p.name, kind: 'shield', text: 'shielded', stackId: s.pending ? s.chainId : undefined });
-  logDetail(s, p, 'passed the stack to the next player', { stackId: s.pending ? s.chainId : undefined });
+  logDetail(s, p, 'passed the stack (now black) to the next player', { stackId: s.pending ? s.chainId : undefined });
   advance(s, 1);                                            // pending preserved, passes to next
   return checkEnd(s);
 }
 function resolveCounter(s: GameState): GameState {          // bounce pending to previous player
   const p = acting(s); discardKind(s, p, 'counter');
+  if (s.pending) s.pending.source = 'blackDraw';           // counter is black, so it locks the stack to black-only
   pushLog(s, { actorId: p.id, actorName: p.name, kind: 'counter', text: 'countered', stackId: s.pending ? s.chainId : undefined });
-  logDetail(s, p, 'bounced the stack to the previous player', { stackId: s.pending ? s.chainId : undefined });
+  logDetail(s, p, 'bounced the stack (now black) to the previous player', { stackId: s.pending ? s.chainId : undefined });
   const dir = s.direction; s.direction = (-dir) as 1 | -1;
   advance(s, 1); s.direction = dir;                         // step backward one active seat (toggles in duel)
   return checkEnd(s);
@@ -213,7 +215,8 @@ function applyPlay(s: GameState, move: Extract<Move, { type: 'play' }>): GameSta
       advance(s, 1);
     } else if (combo.lead.kind === 'mult') {               // RD4: x2 alone doubles the current stack top (+= topValue)
       s.pending.total += s.pending.topValue;               // topValue unchanged: no new + card was played
-      logDetail(s, actor, `x2 - draw stack is now ${s.pending.total}`, { stackId: s.chainId });
+      s.pending.source = 'blackDraw';                      // x2 is black, so it locks the stack to black-only stacking
+      logDetail(s, actor, `x2 - draw stack is now ${s.pending.total} (black)`, { stackId: s.chainId });
       advance(s, 1);
     } else if (combo.lead.kind === 'div') {                // RD5: halve, then this player draws
       s.pending.total = Math.floor(s.pending.total / 2);
@@ -221,6 +224,13 @@ function applyPlay(s: GameState, move: Extract<Move, { type: 'play' }>): GameSta
       logDetail(s, actor, `/2 - drew ${s.pending.total}, stack cleared`, { stackId: s.chainId });
       s.pending = null; s.colorLocked = false;
       if (s.phase === 'duel') return endDuel(s);            // RD11: /2 resolves the stack -> duel ends
+      advance(s, 1);
+    } else if (combo.lead.kind === 'reverseDraw') {        // RD13: extends the stack like a +draw, but flips direction
+      s.pending.total += combo.lead.value ?? 0;
+      s.pending.topValue = combo.lead.value ?? 0;
+      s.pending.source = 'blackDraw';                      // reverseDraw is always black; color is unchanged
+      s.direction = (-s.direction) as 1 | -1;
+      logDetail(s, actor, `reversed; draw stack is now ${s.pending.total}`, { stackId: s.chainId });
       advance(s, 1);
     } else {                                               // single draw extends the stack
       s.pending.total += combo.lead.value ?? 0;
@@ -387,15 +397,17 @@ function applyRecycle(s: GameState, move: Extract<Move, { type: 'play' }>): void
   const copied = target.card;
   const actor = s.players.find(p => p.id === move.playerId)!;
   logDetail(s, actor, `copied ${cardName(copied)}`);
+  // RD14: a recycle lets the player pick the active color (it wins over the copied card's own color);
+  // if no color was chosen, fall back to the copied card's color (colored) or the current color (black).
+  const recycledColor = move.chosenColor ?? (isBlack(copied) ? s.currentColor : copied.color);
   if (isDraw(copied)) {
     s.pending = { total: copied.value ?? 0, topValue: copied.value ?? 0, source: drawSource(copied) };
-    s.currentColor = isBlack(copied) ? (move.chosenColor ?? s.currentColor) : copied.color;
+    s.currentColor = recycledColor;
     s.chainId++;                                            // recycle copying a draw opens a fresh chain
     logDetail(s, actor, `opened a +${copied.value} draw stack`, { stackId: s.chainId });
     advance(s, 1); return;
   }
-  if (!isBlack(copied)) s.currentColor = copied.color;
-  else if (move.chosenColor) s.currentColor = move.chosenColor;
+  s.currentColor = recycledColor;
   const synthetic: Combo = { kind: 'single', cards: [copied], lead: copied, finalTop: copied, locksColor: false, isX2: false };
   applyEffect(s, synthetic, move);
 }

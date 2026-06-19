@@ -203,10 +203,10 @@ State: `bombResponse: { bomberId; pending: string[]; bomberDraw: number; endColo
 **RD13 - reverseDraw (+4/+10).** Flips `direction`, then opens a `pending` draw stack of `value` aimed
 at the previous player (the new "next" in the flipped direction). That player answers it like any draw
 stack - draw the running total, shield, counter, `/2`, or stack a `+draw` of equal or higher value - so
-the response IS their turn (they are not separately skipped). **Still deferred:** reverseDraw cannot
-itself be played onto an already-active stack to flip mid-chain (the source's "stackable if prior draw
-value <= this"), and it is never playable on a bomb. In 2-player games the flip aims the stack at the
-only opponent and, once answered, returns the turn to the player who played it.
+the response IS their turn (they are not separately skipped). A reverseDraw may also be played onto an
+already-active draw stack (stackable when its value >= the stack's current top): it extends the stack
+like a plain +draw and flips direction mid-chain. It is never playable on a bomb. In 2-player games the
+flip aims the stack at the only opponent and, once answered, returns the turn to the player who played it.
 
 **RD14 - recycle.** Re-applies the effect of the copied discard card as if this player had played a copy
 of it (the recycling player supplies any required `chosenColor`/`targetId`). The copied card is resolved

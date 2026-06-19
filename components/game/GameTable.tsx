@@ -139,10 +139,25 @@ export function GameTable({ roomId }: { roomId: string }) {
     turnAlertRef.current = myActionableTurn;
   }, [pub, meta, seats, user?.uid, t]);
 
+  // Announce the moment a player drops to a single card (rising edge only, so re-renders don't re-fire).
+  const handCountsRef = useRef<Record<string, number>>({});
+  useEffect(() => {
+    for (const s of seats) {
+      if (s.isAudience) continue;
+      const prev = handCountsRef.current[s.id];
+      if (prev !== undefined && prev !== 1 && s.handCount === 1 && s.status === 'active') {
+        toast.message(t.game.lastCardLeft(s.name));
+      }
+      handCountsRef.current[s.id] = s.handCount;
+    }
+  }, [seats, t]);
+
   if (!pub || !meta) return <div className="p-10 text-center text-muted-foreground">{t.game.dealing}</div>;
 
   const timerSecs = pub.turnDeadline && ['playing', 'duel', 'bombResponse'].includes(meta.phase)
     ? Math.max(0, Math.ceil((pub.turnDeadline - serverNow) / 1000)) : null;
+  // Bar fraction against the fixed turn length (TIMING.turnSeconds mirrors the server's TURN_MS).
+  const timerPct = timerSecs !== null ? Math.max(0, Math.min(100, (timerSecs / TIMING.turnSeconds) * 100)) : null;
 
   const myId = user?.uid ?? '';
   const myTurn = pub.turnId === myId;
@@ -151,6 +166,19 @@ export function GameTable({ roomId }: { roomId: string }) {
   const eliminated = me?.status === 'out';
   const isHost = meta.hostId === myId;
   const canPause = ACTIONABLE_PHASES.includes(meta.phase);
+
+  // Newest meaningful action by another player, derived from the log (no state). RoundTable pops it
+  // briefly over that seat, keyed by `seq` so each new action re-triggers the badge.
+  const logArr = (Array.isArray(pub.log) ? pub.log : Object.values(pub.log ?? {})) as LogEntry[];
+  const lastAction = (() => {
+    for (let i = logArr.length - 1; i >= 0; i--) {
+      const e = logArr[i];
+      if (!e || e.detail || !e.actorId) continue;
+      if (e.actorId === myId || !['play', 'shield', 'counter', 'draw', 'eliminate'].includes(e.kind)) return null;
+      return { seatId: e.actorId, text: e.text, seq: e.seq };
+    }
+    return null;
+  })();
 
   const togglePause = async (pause: boolean) => {
     setPauseBusy(true);
@@ -199,14 +227,16 @@ export function GameTable({ roomId }: { roomId: string }) {
     if (!res.ok) { toast.error(res.reason); return; }
     const lead = res.combo.lead;
     const effective = effectiveOf(lead);   // for a recycle, the card it copies (may need color/target/gift/minus)
+    const isRecycle = lead.kind === 'recycle';   // a recycle always lets you choose the active color
     if (effective.kind === 'minus') {
       // Let the player pick which same-color cards to dump; skip the prompt if there are none.
+      // A recycled minus still needs its color choice, so it always drafts.
       const sameColor = hand.filter((c) => c.color === effective.color && !ids.includes(c.id));
-      if (sameColor.length === 0) { submit({ type: 'play', playerId: myId, cardIds: ids }); return; }
+      if (sameColor.length === 0 && !isRecycle) { submit({ type: 'play', playerId: myId, cardIds: ids }); return; }
       setDraft({ cardIds: ids, lead, effective, minusDiscardIds: [] });
       return;
     }
-    if (needsColor(effective) || TARGETED.has(effective.kind) || effective.kind === 'gift') {
+    if (isRecycle || needsColor(effective) || TARGETED.has(effective.kind) || effective.kind === 'gift') {
       setDraft({ cardIds: ids, lead, effective });
       return;
     }
@@ -216,7 +246,7 @@ export function GameTable({ roomId }: { roomId: string }) {
   // finalize a drafted play once all required inputs are present
   const finalizeDraft = (patch: Partial<NonNullable<typeof draft>>) => {
     const d = { ...draft!, ...patch };
-    const needColor = needsColor(d.effective) && !d.chosenColor;
+    const needColor = (needsColor(d.effective) || d.lead.kind === 'recycle') && !d.chosenColor;
     const needTarget = TARGETED.has(d.effective.kind) && !d.targetId;
     const needGift = d.effective.kind === 'gift' && !(d as { giftCardId?: string }).giftCardId;
     if (needColor || needTarget || needGift) { setDraft(d); return; }
@@ -228,6 +258,17 @@ export function GameTable({ roomId }: { roomId: string }) {
 
   const selectedCards = selected.map((id) => hand.find((c) => c.id === id)).filter(Boolean) as Card[];
   const describeCard = describedCard(selectedCards);
+  // Live feedback on the Play button: classify the selected set so a pair/run/x2 is named and an
+  // invalid multi-card selection is flagged before the player commits.
+  const selRes = selectedCards.length > 1 ? classifySet(selectedCards) : null;
+  const playInvalid = !!selRes && !selRes.ok;
+  const playLabel = selRes && selRes.ok
+    ? (selRes.combo.kind === 'pair' ? t.game.playPair
+      : selRes.combo.kind === 'run' ? t.game.playRun(selRes.combo.cards[0].value ?? 0, selRes.combo.cards[selRes.combo.cards.length - 1].value ?? 0)
+      : selRes.combo.kind === 'pairsRun' ? t.game.playPairs
+      : selRes.combo.kind === 'x2' ? t.game.playX2
+      : undefined)
+    : playInvalid ? t.game.invalidSet : undefined;
   const sortedHand = [...hand].sort(compareHand);   // display order only; selection is by id
   // Screen-reader cue: announce when it becomes the player's turn (the moment they must act).
   const liveMessage = !eliminated && myTurn && ACTIONABLE_PHASES.includes(pub.phase) ? t.game.yourTurn : '';
@@ -257,8 +298,14 @@ export function GameTable({ roomId }: { roomId: string }) {
 
         {/* Your-turn banner: a bright, pulsing bar so the active player can't miss it. */}
         {!eliminated && myTurn && !meta.paused && ACTIONABLE_PHASES.includes(pub.phase) && (
-          <div className="animate-play-ready rounded-lg bg-lc-yellow px-4 py-2 text-center text-base font-black uppercase tracking-wide text-lc-ink motion-reduce:animate-none">
+          <div className="relative animate-play-ready overflow-hidden rounded-lg bg-lc-yellow px-4 py-2 text-center text-base font-black uppercase tracking-wide text-lc-ink motion-reduce:animate-none">
             {t.game.yourTurn}
+            {timerPct !== null && (
+              <div
+                className={cn('absolute bottom-0 left-0 h-1 transition-all duration-500', (timerSecs ?? 99) <= TIMING.timerWarnSeconds ? 'bg-lc-red' : 'bg-lc-ink/40')}
+                style={{ width: `${timerPct}%` }}
+              />
+            )}
           </div>
         )}
 
@@ -297,7 +344,7 @@ export function GameTable({ roomId }: { roomId: string }) {
         )}
 
         {/* Center: round table with draw pile + fanned discard pile in the middle */}
-        <RoundTable seats={seats} myId={myId} direction={pub.direction} presence={presence} serverNow={serverNow}>
+        <RoundTable seats={seats} myId={myId} direction={pub.direction} presence={presence} serverNow={serverNow} accent={colorHex(pub.currentColor)} callout={lastAction}>
           <div
             className={cn(
               'relative flex items-center justify-center gap-3 rounded-2xl p-1 transition-all',
@@ -376,27 +423,27 @@ export function GameTable({ roomId }: { roomId: string }) {
             {pub.phase === 'bombResponse' ? (
               <>
                 <Button size="lg" onClick={() => submit({ type: 'draw', playerId: myId })}>{t.game.accept}</Button>
-                <PlaySelectedButton count={selected.length} onClick={tryPlay} />
+                <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
               </>
             ) : pub.pending ? (
               <>
                 <Button size="lg" variant="outline" onClick={() => submit({ type: 'draw', playerId: myId })}>{t.game.drawAmount(pub.pending.total)}</Button>
-                <PlaySelectedButton count={selected.length} onClick={tryPlay} />
+                <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
               </>
             ) : pub.pendingUntil ? (
               <>
                 <Button size="lg" variant="outline" onClick={() => submit({ type: 'draw', playerId: myId })}>{t.game.drawUntil(t.colors[pub.pendingUntil.color])}</Button>
-                <PlaySelectedButton count={selected.length} onClick={tryPlay} />
+                <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
               </>
             ) : drawnPlayableCardId ? (
               <>
-                <PlaySelectedButton count={selected.length} onClick={tryPlay} />
+                <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
                 <Button size="lg" variant="outline" onClick={() => submit({ type: 'draw', playerId: myId })}>{t.game.keepCard}</Button>
                 <span className="text-sm text-muted-foreground">{t.game.drewPlayable}</span>
               </>
             ) : (
               <>
-                <PlaySelectedButton count={selected.length} onClick={tryPlay} />
+                <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
                 {selected.length === 0 && <span className="text-sm text-muted-foreground">{t.game.selectHint}</span>}
               </>
             )}
@@ -413,8 +460,11 @@ export function GameTable({ roomId }: { roomId: string }) {
         {iAmAudience ? (
           <p className="rounded-lg border bg-card p-3 text-sm font-semibold text-muted-foreground">{t.game.spectatingHand}</p>
         ) : (
-          <div className="flex flex-wrap gap-2 rounded-lg border bg-card p-3">
-            {sortedHand.length === 0 && <span className="text-sm text-muted-foreground">{t.game.noCards}</span>}
+          // Hand cards always fan/overlap (each pulled 28px over the previous). The container's left
+          // padding (pl-8) absorbs the first card's pull so nothing spills past the border, and pt-6
+          // leaves room for the hover/selected lift.
+          <div className="flex flex-wrap gap-y-3 rounded-lg border bg-card pb-3 pl-8 pr-3 pt-6">
+            {sortedHand.length === 0 && <span className="-ml-5 text-sm text-muted-foreground">{t.game.noCards}</span>}
             {sortedHand.map((c) => {
               const canDrag = myTurn && !eliminated && clientPlayable(c);
               return (
@@ -423,7 +473,13 @@ export function GameTable({ roomId }: { roomId: string }) {
                   draggable={canDrag}
                   onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; setDragId(c.id); }}
                   onDragEnd={() => setDragId(null)}
-                  className={cn(dragId === c.id && 'opacity-40', canDrag && 'cursor-grab active:cursor-grabbing')}
+                  style={{ marginLeft: -28 }}
+                  className={cn(
+                    'relative transition-transform hover:z-30 focus-within:z-30',
+                    selected.includes(c.id) && 'z-20',
+                    dragId === c.id && 'opacity-40',
+                    canDrag && 'cursor-grab active:cursor-grabbing',
+                  )}
                 >
                   <GameCard
                     card={c}

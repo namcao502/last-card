@@ -28,9 +28,14 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
     draft.lead.kind === 'recycle'
     && hand.filter((c) => !draft.cardIds.includes(c.id) && !(draft.minusDiscardIds ?? []).includes(c.id)).length === 0;
 
+  // A recycle always lets you pick the active color (it wins over the copied card's color), so the
+  // color step is required for it as well as for the usual color-choosing cards.
+  const colorRequired = needsColor(draft.effective) || draft.lead.kind === 'recycle';
+  const colorReady = !colorRequired || !!draft.chosenColor;
+
   return (
     <Overlay onClose={() => setDraft(null)}>
-      {needsColor(draft.effective) && !draft.chosenColor && (
+      {colorRequired && !draft.chosenColor && (
         <Picker title={t.game.chooseColor}>
           <div className="grid grid-cols-2 gap-3">
             {WILD_COLORS.map((c) => (
@@ -48,7 +53,7 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
           </div>
         </Picker>
       )}
-      {(!needsColor(draft.effective) || draft.chosenColor) && TARGETED.has(draft.effective.kind) && !draft.targetId && (
+      {colorReady && TARGETED.has(draft.effective.kind) && !draft.targetId && (
         <Picker title={t.game.choosePlayer}>
           {activeOpponents.map((o) => (
             <Button key={o.id} size="lg" variant="outline" onClick={() => finalizeDraft({ targetId: o.id })}>{o.name}</Button>
@@ -66,7 +71,7 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
           </div>
         </Picker>
       )}
-      {draft.effective.kind === 'minus' && (
+      {colorReady && draft.effective.kind === 'minus' && (
         <Picker title={t.game.dumpColor(t.colors[draft.effective.color])}>
           <div className="flex max-w-md flex-wrap gap-2">
             {hand.filter((c) => c.color === draft.effective.color && !draft.cardIds.includes(c.id)).map((c) => {

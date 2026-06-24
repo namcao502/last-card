@@ -170,15 +170,10 @@ export function GameTable({ roomId }: { roomId: string }) {
   // Newest meaningful action by another player, derived from the log (no state). RoundTable pops it
   // briefly over that seat, keyed by `seq` so each new action re-triggers the badge.
   const logArr = (Array.isArray(pub.log) ? pub.log : Object.values(pub.log ?? {})) as LogEntry[];
-  const lastAction = (() => {
-    for (let i = logArr.length - 1; i >= 0; i--) {
-      const e = logArr[i];
-      if (!e || e.detail || !e.actorId) continue;
-      if (e.actorId === myId || !['play', 'shield', 'counter', 'draw', 'eliminate'].includes(e.kind)) return null;
-      return { seatId: e.actorId, text: e.text, seq: e.seq };
-    }
-    return null;
-  })();
+  const e = logArr.findLast((x) => x && !x.detail && x.actorId);
+  const lastAction = e && e.actorId !== myId && ['play', 'shield', 'counter', 'draw', 'eliminate'].includes(e.kind)
+    ? { seatId: e.actorId, text: e.text, seq: e.seq }
+    : null;
 
   const togglePause = async (pause: boolean) => {
     setPauseBusy(true);

@@ -1,6 +1,5 @@
 'use client';
 import type React from 'react';
-import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
@@ -71,17 +70,12 @@ export function RoundTable({ seats, myId, direction, presence, serverNow, accent
   );
 }
 
-/** Brief action label that pops above a seat, then fades itself out after ~1.3s. Remounted per
- *  action via a `key` on the seq, so each new move re-triggers it. */
+/** Brief action label that pops above a seat, then fades itself out (~1.3s CSS animation, ending
+ *  hidden via fill-forwards). Remounted per action via a `key` on the seq, so each new move
+ *  re-triggers it. */
 function SeatCallout({ text }: { text: string }) {
-  const [show, setShow] = useState(true);
-  useEffect(() => {
-    const id = setTimeout(() => setShow(false), 1300);
-    return () => clearTimeout(id);
-  }, []);
-  if (!show) return null;
   return (
-    <div className="absolute -top-7 left-1/2 z-40 -translate-x-1/2 animate-badge-bump whitespace-nowrap rounded-full bg-lc-ink px-2 py-0.5 text-[11px] font-bold text-white shadow-lg motion-reduce:animate-none">
+    <div className="absolute -top-7 left-1/2 z-40 -translate-x-1/2 animate-callout whitespace-nowrap rounded-full bg-lc-ink px-2 py-0.5 text-[11px] font-bold text-white shadow-lg motion-reduce:animate-none">
       {text}
     </div>
   );

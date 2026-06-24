@@ -16,6 +16,15 @@ const config = {
 export const app: FirebaseApp = getApps()[0] ?? initializeApp(config);
 export const USING_EMULATORS = process.env.NEXT_PUBLIC_USE_EMULATORS === 'true';
 
+/** Run an emulator-connect once per browser session (guards against HMR re-running module init). */
+export function connectEmulatorOnce(key: string, connect: () => void): void {
+  const g = globalThis as Record<string, unknown>;
+  if (typeof window !== 'undefined' && USING_EMULATORS && !g[key]) {
+    g[key] = true;
+    connect();
+  }
+}
+
 // App Check (anti-abuse): inert unless a reCAPTCHA v3 site key is configured; skipped under
 // emulators. See docs/app-check-setup.md.
 const g = globalThis as Record<string, unknown>;

@@ -41,10 +41,10 @@ export const DEFAULT_CONFIG: RuleConfig = {
   deck: DEFAULT_DECK,
 };
 
-type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
+type ConfigPatch = Partial<Omit<RuleConfig, 'deck'>> & { deck?: Partial<DeckCounts> };
 
 /** Merge a partial onto defaults and VALIDATE the result (throws on invalid combos). */
-export function mergeConfig(patch: DeepPartial<RuleConfig>): RuleConfig {
+export function mergeConfig(patch: ConfigPatch): RuleConfig {
   const d = DEFAULT_CONFIG;
   const merged = {
     version: 1 as const,

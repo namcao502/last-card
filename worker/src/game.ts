@@ -1,0 +1,152 @@
+// Game actions and turn driving, ported from functions/src/game.ts and functions/src/bots.ts.
+import {
+  activeId, applyMove, botChooseMove, createGame, forfeit, isMoveLegal, parseMove, redactFor, skipTurn, topCard,
+  type GameState, type Move,
+} from '@last-card/engine';
+import type { Peek, PublicState } from '@last-card/protocol';
+import { ActionError } from './action-error';
+import type { RoomStore } from './room-store';
+
+export const ACTIONABLE: ReadonlySet<string> = new Set(['playing', 'duel', 'bombResponse']);
+/** A player has this long to act before the safe default (draw) is applied for them. */
+export const TURN_MS = 30_000;
+export const BOT_DELAY_MS = 900;
+/** Grace for a brief blip before an offline player on turn is skipped. */
+export const OFFLINE_GRACE_MS = 2_000;
+/** Offline this long: forfeited to the audience instead of skipped. */
+export const DISCONNECT_MS = 30_000;
+/** History entries sent to clients; the full log stays in the stored game. */
+const PROJECTED_LOG = 40;
+
+/** The redacted public view (no players / hands) plus the turn deadline and `rev` (eventSeq). */
+export function publicState(game: GameState, turnDeadline: number | null): PublicState {
+  const v = redactFor(game, null);
+  return {
+    phase: v.phase, discardTop: v.discardTop, recycleCopies: v.recycleCopies, currentColor: v.currentColor,
+    colorLocked: v.colorLocked, turnId: v.turnId, direction: v.direction, pending: v.pending, pendingUntil: v.pendingUntil,
+    duel: v.duel, bombResponse: v.bombResponse, goAgain: v.goAgain, drawnPlayable: v.drawnPlayable, drawCount: v.drawCount,
+    winnerId: v.winnerId, log: v.log.slice(-PROJECTED_LOG), turnDeadline, rev: game.eventSeq,
+  };
+}
+
+function hostMeta(store: RoomStore, uid: string, denied: string) {
+  const meta = store.meta();
+  if (!meta) throw new ActionError('Room not found');
+  if (meta.hostId !== uid) throw new ActionError(denied);
+  return meta;
+}
+
+/** Deal the non-audience seats in seat order with a secret seed (a guessable one reveals the deck). */
+export function startGame(store: RoomStore, uid: string, seed: string, now: number): void {
+  const meta = hostMeta(store, uid, 'Only the host may start');
+  if (meta.phase !== 'lobby') throw new ActionError('Game already started');
+  const ordered = Object.entries(store.seats())
+    .map(([id, s]) => ({ id, ...s }))
+    .filter((s) => !s.isAudience)
+    .sort((a, b) => a.seatIndex - b.seatIndex);
+  if (ordered.length < 2) throw new ActionError('Need at least 2 players');
+  // A pause left over from a game that ended while paused must not block the new one.
+  store.putMeta({ ...meta, paused: false });
+  store.putGame(createGame(ordered.map((s) => ({ id: s.id, name: s.name, isBot: s.isBot })), meta.config, seed));
+  // Like the old presence seed: an absent human gets the full reconnect grace, not an instant forfeit.
+  const humans = ordered.filter((s) => !s.isBot).map((s) => [s.id, now] as const);
+  store.putLastSeen({ ...store.lastSeen(), ...Object.fromEntries(humans) });
+}
+
+/** Validate and apply a client move. Returns the Eye reveal for the mover, if any. */
+export function submitMove(store: RoomStore, uid: string, raw: unknown): Peek | null {
+  const move = parseMove(raw);
+  if (!move) throw new ActionError('Malformed move');
+  if (move.playerId !== uid) throw new ActionError('You may only move for yourself');
+  if (store.meta()?.paused === true) throw new ActionError('Game is paused');
+  const game = store.game();
+  if (!game) throw new ActionError('Move rejected');
+  const legal = isMoveLegal(game, move);
+  if (!legal.ok) throw new ActionError(legal.reason);
+  let eyeTarget: string | null = null;
+  if (move.type === 'play') {
+    const me = game.players.find((p) => p.id === move.playerId);
+    const lead = move.cardIds.map((id) => me?.hand.find((c) => c.id === id)).find(Boolean);
+    // Direct Eye, or a recycle copying an Eye on top.
+    const revealsHand = lead?.kind === 'eye' || (lead?.kind === 'recycle' && topCard(game).kind === 'eye');
+    eyeTarget = revealsHand ? (move.targetId ?? null) : null;
+  }
+  store.putGame(applyMove(game, move));
+  const target = eyeTarget ? store.game()?.players.find((p) => p.id === eyeTarget) : undefined;
+  return target ? { targetId: target.id, cards: target.hand } : null;
+}
+
+export function pauseGame(store: RoomStore, uid: string): void {
+  const meta = hostMeta(store, uid, 'Only the host may pause');
+  if (!ACTIONABLE.has(meta.phase)) throw new ActionError('No game in progress');
+  store.putMeta({ ...meta, paused: true });
+  store.markGameDirty(); // re-plan: a paused room has no deadline and no timers
+}
+
+/** False when not paused (no-op). Re-planning restamps a fresh deadline and re-arms the driver. */
+export function resumeGame(store: RoomStore, uid: string): boolean {
+  const meta = hostMeta(store, uid, 'Only the host may resume');
+  if (meta.paused !== true) return false;
+  store.putMeta({ ...meta, paused: false });
+  store.markGameDirty();
+  return true;
+}
+
+// ---- Turn driving (alarm handlers call these; each returns true when the game changed) --------
+
+export interface TurnPlan { deadline: number | null; bot: number | null; turn: number | null; grace: number | null }
+
+/** Timers for the current turn. `deadline` null = stamp a fresh one (after a committed action). */
+export function planTurn(game: GameState | undefined, paused: boolean, actorOnline: (id: string) => boolean,
+  now: number, deadline: number | null): TurnPlan {
+  if (!game || paused || !ACTIONABLE.has(game.phase)) return { deadline: null, bot: null, turn: null, grace: null };
+  const actor = game.players.find((p) => p.id === activeId(game));
+  const at = deadline ?? now + TURN_MS;
+  if (!actor) return { deadline: at, bot: null, turn: at, grace: null };
+  if (actor.isBot) return { deadline: at, bot: now + BOT_DELAY_MS, turn: null, grace: null };
+  return { deadline: at, bot: null, turn: at, grace: actorOnline(actor.id) ? null : now + OFFLINE_GRACE_MS };
+}
+
+/** The live, unpaused game and whoever must act, or null when nothing may be driven. */
+function actorOf(store: RoomStore): { game: GameState; actor: GameState['players'][number] } | null {
+  const game = store.game();
+  if (!game || store.meta()?.paused === true || !ACTIONABLE.has(game.phase)) return null;
+  const actor = game.players.find((p) => p.id === activeId(game));
+  return actor ? { game, actor } : null;
+}
+
+function applyIfLegal(store: RoomStore, game: GameState, move: Move): boolean {
+  if (!isMoveLegal(game, move).ok) return false;
+  store.putGame(applyMove(game, move));
+  return true;
+}
+
+/** One bot move. An illegal AI pick falls back to the safe default (draw) so a bot never freezes. */
+export function botStep(store: RoomStore): boolean {
+  const current = actorOf(store);
+  if (!current || !current.actor.isBot) return false;
+  const { game, actor } = current;
+  let move = botChooseMove(game, actor.id);
+  if (!isMoveLegal(game, move).ok) {
+    console.warn(JSON.stringify({ event: 'bot_illegal_move', botId: actor.id, phase: game.phase }));
+    move = { type: 'draw', playerId: actor.id };
+  }
+  return applyIfLegal(store, game, move);
+}
+
+/** Turn deadline passed for an online human: apply the safe default (draw), as forceTimeout did. */
+export function timeoutStep(store: RoomStore): boolean {
+  const current = actorOf(store);
+  if (!current || current.actor.isBot) return false;
+  return applyIfLegal(store, current.game, { type: 'draw', playerId: current.actor.id });
+}
+
+/** Offline human on turn: skipped (no draw) within DISCONNECT_MS, then forfeited to the audience. */
+export function offlineStep(store: RoomStore, now: number): boolean {
+  const current = actorOf(store);
+  if (!current || current.actor.isBot) return false;
+  const offlineMs = now - (store.lastSeen()[current.actor.id] ?? now);
+  const id = current.actor.id;
+  store.putGame(offlineMs >= DISCONNECT_MS ? forfeit(current.game, id) : skipTurn(current.game));
+  return true;
+}

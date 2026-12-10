@@ -1,24 +1,31 @@
 // One Durable Object per room code: room records in SQLite-backed KV, presence = open hibernatable WebSockets.
 import { DurableObject } from 'cloudflare:workers';
-import { deckTotal, type RuleConfig } from '@last-card/engine';
+import { activeId, deckTotal, type RuleConfig } from '@last-card/engine';
 import {
   clientMessageSchema, CLOSE_FORBIDDEN, CLOSE_ROOM_DELETED, CLOSE_UNAUTHORIZED,
-  type ActionMessage, type LobbyRoom, type PresenceInfo, type RoomMeta, type SeatRow, type ServerMessage, type StateMessage,
+  type ActionMessage, type ChatMsg, type LobbyRoom, type PresenceInfo, type RoomMeta, type SeatRow, type ServerMessage, type StateMessage,
 } from '@last-card/protocol';
 import { HttpError, verifyIdToken } from './auth';
 import { DIRECTORY_NAME } from './directory';
+import { botStep, offlineStep, planTurn, publicState, timeoutStep } from './game';
 import { isAbandoned, nextIdleCheck, ROOM_IDLE_MS } from './lifecycle';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
-import { ACTION_RATE_KEYS, ActionError, runAction, type ActionOutcome } from './room-actions';
+import { ACTION_RATE_KEYS, ActionError, runAction, type ActionResult } from './room-actions';
 import { RoomStore, type DueTimes } from './room-store';
 
 export type { RoomRecord, SeatRecord, ParticipantRecord } from './room-store';
 
-interface Attachment { uid: string | null }
+// chatSent: this socket already got the chat history (sent once, before its first state as a member).
+interface Attachment { uid: string | null; chatSent?: boolean }
 export interface InitRoomArgs { code: string; hostId: string; hostName: string; config: RuleConfig; isPublic: boolean }
 
-/** Alarm purposes and their handlers' names; Task 4 adds more (bot move, turn deadline, disconnect grace). */
-type DuePurpose = 'idle';
+/** Alarm purposes: idle reap, bot move, turn deadline, offline-on-turn grace. */
+type DuePurpose = 'idle' | 'bot' | 'turn' | 'grace';
+const TURN_PURPOSES: readonly DuePurpose[] = ['bot', 'turn', 'grace'];
+
+function randomSeed(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 export class RoomDO extends DurableObject<Env> {
   private readonly store: RoomStore;
@@ -119,26 +126,38 @@ export class RoomDO extends DurableObject<Env> {
   /** Rate-limit, run the action, reply, then tear down or sync the lobby and push state. */
   private async dispatch(ws: WebSocket, uid: string, msg: ActionMessage): Promise<void> {
     if (!this.store.meta()) { ws.close(CLOSE_ROOM_DELETED, 'Room deleted'); return; }
-    let outcome: ActionOutcome;
+    let result: ActionResult;
     try {
       if (!consumeRate(this.ctx.storage.sql, uid, ACTION_RATE_KEYS[msg.action], Date.now())) {
         throw new ActionError('Too many requests - slow down');
       }
-      outcome = runAction(this.store, uid, msg);
+      result = runAction(this.store, uid, msg, { now: Date.now(), newSeed: randomSeed });
     } catch (err) {
       if (!(err instanceof ActionError)) console.error('Room action failed', msg.action, err);
       this.send(ws, { type: 'result', id: msg.id, ok: false, error: err instanceof ActionError ? err.message : 'Internal error' });
       return;
     }
     this.send(ws, { type: 'result', id: msg.id, ok: true });
-    if (outcome === 'deleted') await this.deleteRoom();
-    else if (outcome === 'changed') await this.changed();
+    if (result.outcome === 'deleted') { await this.deleteRoom(); return; }
+    if (result.peek) this.sendToUid(uid, { type: 'peek', ...result.peek });
+    if (result.chat) this.broadcastChat(result.chat);
+    if (result.outcome === 'changed') await this.changed();
   }
 
   /** After every change: lobby entry in sync, then a fresh snapshot to every member. */
   private async changed(): Promise<void> {
+    if (this.store.takeGameDirty()) await this.scheduleTurn(true);
     await this.syncLobby();
     this.broadcastState();
+  }
+
+  /** Arm bot / turn / grace timers for whoever is on turn. `restamp`: a committed action starts a fresh deadline. */
+  private async scheduleTurn(restamp: boolean): Promise<void> {
+    const online = new Set(this.openSockets().map((s) => s.uid));
+    const plan = planTurn(this.store.game(), this.store.meta()?.paused === true, (id) => online.has(id),
+      Date.now(), restamp ? null : this.store.turnDeadline());
+    this.store.putTurnDeadline(plan.deadline);
+    await this.setDues({ bot: plan.bot, turn: plan.turn, grace: plan.grace });
   }
 
   /** Remove everything the room holds, free its code, and close every socket. */
@@ -158,14 +177,23 @@ export class RoomDO extends DurableObject<Env> {
     if (uid === null || !this.store.meta()) return;
     this.store.putLastSeen({ ...this.store.lastSeen(), [uid]: Date.now() });
     if (this.openSockets(ws).length === 0) await this.setDue('idle', nextIdleCheck(this.idleRoom(ws)));
+    // The player on turn just went offline: arm the grace that skips / forfeits them.
+    const game = this.store.game();
+    if (game && activeId(game) === uid && !this.openSockets(ws).some((s) => s.uid === uid)) await this.scheduleTurn(false);
     this.broadcastState(ws);
   }
 
   // ---- Alarm: one alarm at the earliest due-time across purposes ------------------------------
 
   private async setDue(purpose: DuePurpose, at: number | null): Promise<void> {
-    const others = Object.fromEntries(Object.entries(this.store.due()).filter(([p]) => p !== purpose));
-    const due: DueTimes = at === null ? others : { ...others, [purpose]: at };
+    await this.setDues({ [purpose]: at });
+  }
+
+  /** Set (number) or clear (null) several due-times, then arm the alarm at the earliest left. */
+  private async setDues(changes: Partial<Record<DuePurpose, number | null>>): Promise<void> {
+    const kept = Object.entries(this.store.due()).filter(([p]) => !(p in changes));
+    const set = Object.entries(changes).filter((e): e is [string, number] => e[1] !== null);
+    const due: DueTimes = Object.fromEntries([...kept, ...set]);
     this.store.putDue(due);
     const times = Object.values(due);
     if (times.length === 0) await this.ctx.storage.deleteAlarm();
@@ -174,15 +202,27 @@ export class RoomDO extends DurableObject<Env> {
 
   async alarm(): Promise<void> {
     const now = Date.now();
-    const due = this.store.due();
-    for (const purpose of Object.keys(due) as DuePurpose[]) {
-      if (due[purpose] > now || !this.store.meta()) continue;
+    for (const purpose of ['idle', ...TURN_PURPOSES] as const) {
+      // Re-read each time: an earlier handler may have re-planned the turn timers.
+      const at = this.store.due()[purpose];
+      if (at === undefined || at > now || !this.store.meta()) continue;
       await this.setDue(purpose, null);
       if (purpose === 'idle') await this.reapIfIdle(now);
+      else if (this.driveTurn(purpose, now)) await this.changed();
     }
     // The runtime drops the alarm once it fires, even when it fired early: re-arm for what is left.
     const remaining = Object.values(this.store.due());
     if (this.store.meta() && remaining.length !== 0) await this.ctx.storage.setAlarm(Math.min(...remaining));
+  }
+
+  /** One timer-driven step; true when the game changed. Paused or finished games are left alone by the steps. */
+  private driveTurn(purpose: Exclude<DuePurpose, 'idle'>, now: number): boolean {
+    if (purpose === 'bot') return botStep(this.store);
+    const game = this.store.game();
+    const actorId = game ? activeId(game) : null;
+    const online = actorId !== null && this.openSockets().some((s) => s.uid === actorId);
+    if (purpose === 'turn' && online) return timeoutStep(this.store);
+    return online ? false : offlineStep(this.store, now);
   }
 
   private async reapIfIdle(now: number): Promise<void> {
@@ -215,7 +255,7 @@ export class RoomDO extends DurableObject<Env> {
       [uid, online.has(uid) ? { online: true, lastSeen: now } : { online: false, lastSeen: lastSeen[uid] ?? 0 }]));
   }
 
-  /** The per-connection view for `uid`, or null for a non-member. Task 4 fills pub / hand / chatMuted. */
+  /** The per-connection view for `uid`, or null for a non-member. Only `uid`'s own hand is included. */
   private snapshotFor(uid: string, presence: Record<string, PresenceInfo>): StateMessage | null {
     const meta = this.store.meta();
     if (!meta || !this.store.members()[uid]) return null;
@@ -226,18 +266,47 @@ export class RoomDO extends DurableObject<Env> {
     const seats: SeatRow[] = Object.entries(this.store.seats())
       .map(([id, s]) => ({ id, ...s }))
       .sort((a, b) => a.seatIndex - b.seatIndex);
+    const game = this.store.game();
+    const me = game?.players.find((p) => p.id === uid);
+    const drawn = game?.drawnPlayable;
     return {
-      type: 'state', meta: clientMeta, seats, pub: null, presence, hand: [], drawnPlayableCardId: null, chatMuted: [], now: Date.now(),
+      type: 'state', meta: clientMeta, seats, presence,
+      pub: game ? publicState(game, this.store.turnDeadline()) : null,
+      hand: me?.hand ?? [],
+      drawnPlayableCardId: drawn && drawn.playerId === uid ? drawn.cardId : null,
+      chatMuted: Object.keys(this.store.chatMuted()),
+      now: Date.now(),
     };
   }
 
-  /** Push a fresh snapshot to every member socket. Non-members get nothing until they join. */
+  /** Push a fresh snapshot to every member socket; a socket new to membership gets the chat history first. */
   private broadcastState(exclude?: WebSocket): void {
     const presence = this.presence(exclude);
     for (const { ws, uid } of this.openSockets(exclude)) {
       const snapshot = this.snapshotFor(uid, presence);
+      const chatSent = (ws.deserializeAttachment() as Attachment | null)?.chatSent === true;
+      if (snapshot && !chatSent) {
+        this.send(ws, { type: 'chat', messages: this.store.chat() });
+        ws.serializeAttachment({ uid, chatSent: true } satisfies Attachment);
+      } else if (!snapshot && chatSent) {
+        ws.serializeAttachment({ uid } satisfies Attachment); // left the room: a rejoin gets the history again
+      }
       if (snapshot) this.send(ws, snapshot);
     }
+  }
+
+  /** A new chat line to every member socket that already has the history. */
+  private broadcastChat(msg: ChatMsg): void {
+    const members = this.store.members();
+    for (const { ws, uid } of this.openSockets()) {
+      const chatSent = (ws.deserializeAttachment() as Attachment | null)?.chatSent === true;
+      if (members[uid] && chatSent) this.send(ws, { type: 'chat', messages: [msg] });
+    }
+  }
+
+  /** Every open socket of one user (a user may have several tabs). */
+  private sendToUid(uid: string, msg: ServerMessage): void {
+    for (const s of this.openSockets()) if (s.uid === uid) this.send(s.ws, msg);
   }
 
   private send(ws: WebSocket, msg: ServerMessage): void {

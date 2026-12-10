@@ -1,8 +1,11 @@
-// Room lifecycle actions, ported from functions/src/rooms.ts (same checks, same error messages).
-import { forfeit, seatPlayer, type GameState } from '@last-card/engine';
-import type { Action, ActionName } from '@last-card/protocol';
+// Room actions: lifecycle ported from functions/src/rooms.ts (same checks, same error messages); game and chat delegate.
+import { forfeit, seatPlayer } from '@last-card/engine';
+import type { Action, ActionName, ChatMsg, Peek } from '@last-card/protocol';
+import { postChat, reportChat, setChatMuted } from './chat';
+import { pauseGame, resumeGame, startGame, submitMove } from './game';
+import { ActionError } from './action-error';
 import { pickNextHost } from './lifecycle';
-import type { ParticipantRecord, RoomRecord, SeatRecord } from './room-store';
+import type { RoomRecord, RoomStore, SeatRecord } from './room-store';
 
 const LIVE_PHASES: ReadonlySet<string> = new Set(['playing', 'duel', 'bombResponse']);
 const MAX_AUDIENCE = 10; // hard cap on spectators per room (players are capped by config.maxPlayers)
@@ -15,23 +18,9 @@ export const ACTION_RATE_KEYS: Record<ActionName, string> = {
   resume: 'resumeGame', chat: 'chat', report: 'report', setChatMuted: 'setChatMuted',
 };
 
-/** A rejected action; the message goes back to the client as the result error. */
-export class ActionError extends Error {}
+export { ActionError };
 
-/** What the actions need from the RoomDO. All writes replace whole records. */
-export interface RoomHost {
-  meta(): RoomRecord | undefined;
-  seats(): Record<string, SeatRecord>;
-  members(): Record<string, true>;
-  participants(): Record<string, ParticipantRecord>;
-  putMeta(meta: RoomRecord): void;
-  putSeats(seats: Record<string, SeatRecord>): void;
-  putMembers(members: Record<string, true>): void;
-  putParticipants(participants: Record<string, ParticipantRecord>): void;
-  /** Transform the stored GameState (no-op without one) and project it onto seats + meta.phase. */
-  applyGame(transform: (state: GameState) => GameState): void;
-  clearGame(): void;
-}
+type RoomHost = RoomStore;
 
 /** 'deleted' asks the caller to tear the whole room down. */
 export type ActionOutcome = 'changed' | 'unchanged' | 'deleted';
@@ -170,16 +159,37 @@ function leave(room: RoomHost, uid: string): ActionOutcome {
   return 'changed';
 }
 
-/** Run one lifecycle action for `uid`. Throws ActionError with the client-facing message. */
-export function runAction(room: RoomHost, uid: string, action: Action): ActionOutcome {
+/** What an action asks the RoomDO to do besides replying: push state, tear down, peek, broadcast chat. */
+export interface ActionResult { outcome: ActionOutcome; peek?: Peek; chat?: ChatMsg }
+export interface ActionContext { now: number; newSeed: () => string }
+
+/** Run one action for `uid`. Throws ActionError with the client-facing message. */
+export function runAction(room: RoomHost, uid: string, action: Action, ctx: ActionContext): ActionResult {
   switch (action.action) {
-    case 'join': return join(room, uid, action.args);
-    case 'addBot': return addBot(room, uid);
-    case 'removeBot': return removeBot(room, uid, action.args.botId);
-    case 'becomeAudience': return becomeAudience(room, uid);
-    case 'returnToLobby': return returnToLobby(room, uid);
-    case 'deleteRoom': return deleteRoom(room, uid);
-    case 'leave': return leave(room, uid);
-    default: throw new ActionError('Not implemented');
+    case 'join': return { outcome: join(room, uid, action.args) };
+    case 'addBot': return { outcome: addBot(room, uid) };
+    case 'removeBot': return { outcome: removeBot(room, uid, action.args.botId) };
+    case 'becomeAudience': return { outcome: becomeAudience(room, uid) };
+    case 'returnToLobby': return { outcome: returnToLobby(room, uid) };
+    case 'deleteRoom': return { outcome: deleteRoom(room, uid) };
+    case 'leave': return { outcome: leave(room, uid) };
+    case 'start':
+      startGame(room, uid, ctx.newSeed(), ctx.now);
+      return { outcome: 'changed' };
+    case 'move': {
+      const peek = submitMove(room, uid, action.args.move);
+      return peek ? { outcome: 'changed', peek } : { outcome: 'changed' };
+    }
+    case 'pause':
+      pauseGame(room, uid);
+      return { outcome: 'changed' };
+    case 'resume': return { outcome: resumeGame(room, uid) ? 'changed' : 'unchanged' };
+    case 'chat': return { outcome: 'unchanged', chat: postChat(room, uid, action.args.kind, action.args.body, ctx.now) };
+    case 'report':
+      reportChat(room, uid, action.args.messageId, room.meta()?.code ?? '', ctx.now);
+      return { outcome: 'unchanged' };
+    case 'setChatMuted':
+      setChatMuted(room, uid, action.args.uid, action.args.muted);
+      return { outcome: 'changed' };
   }
 }

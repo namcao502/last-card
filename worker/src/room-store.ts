@@ -1,13 +1,13 @@
 // Typed access to a RoomDO's synchronous KV storage. Kept out of the DO class so writers are not RPC-callable.
 import { activeId, type GameState } from '@last-card/engine';
-import type { RoomMeta, SeatRow } from '@last-card/protocol';
-import type { RoomHost } from './room-actions';
+import type { ChatMsg, RoomMeta, SeatRow } from '@last-card/protocol';
 
 /** Stored meta: the client-facing RoomMeta plus server-only fields. */
 export interface RoomRecord extends RoomMeta { createdAt: number; isPublic: boolean; seatCounter: number }
 export type SeatRecord = Omit<SeatRow, 'id'>;
 export interface ParticipantRecord { playerEntries: number }
-/** Alarm due-times by purpose ('idle' now; Task 4 adds bot / turn / grace). The alarm is set to the earliest. */
+export interface ChatReport { targetUid: string; targetName: string; body: string; ts: number }
+/** Alarm due-times by purpose (idle, bot, turn, grace). The alarm is set to the earliest. */
 export type DueTimes = Record<string, number>;
 
 export const ROOM_KEYS = {
@@ -18,10 +18,40 @@ export const ROOM_KEYS = {
   lastSeen: 'lastSeen',
   game: 'game',
   due: 'due',
+  turnDeadline: 'turnDeadline',
+  chat: 'chat',
+  chatMuted: 'chatMuted',
+  chatRate: 'chatRate',
+  reports: 'reports',
 } as const;
 
-export class RoomStore implements RoomHost {
+export class RoomStore {
+  // Set by every game write; the RoomDO re-plans turn timers when it finds it set.
+  private gameDirty = false;
+
   constructor(private readonly kv: SyncKvStorage) {}
+
+  markGameDirty(): void { this.gameDirty = true; }
+  takeGameDirty(): boolean {
+    const dirty = this.gameDirty;
+    this.gameDirty = false;
+    return dirty;
+  }
+
+  turnDeadline(): number | null { return this.kv.get<number>(ROOM_KEYS.turnDeadline) ?? null; }
+  putTurnDeadline(at: number | null): void {
+    if (at === null) this.kv.delete(ROOM_KEYS.turnDeadline);
+    else this.kv.put(ROOM_KEYS.turnDeadline, at);
+  }
+  chat(): ChatMsg[] { return this.kv.get<ChatMsg[]>(ROOM_KEYS.chat) ?? []; }
+  putChat(chat: ChatMsg[]): void { this.kv.put(ROOM_KEYS.chat, chat); }
+  chatMuted(): Record<string, true> { return this.kv.get<Record<string, true>>(ROOM_KEYS.chatMuted) ?? {}; }
+  putChatMuted(muted: Record<string, true>): void { this.kv.put(ROOM_KEYS.chatMuted, muted); }
+  chatRate(): Record<string, number> { return this.kv.get<Record<string, number>>(ROOM_KEYS.chatRate) ?? {}; }
+  putChatRate(rate: Record<string, number>): void { this.kv.put(ROOM_KEYS.chatRate, rate); }
+  /** Keyed `${reporterUid}/${msgId}`. */
+  reports(): Record<string, ChatReport> { return this.kv.get<Record<string, ChatReport>>(ROOM_KEYS.reports) ?? {}; }
+  putReports(reports: Record<string, ChatReport>): void { this.kv.put(ROOM_KEYS.reports, reports); }
 
   meta(): RoomRecord | undefined { return this.kv.get<RoomRecord>(ROOM_KEYS.meta); }
   seats(): Record<string, SeatRecord> { return this.kv.get<Record<string, SeatRecord>>(ROOM_KEYS.seats) ?? {}; }
@@ -40,12 +70,17 @@ export class RoomStore implements RoomHost {
   putLastSeen(lastSeen: Record<string, number>): void { this.kv.put(ROOM_KEYS.lastSeen, lastSeen); }
   putDue(due: DueTimes): void { this.kv.put(ROOM_KEYS.due, due); }
 
-  /** Store the transformed game and project phase + per-seat handCount / status / turn, as project() did. */
+  /** Transform the stored game (no-op without one), as applyAuthoritative did. */
   applyGame(transform: (state: GameState) => GameState): void {
     const current = this.game();
     if (!current) return;
-    const next = transform(current);
+    this.putGame(transform(current));
+  }
+
+  /** Store a game and project phase + per-seat handCount / status / turn onto the room. */
+  putGame(next: GameState): void {
     this.kv.put(ROOM_KEYS.game, next);
+    this.gameDirty = true;
     const turnId = activeId(next);
     const seats = this.seats();
     const projected = Object.fromEntries(Object.entries(seats).map(([id, seat]) => {
@@ -57,5 +92,8 @@ export class RoomStore implements RoomHost {
     if (meta) this.putMeta({ ...meta, phase: next.phase });
   }
 
-  clearGame(): void { this.kv.delete(ROOM_KEYS.game); }
+  clearGame(): void {
+    this.kv.delete(ROOM_KEYS.game);
+    this.gameDirty = true;
+  }
 }

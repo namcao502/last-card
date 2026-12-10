@@ -1,6 +1,6 @@
 // Wire protocol shared by the web client and the Cloudflare Worker (HTTP + room WebSocket).
 import { z } from 'zod';
-import { parseMove, type Card, type Move, type PublicView, type RuleConfig } from '@last-card/engine';
+import type { Card, PublicView, RuleConfig } from '@last-card/engine';
 
 // ---- Client-facing state types (same shapes the RTDB-era hooks exposed) ----------------------
 
@@ -12,7 +12,7 @@ export interface SeatRow {
 }
 export interface RoomMeta { code: string; hostId: string; phase: RoomPhase; maxPlayers: number; config: RuleConfig; paused?: boolean }
 // Adds the server-set turn-timer deadline to the redacted public view.
-export type PublicState = Omit<PublicView, 'players' | 'you'> & { turnDeadline?: number | null };
+export type PublicState = Omit<PublicView, 'players' | 'you'> & { turnDeadline?: number | null; rev?: number };
 export interface PresenceInfo { online: boolean; lastSeen: number }
 export interface HandState {
   cards: Card[];
@@ -49,7 +49,8 @@ export interface ErrorResponse { error: string }
 
 const empty = z.object({}).optional();
 const uidArg = z.string().min(1).max(128);
-const moveArg = z.custom<Move>((raw) => parseMove(raw) !== null, { message: 'Invalid move' });
+// Checked by the server with parseMove so a bad move gets the 'Malformed move' reply.
+const moveArg = z.unknown();
 
 /** Every action and its args. `id` correlates the server's `result` reply. */
 export const actionSchema = z.discriminatedUnion('action', [

@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:local": "next dev -H 127.0.0.1",
+    "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-last-card --only auth,database,functions",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

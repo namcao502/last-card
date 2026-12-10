@@ -20,6 +20,13 @@ beforeAll(async () => {
     await set(ref(db, 'rooms/R1/members/carol'), true);
     await set(ref(db, 'rooms/R1/seats/carol/name'), 'Carol');
     await set(ref(db, 'rooms/R1/public'), { turnId: 'alice' });
+    await set(ref(db, 'rooms/R1/meta/hostId'), 'alice');
+    for (const [uid, name] of [['dave', 'Dave'], ['erin', 'Erin']]) {
+      await set(ref(db, `rooms/R1/members/${uid}`), true);
+      await set(ref(db, `rooms/R1/seats/${uid}/name`), name);
+    }
+    await set(ref(db, 'rooms/R1/chat/rp1'), { uid: 'bob', name: 'Bob', kind: 'text', body: 'rude', ts: 1 });
+    await set(ref(db, 'rooms/R1/chat/rp2'), { uid: 'alice', name: 'Alice', kind: 'text', body: 'mine', ts: 2 });
     await set(ref(db, 'hands/R1/alice'), { cards: [] });
     await set(ref(db, 'hands/R1/bob'), { cards: [] });
   });
@@ -93,5 +100,63 @@ describe('RTDB rules', () => {
   it('a member cannot write another user presence', async () => {
     const db = env.authenticatedContext('alice').database();
     await assertFails(set(ref(db, 'rooms/R1/presence/bob'), { online: true, lastSeen: Date.now() }));
+  });
+
+  describe('chat mute', () => {
+    it('the host can mute a member chat', async () => {
+      const db = env.authenticatedContext('alice').database();
+      await assertSucceeds(set(ref(db, 'rooms/R1/chatMuted/dave'), true));
+    });
+    it('a non-host cannot mute', async () => {
+      const db = env.authenticatedContext('bob').database();
+      await assertFails(set(ref(db, 'rooms/R1/chatMuted/carol'), true));
+    });
+    it('the host cannot mute themselves', async () => {
+      const db = env.authenticatedContext('alice').database();
+      await assertFails(set(ref(db, 'rooms/R1/chatMuted/alice'), true));
+    });
+    it('a muted member cannot post', async () => {
+      const db = env.authenticatedContext('dave').database();
+      await assertFails(postChat(db, 'dave', 'mu1'));
+    });
+    it('the host can unmute, after which the member can post', async () => {
+      const host = env.authenticatedContext('alice').database();
+      const db = env.authenticatedContext('dave').database();
+      await assertSucceeds(set(ref(host, 'rooms/R1/chatMuted/dave'), null));
+      await assertSucceeds(postChat(db, 'dave', 'mu2'));
+    });
+  });
+
+  describe('chat reports', () => {
+    const report = (db: Parameters<typeof ref>[0], reporter: string, msgId: string, over: Record<string, unknown> = {}) =>
+      set(ref(db, `reports/R1/${reporter}/${msgId}`),
+        { targetUid: 'bob', targetName: 'Bob', body: 'rude', ts: serverTimestamp(), ...over });
+
+    it('a member can report another member message', async () => {
+      const db = env.authenticatedContext('carol').database();
+      await assertSucceeds(report(db, 'carol', 'rp1'));
+    });
+    it('a report of a missing message is rejected', async () => {
+      const db = env.authenticatedContext('carol').database();
+      await assertFails(report(db, 'carol', 'nope'));
+    });
+    it('a report with a body that differs from the message is rejected', async () => {
+      const db = env.authenticatedContext('erin').database();
+      await assertFails(report(db, 'erin', 'rp1', { body: 'something else' }));
+    });
+    it('reporting your own message is rejected', async () => {
+      const db = env.authenticatedContext('alice').database();
+      await assertFails(report(db, 'alice', 'rp2', { targetUid: 'alice', targetName: 'Alice', body: 'mine' }));
+    });
+    it('the same report twice is rejected', async () => {
+      const db = env.authenticatedContext('erin').database();
+      await assertSucceeds(report(db, 'erin', 'rp1'));
+      await assertFails(report(db, 'erin', 'rp1'));
+    });
+    it('nobody can read reports', async () => {
+      const db = env.authenticatedContext('carol').database();
+      await assertFails(get(ref(db, 'reports/R1/carol/rp1')));
+      await assertFails(get(ref(db, 'reports/R1')));
+    });
   });
 });

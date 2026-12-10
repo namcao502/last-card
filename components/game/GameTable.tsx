@@ -571,8 +571,8 @@ export function GameTable({ roomId }: { roomId: string }) {
       </div>
 
       {isDesktop
-        ? <SidePanel roomId={roomId} senderName={me?.name ?? nickname} log={pub.log} seats={seats} />
-        : <MobileSheet roomId={roomId} senderName={me?.name ?? nickname} log={pub.log} seats={seats} />}
+        ? <SidePanel roomId={roomId} senderName={me?.name ?? nickname} log={pub.log} seats={seats} myId={myId} isHost={isHost} />
+        : <MobileSheet roomId={roomId} senderName={me?.name ?? nickname} log={pub.log} seats={seats} myId={myId} isHost={isHost} />}
 
       {/* Overlays: color / target / gift / minus pickers - driven by the effective (copied) card */}
       {draft && (

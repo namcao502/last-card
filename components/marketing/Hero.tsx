@@ -1,5 +1,4 @@
-'use client';
-import Link from 'next/link';
+import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 import { CardFan } from './CardFan';
@@ -23,13 +22,13 @@ export function Hero() {
           {t.hero.subtitle}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/?create" scroll={false} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          <Link to="/?create" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
             {t.hero.createRoom}
           </Link>
-          <Link href="/?browse" scroll={false} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          <Link to="/?browse" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
             {t.hero.browseRooms}
           </Link>
-          <Link href="/?join" scroll={false} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          <Link to="/?join" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
             {t.hero.joinWithCode}
           </Link>
         </div>

@@ -1,7 +1,5 @@
-'use client';
 import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
 import { useLobbies } from '@/lib/hooks/useLobbies';
@@ -10,7 +8,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 
 export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const { nickname, ready, user } = useAuth();
   const { rooms, loading } = useLobbies();
   const [busy, setBusy] = useState('');
@@ -21,7 +19,7 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
     setBusy(code);
     try {
       await callJoinRoom({ code, name: nickname || t.createJoin.nicknamePlaceholder, role });
-      router.push(`/?room=${code}`);
+      navigate(`/?room=${code}`);
     } catch {
       setBusy('');
     }
@@ -44,7 +42,7 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
         <div className="flex items-center justify-between gap-4">
           {!embedded && <h1 className="text-2xl font-black">{t.browser.title}</h1>}
           {rooms.length > 0 && (
-            <Link href="/?create" scroll={false} className={buttonVariants({ variant: 'outline', size: 'lg' })}>{t.browser.createRoom}</Link>
+            <Link to="/?create" className={buttonVariants({ variant: 'outline', size: 'lg' })}>{t.browser.createRoom}</Link>
           )}
         </div>
       )}
@@ -55,7 +53,7 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
         <div className="rounded-xl border border-dashed bg-card p-8 text-center">
           <p className="text-muted-foreground">{t.browser.emptyPrefix}</p>
           <div className="mt-4">
-            <Link href="/?create" scroll={false} className={buttonVariants({ variant: 'outline', size: 'lg' })}>{t.browser.createRoom}</Link>
+            <Link to="/?create" className={buttonVariants({ variant: 'outline', size: 'lg' })}>{t.browser.createRoom}</Link>
           </div>
         </div>
       )}

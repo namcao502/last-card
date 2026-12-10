@@ -1,4 +1,3 @@
-'use client';
 import { Button } from '@/components/ui/button';
 import { useLocale } from '@/lib/i18n/context';
 

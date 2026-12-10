@@ -1,7 +1,5 @@
-'use client';
 import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Link, useNavigate } from 'react-router';
 import { DEFAULT_CONFIG, type RuleConfig } from '@last-card/engine';
 import { useAuth } from '@/lib/auth';
 import { callCreateRoom, callJoinRoom } from '@/lib/functions';
@@ -28,7 +26,7 @@ function errMsg(e: unknown, t: Dict): string {
 }
 
 export function CreateJoin({ mode, embedded = false }: { mode: 'create' | 'join'; embedded?: boolean }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const t = useT();
   const { nickname, setNickname, ready } = useAuth();
   const [config, setConfig] = useState<RuleConfig>(DEFAULT_CONFIG);
@@ -41,14 +39,14 @@ export function CreateJoin({ mode, embedded = false }: { mode: 'create' | 'join'
     setBusy(true); setError('');
     try {
       const res = await callCreateRoom({ name: nickname || t.createJoin.nicknamePlaceholder, config, isPublic });
-      router.push(`/?room=${res.data.roomId}`);
+      navigate(`/?room=${res.data.roomId}`);
     } catch (e) { setError(errMsg(e, t)); setBusy(false); }
   };
   const join = async (role: 'player' | 'audience') => {
     setBusy(true); setError('');
     try {
       const res = await callJoinRoom({ code: code.trim().toUpperCase(), name: nickname || t.createJoin.nicknamePlaceholder, role });
-      router.push(`/?room=${res.data.roomId}`);
+      navigate(`/?room=${res.data.roomId}`);
     } catch (e) { setError(errMsg(e, t)); setBusy(false); }
   };
 
@@ -70,7 +68,7 @@ export function CreateJoin({ mode, embedded = false }: { mode: 'create' | 'join'
             <Button size="lg" disabled={busy || !ready || !codeReady} onClick={() => join('player')} className="w-full">{t.createJoin.joinAsPlayer}</Button>
             <Button size="lg" variant="outline" disabled={busy || !ready || !codeReady} onClick={() => join('audience')} className="w-full">{t.createJoin.watchAsAudience}</Button>
           </div>
-          <Link href="/?browse" scroll={false} className={buttonVariants({ variant: 'ghost', size: 'lg' })}>{t.createJoin.browsePrompt}</Link>
+          <Link to="/?browse" className={buttonVariants({ variant: 'ghost', size: 'lg' })}>{t.createJoin.browsePrompt}</Link>
         </div>
       ) : (
         <div className="space-y-4">

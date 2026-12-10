@@ -1,4 +1,3 @@
-'use client';
 import { httpsCallable, type HttpsCallableResult } from 'firebase/functions';
 import { functions } from './firebase/functions';
 import { withLoading } from './loading/loading-store';

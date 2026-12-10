@@ -1,7 +1,5 @@
-'use client';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Link, useNavigate } from 'react-router';
 import { useRoom } from '@/lib/hooks/useRoom';
 import { buttonVariants } from '@/components/ui/button';
 import { GameTable } from '@/components/game/GameTable';
@@ -15,22 +13,22 @@ import { useT } from '@/lib/i18n/context';
  */
 export function Lobby({ roomId }: { roomId: string }) {
   const { meta } = useRoom(roomId);
-  const router = useRouter();
+  const navigate = useNavigate();
   const t = useT();
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => { const id = setTimeout(() => setTimedOut(true), TIMING.roomNotFoundMs); return () => clearTimeout(id); }, []);
 
   const lobbyPhase = meta?.phase === 'lobby';
   useEffect(() => {
-    if (lobbyPhase) router.replace(`/?room=${roomId}`, { scroll: false });
-  }, [lobbyPhase, roomId, router]);
+    if (lobbyPhase) navigate(`/?room=${roomId}`, { replace: true });
+  }, [lobbyPhase, roomId, navigate]);
 
   if (!meta) {
     if (timedOut) {
       return (
         <div className="mx-auto max-w-md space-y-3 p-10 text-center">
           <p className="text-muted-foreground">{t.lobby.notFound}</p>
-          <Link className={buttonVariants({ variant: 'outline' })} href="/">{t.common.backToHome}</Link>
+          <Link className={buttonVariants({ variant: 'outline' })} to="/">{t.common.backToHome}</Link>
         </div>
       );
     }

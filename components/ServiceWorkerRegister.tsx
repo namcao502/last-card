@@ -1,4 +1,3 @@
-'use client';
 import { useEffect } from 'react';
 
 /** Registers the PWA service worker on the client (enables install + offline shell). */

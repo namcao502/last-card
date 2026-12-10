@@ -1,4 +1,3 @@
-'use client';
 import { useEffect, useState } from 'react';
 import { Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';

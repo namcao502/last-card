@@ -281,7 +281,7 @@ export const en = {
   about: {
     heading: 'About',
     p1: 'Last Card is a real-time, server-authoritative multiplayer card game. A pure TypeScript rule engine is the single source of truth; Cloud Functions validate every move against secret state, so hands stay private and the rules are enforced on the server - not the client.',
-    p2: 'Built with Next.js, Firebase Realtime Database, Auth, and Cloud Functions. Sign in with Google to play - your hand stays private to you, and you can reconnect to your seat if you drop.',
+    p2: 'Built with React, Vite, Firebase Realtime Database, Auth, and Cloud Functions. Sign in with Google to play - your hand stays private to you, and you can reconnect to your seat if you drop.',
   },
   // House-rules card catalog (mirrors the engine; shown on the rules section).
   rules: {

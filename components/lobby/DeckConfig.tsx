@@ -1,4 +1,3 @@
-'use client';
 import { DEFAULT_CONFIG, deckTotal, type Card, type RuleConfig } from '@last-card/engine';
 import { GameCard, cardLabel } from '@/components/game/GameCard';
 import { CONFIG_FIELDS, getPath, setPath, type ConfigField } from '@/lib/config-fields';

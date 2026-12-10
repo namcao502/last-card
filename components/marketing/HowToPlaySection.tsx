@@ -1,5 +1,4 @@
-'use client';
-import Link from 'next/link';
+import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 
@@ -23,7 +22,7 @@ export function HowToPlaySection() {
           <li><strong>{t.howTo.step6Bold}</strong> {t.howTo.step6}</li>
         </ol>
         <div className="pt-2">
-          <Link href="/?rules" scroll={false} className={buttonVariants({ variant: 'outline', size: 'lg' })}>{t.howTo.seeRules}</Link>
+          <Link to="/?rules" className={buttonVariants({ variant: 'outline', size: 'lg' })}>{t.howTo.seeRules}</Link>
         </div>
       </article>
     </section>

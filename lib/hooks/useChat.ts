@@ -1,4 +1,3 @@
-'use client';
 import { useEffect, useState } from 'react';
 import { onChildAdded, push, ref, query, limitToLast, serverTimestamp, update } from 'firebase/database';
 import { rtdb } from '../firebase/db';

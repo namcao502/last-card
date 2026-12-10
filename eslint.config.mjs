@@ -1,22 +1,26 @@
 import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import js from "@eslint/js";
+import tseslint from "typescript-eslint";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
+import globals from "globals";
 
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // Override default ignores of eslint-config-next.
+export default defineConfig([
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-    // Generated / non-source:
+    "dist/**",
     "functions/lib/**", // esbuild bundle (engine + zod inlined)
     "playwright-report/**",
     "test-results/**",
   ]),
+  {
+    files: ["**/*.{ts,tsx,mjs}"],
+    extends: [js.configs.recommended, tseslint.configs.recommended, reactHooks.configs.flat.recommended],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+  },
+  {
+    files: ["**/*.tsx"],
+    extends: [reactRefresh.configs.vite],
+    // eslint-config-next never enforced this; shadcn ui files and context hooks export non-components.
+    rules: { "react-refresh/only-export-components": "off" },
+  },
 ]);
-
-export default eslintConfig;

@@ -1,4 +1,3 @@
-'use client';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Card, Move } from '@last-card/engine';
 import { Button } from '@/components/ui/button';

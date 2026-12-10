@@ -271,7 +271,7 @@ export const vi: Dict = {
   about: {
     heading: 'Giới thiệu',
     p1: 'Last Card là trò chơi bài nhiều người thời gian thực, do máy chủ kiểm soát. Một engine luật thuần TypeScript là nguồn chân lý duy nhất; Cloud Functions kiểm tra mọi nước đi dựa trên trạng thái bí mật, nên bài trên tay luôn riêng tư và luật được thực thi ở máy chủ - không phải ở máy người chơi.',
-    p2: 'Xây dựng bằng Next.js, Firebase Realtime Database, Auth và Cloud Functions. Đăng nhập Google để chơi - bài trên tay luôn riêng tư, và bạn có thể kết nối lại vào chỗ ngồi nếu rớt mạng.',
+    p2: 'Xây dựng bằng React, Vite, Firebase Realtime Database, Auth và Cloud Functions. Đăng nhập Google để chơi - bài trên tay luôn riêng tư, và bạn có thể kết nối lại vào chỗ ngồi nếu rớt mạng.',
   },
   rules: {
     heading: 'Luật chơi',

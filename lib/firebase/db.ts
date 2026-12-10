@@ -1,4 +1,3 @@
-'use client';
 import { getDatabase, connectDatabaseEmulator } from 'firebase/database';
 import { app, connectEmulatorOnce } from './app';
 

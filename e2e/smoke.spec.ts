@@ -45,13 +45,13 @@ test.describe('Room popups (URL-driven)', () => {
 test.describe('Legacy /play routes redirect to home dialogs', () => {
   test('/play?create -> /?create', async ({ page }) => {
     await page.goto('/play?create=1');
-    expect(page.url()).toContain('/?create');
-    expect(page.url()).not.toContain('/play');
+    await expect(page).toHaveURL(/\/\?create/);
+    await expect(page).not.toHaveURL(/\/play/);
   });
 
   test('/play (no room) -> home', async ({ page }) => {
     await page.goto('/play');
-    expect(page.url()).not.toContain('/play');
+    await expect(page).not.toHaveURL(/\/play/);
   });
 });
 

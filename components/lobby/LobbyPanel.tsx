@@ -1,6 +1,5 @@
-'use client';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
 import { callAddBot, callRemoveBot, callStartGame, callDeleteRoom } from '@/lib/functions';
@@ -14,14 +13,14 @@ import type { RoomMeta, SeatRow } from '@/lib/hooks/useRoom';
  *  the room subscription (meta/seats/presence) lives in the LobbyDialog wrapper. */
 export function LobbyPanel({ roomId, meta, seats }: { roomId: string; meta: RoomMeta; seats: SeatRow[] }) {
   const { user } = useAuth();
-  const router = useRouter();
+  const navigate = useNavigate();
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const deleteRoom = async () => {
     setBusy(true);
-    try { await callDeleteRoom({ roomId }); router.push('/'); }
+    try { await callDeleteRoom({ roomId }); navigate('/'); }
     catch (e) { toast.error((e as { message?: string })?.message ?? t.errors.generic); setBusy(false); }
   };
 

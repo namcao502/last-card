@@ -1,4 +1,3 @@
-'use client';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 import { app, connectEmulatorOnce } from './app';
 

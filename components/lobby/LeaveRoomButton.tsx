@@ -1,20 +1,19 @@
-'use client';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from 'react-router';
 import { callLeaveRoom, callBecomeAudience } from '@/lib/functions';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 
 /** Leave control with a confirm dialog: leave the room, or stay as a spectator. */
 export function LeaveRoomButton({ roomId, canBecomeAudience = true }: { roomId: string; canBecomeAudience?: boolean }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const t = useT();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const leave = async () => {
     setBusy(true);
-    try { await callLeaveRoom({ roomId }); router.push('/'); }
+    try { await callLeaveRoom({ roomId }); navigate('/'); }
     catch { setBusy(false); }
   };
   const audience = async () => {

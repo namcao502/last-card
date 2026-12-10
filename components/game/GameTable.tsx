@@ -1,6 +1,5 @@
-'use client';
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { classifySet, type Card, type Move, type LogEntry } from '@last-card/engine';
 import { useRoom } from '@/lib/hooks/useRoom';
@@ -38,7 +37,7 @@ export function GameTable({ roomId }: { roomId: string }) {
   usePresence(roomId);
   const serverNow = useServerNow();
   const t = useT();
-  const router = useRouter();
+  const navigate = useNavigate();
 
   const [selected, setSelected] = useState<string[]>([]);
   // a play awaiting extra input (color / target / gift / minus discards). `effective` is the card
@@ -285,7 +284,7 @@ export function GameTable({ roomId }: { roomId: string }) {
                 {isHost && (
                   <Button size="lg" disabled={pauseBusy} onClick={() => togglePause(false)}>{t.game.resume}</Button>
                 )}
-                <Button size="lg" variant="outline" onClick={() => router.push('/')}>{t.common.backToHome}</Button>
+                <Button size="lg" variant="outline" onClick={() => navigate('/')}>{t.common.backToHome}</Button>
               </div>
             </div>
           </div>

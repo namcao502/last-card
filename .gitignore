@@ -1,10 +1,6 @@
 # dependencies
 node_modules/
 
-# next.js
-.next/
-out/
-
 # build artifacts
 functions/lib/
 dist/
@@ -16,7 +12,7 @@ dist/
 /blob-report/
 /playwright/.cache/
 
-# env files (App Hosting uses apphosting.yaml; keep the .example template)
+# env files (keep the .example template)
 .env
 .env*.local
 

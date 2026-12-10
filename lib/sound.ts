@@ -1,4 +1,3 @@
-'use client';
 
 type Sfx = 'deal' | 'play' | 'draw' | 'special' | 'win';
 const FREQ: Record<Sfx, number> = { deal: 330, play: 440, draw: 220, special: 660, win: 880 };

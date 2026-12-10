@@ -1,4 +1,3 @@
-'use client';
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { dictionaries, LOCALE_COOKIE, type Dict, type Locale } from './index';
 
@@ -11,12 +10,13 @@ interface LanguageContextValue {
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ initialLocale, children }: { initialLocale: Locale; children: ReactNode }) {
-  // Seeded from the server-resolved locale so SSR and the first client render match (no flash).
+  // Seeded from the locale main.tsx resolved before the first render (no flash).
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
   const setLocale = (l: Locale) => {
     setLocaleState(l); // instant UI swap
-    // Persist so future loads SSR in the chosen language.
+    document.documentElement.lang = l;
+    // Persist so future loads start in the chosen language.
     document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
   };
 

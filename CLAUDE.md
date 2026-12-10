@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 Real-time, **server-authoritative** multiplayer "Last Card" (an expanded UNO-like card game). A pure
-TypeScript rule engine is the single source of truth, consumed **as source** by both the Next.js web
+TypeScript rule engine is the single source of truth, consumed **as source** by both the Vite SPA web
 client and the Firebase Cloud Functions. Clients never write game state; every move is re-validated
 server-side inside an RTDB transaction.
 
@@ -15,8 +15,9 @@ server-side inside an RTDB transaction.
 
 ```
 npm install
-npm run dev                    # Next.js client (needs the 5 NEXT_PUBLIC_FIREBASE_* vars; client inits Firebase at import)
-npm run build                  # next build
+npm run dev                    # Vite client (needs the 5 VITE_FIREBASE_* vars; client inits Firebase at import)
+npm run build                  # vite build -> dist/
+npm run typecheck              # tsc --noEmit for the web app
 npm run lint                   # eslint
 
 # Tests
@@ -25,18 +26,17 @@ npx vitest run packages/engine/src/moves.special.test.ts   # a single engine tes
 npx vitest run --root functions test/serde.test.ts         # functions serde (no emulator)
 npx firebase emulators:exec --only database "npx vitest run --root functions test/rules.test.ts"  # RTDB rules (needs Java)
 
-# Local end-to-end against emulators (requires Java)
-npx firebase emulators:start --only functions,database,auth
-NEXT_PUBLIC_USE_EMULATORS=true npm run dev    # in a second shell
+# Local end-to-end against emulators (requires Java); .env.local from .env.local.example
+npm run emulators              # auth + database + functions, project demo-last-card
+npm run dev                    # second shell: http://127.0.0.1:3000 (not localhost: Auth emulator popup)
 
 # Functions build (esbuild bundle; engine + zod inlined -> functions/lib/index.js)
 npm --prefix functions run build
 npm --prefix functions run typecheck
 ```
 
-There is **no root `typecheck` script**. Typecheck the two TS projects separately:
-`npx tsc --noEmit -p packages/engine` and `npm --prefix functions run typecheck`. The web app is
-typechecked by `next build`.
+Typecheck the TS projects separately: `npm run typecheck` (web app), `npx tsc --noEmit -p packages/engine`
+and `npm --prefix functions run typecheck`.
 
 ## Architecture
 
@@ -46,15 +46,15 @@ packages/engine/   Pure TS rule engine. NO I/O, fully unit-tested. Deterministic
 functions/         Cloud Functions (firebase-admin). The ONLY writer of game state. esbuild bundles
                    the engine in -> functions/lib/index.js (symlinked workspace source does NOT survive
                    `firebase deploy`'s `npm ci`, so it must be inlined).
-app/ components/   Next.js App Router client at the repo ROOT. Reads RTDB, calls callables; never writes
-lib/ public/       game state. Engine is transpiled via next.config.ts `transpilePackages`.
-database.rules.json  RTDB security rules.   apphosting.yaml  App Hosting config.
+src/ components/   Vite + React Router SPA at the repo ROOT (entry in src/). Reads RTDB, calls callables;
+lib/ public/       never writes game state. Vite compiles the engine source directly.
+database.rules.json  RTDB security rules.   firebase.json  Hosting (dist/), functions, emulators.
 ```
 
 ### The engine is shared source, not a built package
 
-`@last-card/engine` `main`/`types` point at `./src/index.ts` (raw TS). The web app transpiles it
-(`transpilePackages`); functions inline it with esbuild. There is no build step for the engine itself.
+`@last-card/engine` `main`/`types` point at `./src/index.ts` (raw TS). The web app bundles it
+through Vite; functions inline it with esbuild. There is no build step for the engine itself.
 After deploy, sanity-check inlining: `npm --prefix functions run build` then confirm the bundle
 references engine symbols (e.g. `buildDeck`) — a missing symbol means the engine was not inlined.
 
@@ -140,7 +140,7 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
   (it must be there, not index.ts, because the function modules evaluate before index.ts's body) and
   must match `getFunctions(app, 'asia-southeast1')` in `lib/firebase/functions.ts`. A mismatch makes every
   callable 404 silently.
-- **Repo layout:** the Next.js app lives at the **repo root** (`app/`, `components/`, `lib/`), not in an
+- **Repo layout:** the Vite app lives at the **repo root** (`src/`, `components/`, `lib/`), not in an
   `apps/web/` subdir. The dated plan docs under `docs/plans/` describe the original `apps/web` +
   `@uno/engine` monorepo design and are historical — trust the live code, not those snapshots, for paths.
 - **Functions runtime is node 22**, kept consistent across `firebase.json` (`nodejs22`),

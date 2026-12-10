@@ -104,3 +104,4 @@ export type ServerMessage = StateMessage | ResultMessage | PeekMessage | ChatMes
 /** WebSocket close codes the server uses. */
 export const CLOSE_UNAUTHORIZED = 4001; // no/invalid hello token, or a message before hello
 export const CLOSE_FORBIDDEN = 4003;    // anonymous account
+export const CLOSE_ROOM_DELETED = 4004; // room deleted (host delete, last human left, idle reap)

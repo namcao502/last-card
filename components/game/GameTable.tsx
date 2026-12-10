@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
+import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import { classifySet, type Card, type Move, type LogEntry } from '@last-card/engine';
 import { useRoom } from '@/lib/hooks/useRoom';
 import { useHand } from '@/lib/hooks/useHand';
 import { usePresence } from '@/lib/hooks/usePresence';
 import { usePeek } from '@/lib/hooks/usePeek';
-import { useServerNow } from '@/lib/hooks/useServerNow';
 import { useAuth } from '@/lib/auth';
-import { callSubmitMove, callForceTimeout, callPauseGame, callResumeGame } from '@/lib/functions';
+import { callSubmitMove, callPauseGame, callResumeGame } from '@/lib/functions';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from './GameCard';
@@ -19,15 +19,20 @@ import { RoundTable } from './RoundTable';
 import { ConnectionBanner } from './ConnectionBanner';
 import { RoundEndDialog } from './RoundEndDialog';
 import { LeaveRoomButton } from '@/components/lobby/LeaveRoomButton';
-import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
 import { LanguageToggle } from '@/components/LanguageToggle';
-import { Overlay, Picker, PlaySelectedButton, FlyIn } from './table/primitives';
+import { Overlay, Picker, PlaySelectedButton } from './table/primitives';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
+import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending-play';
+import { TurnTimerPill, TurnTimerBar } from './table/TurnTimer';
+import { TurnTimeoutEnforcer } from './table/TurnTimeoutEnforcer';
 import {
   TARGETED, ACTIONABLE_PHASES, DISCARD_PILE_MAX, needsColor, compareHand,
   isCardPlayable, colorHex, seatName, scatter, describedCard, type PlayDraft,
 } from './table/helpers';
+
+const PILE_SPRING = { type: 'spring', stiffness: 260, damping: 26 } as const;
+const HAND_SPRING = { type: 'spring', stiffness: 500, damping: 35 } as const;
 
 export function GameTable({ roomId }: { roomId: string }) {
   const { meta, seats, pub, presence } = useRoom(roomId);
@@ -35,7 +40,6 @@ export function GameTable({ roomId }: { roomId: string }) {
   const { peek, dismiss } = usePeek(roomId);
   const { user, nickname } = useAuth();
   usePresence(roomId);
-  const serverNow = useServerNow();
   const t = useT();
   const navigate = useNavigate();
 
@@ -51,7 +55,13 @@ export function GameTable({ roomId }: { roomId: string }) {
 
   // Discard pile: keep the last few played cards on the board (newest on top), capped at
   // DISCARD_PILE_MAX. We accumulate each new discardTop client-side as it changes.
-  const [pile, setPile] = useState<{ card: Card; fromX: number; fromY: number }[]>([]);
+  const [pile, setPile] = useState<{ card: Card; fromX: number; fromY: number; fromMe: boolean }[]>([]);
+  const [pendingPlay, setPendingPlay] = useState<PendingPlay | null>(null);
+  useEffect(() => {
+    // Syncing local optimistic state to the server hand snapshot is the point of this effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (pendingPlay && isPendingSettled(pendingPlay, hand)) setPendingPlay(null);
+  }, [pendingPlay, hand]);
   const lastTopRef = useRef<string | null>(null);
   useEffect(() => {
     const top = pub?.discardTop;
@@ -75,26 +85,10 @@ export function GameTable({ roomId }: { roomId: string }) {
     const D = 230;                                     // px the card travels in from the seat direction
     const fromX = -Math.sin(a) * D;
     const fromY = Math.cos(a) * D;
-    setPile((prev) => (prev.some((c) => c.card.id === top.id) ? prev : [...prev, { card: top, fromX, fromY }].slice(-DISCARD_PILE_MAX)));
+    const fromMe = actorId === myUid;
+    setPile((prev) => (prev.some((c) => c.card.id === top.id) ? prev : [...prev, { card: top, fromX, fromY, fromMe }].slice(-DISCARD_PILE_MAX)));
     // Only discardTop change appends (lastTopRef guards dups); the rest are read for the fly-in origin.
   }, [pub?.discardTop, pub?.log, seats, user?.uid]);
-
-  // Turn-timer enforcement: when the deadline passes and the player on turn is
-  // ONLINE, any connected client asks the server to force the safe default. The
-  // active player's own client fires immediately; others back it up after 2s.
-  // Offline players are handled server-side (skip / forfeit), so we skip them here.
-  const firedRef = useRef('');
-  useEffect(() => {
-    if (!pub?.turnDeadline || !pub.turnId || !meta || meta.paused) return;
-    if (!['playing', 'duel', 'bombResponse'].includes(meta.phase)) return;
-    if (presence[pub.turnId]?.online === false) return;
-    const key = `${pub.turnId}:${pub.turnDeadline}`;
-    const isMe = pub.turnId === (user?.uid ?? '');
-    if (serverNow >= pub.turnDeadline + (isMe ? 0 : TIMING.timeoutBackupMs) && firedRef.current !== key) {
-      firedRef.current = key;
-      callForceTimeout({ roomId }).catch(() => {});
-    }
-  }, [serverNow, pub?.turnDeadline, pub?.turnId, meta, presence, user?.uid, roomId]);
 
   // Auto-draw for the active player when they have no legal move: there is nothing to
   // decide, so draw (or take the stack / accept the bomb) on their behalf after a short
@@ -153,10 +147,7 @@ export function GameTable({ roomId }: { roomId: string }) {
 
   if (!pub || !meta) return <div className="p-10 text-center text-muted-foreground">{t.game.dealing}</div>;
 
-  const timerSecs = pub.turnDeadline && ['playing', 'duel', 'bombResponse'].includes(meta.phase)
-    ? Math.max(0, Math.ceil((pub.turnDeadline - serverNow) / 1000)) : null;
-  // Bar fraction against the fixed turn length (TIMING.turnSeconds mirrors the server's TURN_MS).
-  const timerPct = timerSecs !== null ? Math.max(0, Math.min(100, (timerSecs / TIMING.turnSeconds) * 100)) : null;
+  const timerDeadline = ACTIONABLE_PHASES.includes(meta.phase) ? (pub.turnDeadline ?? null) : null;
 
   const myId = user?.uid ?? '';
   const myTurn = pub.turnId === myId;
@@ -183,8 +174,17 @@ export function GameTable({ roomId }: { roomId: string }) {
 
   const submit = async (move: Move) => {
     setSelected([]); setDraft(null);
+    // Optimistic play: hide the cards at once so they fly to the pile; cleared when the hand
+    // settles (effect above) or on error, which makes them fly back.
+    if (move.type === 'play') {
+      const cards = move.cardIds.map((id) => hand.find((c) => c.id === id)).filter(Boolean) as Card[];
+      setPendingPlay({ cardIds: move.cardIds, cards });
+    }
     try { await callSubmitMove({ roomId, move }); }
-    catch (e) { toast.error((e as { message?: string })?.message ?? t.errors.moveRejected); }
+    catch (e) {
+      setPendingPlay(null);
+      toast.error((e as { message?: string })?.message ?? t.errors.moveRejected);
+    }
   };
 
   const clientPlayable = (c: Card): boolean => isCardPlayable(c, pub, drawnPlayableCardId);
@@ -195,6 +195,7 @@ export function GameTable({ roomId }: { roomId: string }) {
   // Only let a selection begin with a playable card; once a playable lead is chosen, any
   // card may be added so multi-card combos (pairs / runs) still work. Deselecting is free.
   const toggle = (id: string) => {
+    if (pendingPlay) return;
     const already = selected.includes(id);
     if (!already && myTurn) {
       const card = hand.find((c) => c.id === id);
@@ -212,6 +213,7 @@ export function GameTable({ roomId }: { roomId: string }) {
 
   // Play a set of cards (defaults to the click-selected set; drag-to-table passes a single id).
   const tryPlay = (ids: string[] = selected) => {
+    if (pendingPlay) return;
     const cards = ids.map((id) => hand.find((c) => c.id === id)).filter(Boolean) as Card[];
     // Shield / counter are played by selecting the card; the engine takes a dedicated move for them.
     const only = cards.length === 1 ? cards[0] : null;
@@ -263,14 +265,32 @@ export function GameTable({ roomId }: { roomId: string }) {
       : selRes.combo.kind === 'x2' ? t.game.playX2
       : undefined)
     : playInvalid ? t.game.invalidSet : undefined;
-  const sortedHand = [...hand].sort(compareHand);   // display order only; selection is by id
+  const sortedHand = visibleHand([...hand].sort(compareHand), pendingPlay);   // display order only; selection is by id
+  // Pending cards sit on top of the pile with the same layoutId, so they fly straight from the hand.
+  const pileView = [
+    ...pile,
+    ...(pendingPlay?.cards ?? [])
+      .filter((c) => !pile.some((p) => p.card.id === c.id))
+      .map((card) => ({ card, fromX: 0, fromY: 0, fromMe: true })),
+  ];
   // Screen-reader cue: announce when it becomes the player's turn (the moment they must act).
   const liveMessage = !eliminated && myTurn && ACTIONABLE_PHASES.includes(pub.phase) ? t.game.yourTurn : '';
 
   return (
+    <MotionConfig reducedMotion="user">
+    <LayoutGroup>
     <div className="mx-auto grid w-full max-w-5xl gap-4 px-4 py-6 lg:grid-cols-[1fr_300px]">
       <div className="space-y-4">
         <div aria-live="polite" aria-atomic="true" className="sr-only">{liveMessage}</div>
+        <TurnTimeoutEnforcer
+          roomId={roomId}
+          myId={myId}
+          turnId={pub.turnId}
+          turnDeadline={pub.turnDeadline}
+          phase={meta.phase}
+          paused={!!meta.paused}
+          turnOnline={presence[pub.turnId ?? '']?.online !== false}
+        />
         <ConnectionBanner eliminated={!!eliminated} />
         <RoundEndDialog roomId={roomId} meta={meta} seats={seats} winnerId={pub.winnerId} />
 
@@ -292,14 +312,9 @@ export function GameTable({ roomId }: { roomId: string }) {
 
         {/* Your-turn banner: a bright, pulsing bar so the active player can't miss it. */}
         {!eliminated && myTurn && !meta.paused && ACTIONABLE_PHASES.includes(pub.phase) && (
-          <div className="relative animate-play-ready overflow-hidden rounded-lg bg-lc-yellow px-4 py-2 text-center text-base font-black uppercase tracking-wide text-lc-ink motion-reduce:animate-none">
+          <div className="play-ready play-ready-inset relative overflow-hidden rounded-lg bg-lc-yellow px-4 py-2 text-center text-base font-black uppercase tracking-wide text-lc-ink">
             {t.game.yourTurn}
-            {timerPct !== null && (
-              <div
-                className={cn('absolute bottom-0 left-0 h-1 transition-all duration-500', (timerSecs ?? 99) <= TIMING.timerWarnSeconds ? 'bg-lc-red' : 'bg-lc-ink/40')}
-                style={{ width: `${timerPct}%` }}
-              />
-            )}
+            <TurnTimerBar deadline={timerDeadline} />
           </div>
         )}
 
@@ -313,11 +328,7 @@ export function GameTable({ roomId }: { roomId: string }) {
               <span className="font-black">{t.colors[pub.currentColor]}</span>
             </span>
             {pub.colorLocked && <span className="rounded bg-muted px-2 py-0.5 text-xs">{t.game.colorLocked}</span>}
-            {timerSecs !== null && (
-              <span className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${timerSecs <= TIMING.timerWarnSeconds ? 'bg-lc-red text-white' : 'bg-muted'}`} aria-label={`${timerSecs} seconds left`}>
-                {timerSecs}s
-              </span>
-            )}
+            <TurnTimerPill deadline={timerDeadline} />
             <span aria-label={pub.direction === 1 ? 'clockwise' : 'counter-clockwise'}>{pub.direction === 1 ? '↻' : '↺'}</span>
             {isHost && canPause && !meta.paused && (
               <Button size="sm" variant="outline" disabled={pauseBusy} onClick={() => togglePause(true)}>{t.game.pause}</Button>
@@ -338,7 +349,7 @@ export function GameTable({ roomId }: { roomId: string }) {
         )}
 
         {/* Center: round table with draw pile + fanned discard pile in the middle */}
-        <RoundTable seats={seats} myId={myId} direction={pub.direction} presence={presence} serverNow={serverNow} accent={colorHex(pub.currentColor)} callout={lastAction}>
+        <RoundTable seats={seats} myId={myId} direction={pub.direction} presence={presence} accent={colorHex(pub.currentColor)} callout={lastAction}>
           <div
             className={cn(
               'relative flex items-center justify-center gap-3 rounded-2xl p-1 transition-all',
@@ -354,7 +365,7 @@ export function GameTable({ roomId }: { roomId: string }) {
           >
             <button
               type="button"
-              disabled={!myTurn || eliminated}
+              disabled={!myTurn || eliminated || !!pendingPlay}
               onClick={() => submit({ type: 'draw', playerId: myId })}
               aria-label={pub.pending ? `draw ${pub.pending.total}` : 'draw a card'}
               className="flex h-28 w-20 items-center justify-center rounded-xl border-4 border-white bg-lc-black font-bold text-white transition-transform duration-150 enabled:hover:brightness-110 enabled:active:scale-95 disabled:opacity-60"
@@ -364,20 +375,22 @@ export function GameTable({ roomId }: { roomId: string }) {
             <div className="flex flex-col items-center gap-1">
               {/* Fanned discard pile: older cards scattered underneath, newest on top flies in from the hand. */}
               <div className="relative h-28 w-20">
-                {pile.map((entry, i) => {
+                {pileView.map((entry, i) => {
                   const c = entry.card;
-                  const isTop = i === pile.length - 1;
+                  const isTop = i === pileView.length - 1;
                   const { rot, dx, dy } = scatter(c.id);
                   return (
-                    <span key={c.id} className="absolute inset-0" style={{ transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg)`, zIndex: i }}>
-                      {isTop ? (
-                        <FlyIn x={entry.fromX} y={entry.fromY}>
-                          <GameCard card={c} onInspect={() => setInspect(c)} />
-                        </FlyIn>
-                      ) : (
-                        <span className="block"><GameCard card={c} /></span>
-                      )}
-                    </span>
+                    <motion.span
+                      key={c.id}
+                      layoutId={c.id}
+                      className="absolute inset-0 block"
+                      style={{ zIndex: i }}
+                      initial={isTop && !entry.fromMe ? { x: entry.fromX, y: entry.fromY, opacity: 0 } : false}
+                      animate={{ x: dx, y: dy, rotate: rot, opacity: 1 }}
+                      transition={PILE_SPRING}
+                    >
+                      {isTop ? <GameCard card={c} onInspect={() => setInspect(c)} /> : <GameCard card={c} />}
+                    </motion.span>
                   );
                 })}
               </div>
@@ -457,35 +470,51 @@ export function GameTable({ roomId }: { roomId: string }) {
           // Hand cards always fan/overlap (each pulled 28px over the previous). The container's left
           // padding (pl-8) absorbs the first card's pull so nothing spills past the border, and pt-6
           // leaves room for the hover/selected lift.
-          <div className="flex flex-wrap gap-y-3 rounded-lg border bg-card pb-3 pl-8 pr-3 pt-6">
-            {sortedHand.length === 0 && <span className="-ml-5 text-sm text-muted-foreground">{t.game.noCards}</span>}
-            {sortedHand.map((c) => {
-              const canDrag = myTurn && !eliminated && clientPlayable(c);
-              return (
-                <div
-                  key={c.id}
-                  draggable={canDrag}
-                  onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; setDragId(c.id); }}
-                  onDragEnd={() => setDragId(null)}
-                  style={{ marginLeft: -28 }}
-                  className={cn(
-                    'relative transition-transform hover:z-30 focus-within:z-30',
-                    selected.includes(c.id) && 'z-20',
-                    dragId === c.id && 'opacity-40',
-                    canDrag && 'cursor-grab active:cursor-grabbing',
-                  )}
-                >
-                  <GameCard
-                    card={c}
-                    selected={selected.includes(c.id)}
-                    playable={canDrag}
-                    dimmed={!eliminated && myTurn && !clientPlayable(c) && !selected.includes(c.id)}
-                    onClick={() => toggle(c.id)}
-                    onInspect={() => setInspect(c)}
-                  />
-                </div>
-              );
-            })}
+          // Single row: centered when it fits, scrolls sideways when it does not (w-max + mx-auto).
+          <div className="overflow-x-auto rounded-lg border bg-card pb-3 pl-8 pr-3 pt-6">
+            <div className="mx-auto flex w-max flex-nowrap">
+              {sortedHand.length === 0 && <span className="-ml-5 text-sm text-muted-foreground">{t.game.noCards}</span>}
+              <AnimatePresence initial={false}>
+                {sortedHand.map((c) => {
+                  const canDrag = myTurn && !eliminated && clientPlayable(c);
+                  return (
+                    <motion.div
+                      key={c.id}
+                      layout
+                      layoutId={c.id}
+                      initial={{ y: -80, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={HAND_SPRING}
+                      style={{ marginLeft: -28 }}
+                      className={cn(
+                        'relative hover:z-30 focus-within:z-30',
+                        selected.includes(c.id) && 'z-20',
+                      )}
+                    >
+                      {/* Plain div keeps the HTML5 drag-and-drop; Motion's own drag stays off. */}
+                      <div
+                        draggable={canDrag}
+                        onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; setDragId(c.id); }}
+                        onDragEnd={() => setDragId(null)}
+                        className={cn(
+                          dragId === c.id && 'opacity-40',
+                          canDrag && 'cursor-grab active:cursor-grabbing',
+                        )}
+                      >
+                        <GameCard
+                          card={c}
+                          selected={selected.includes(c.id)}
+                          playable={canDrag}
+                          dimmed={!eliminated && myTurn && !clientPlayable(c) && !selected.includes(c.id)}
+                          onClick={() => toggle(c.id)}
+                          onInspect={() => setInspect(c)}
+                        />
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
+            </div>
           </div>
         )}
 
@@ -543,6 +572,8 @@ export function GameTable({ roomId }: { roomId: string }) {
         </Overlay>
       )}
     </div>
+    </LayoutGroup>
+    </MotionConfig>
   );
 }
 

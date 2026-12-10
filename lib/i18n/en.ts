@@ -277,6 +277,7 @@ export const en = {
     browseRooms: 'Browse Rooms',
     joinWithCode: 'Join with Code',
     playVsBots: 'Play vs bots',
+    onlineComingSoon: 'Online play coming soon',
     badgeLabel: 'Live',
     badgeValue: 'Real-time sync',
   },

@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
+import { ONLINE_ENABLED } from '@/lib/online';
 import { useT } from '@/lib/i18n/context';
 import { CardFan } from './CardFan';
 import { HeroBlobs } from './Blobs';
@@ -25,15 +26,21 @@ export function Hero() {
           <Link to="/practice" className={buttonVariants({ size: 'lg' })}>
             {t.hero.playVsBots}
           </Link>
-          <Link to="/?create" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-            {t.hero.createRoom}
-          </Link>
-          <Link to="/?browse" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-            {t.hero.browseRooms}
-          </Link>
-          <Link to="/?join" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-            {t.hero.joinWithCode}
-          </Link>
+          {ONLINE_ENABLED ? (
+            <>
+              <Link to="/?create" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+                {t.hero.createRoom}
+              </Link>
+              <Link to="/?browse" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+                {t.hero.browseRooms}
+              </Link>
+              <Link to="/?join" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+                {t.hero.joinWithCode}
+              </Link>
+            </>
+          ) : (
+            <p className="self-center text-sm font-semibold text-muted-foreground">{t.hero.onlineComingSoon}</p>
+          )}
         </div>
       </div>
       <div className="relative">

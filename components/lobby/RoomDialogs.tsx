@@ -1,6 +1,7 @@
 import { useNavigate, useSearchParams } from 'react-router';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { ONLINE_ENABLED } from '@/lib/online';
 import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n/context';
 import { CreateJoin } from './CreateJoin';
@@ -21,7 +22,7 @@ export function RoomDialogs() {
   const { user, ready, signInGoogle } = useAuth();
   const t = useT();
 
-  const kind: DialogKind | null =
+  const kind: DialogKind | null = !ONLINE_ENABLED ? null :
     params.has('create') ? 'create' : params.has('browse') ? 'browse' : params.has('join') ? 'join' : null;
 
   // Clear the param without adding history, so Back doesn't re-open the dialog.
@@ -61,7 +62,7 @@ export function RoomDialogs() {
         </DialogContent>
       </Dialog>
       {/* Lobby waiting room popup (?room=CODE), independent of the create/join/browse dialog. */}
-      <LobbyDialog />
+      {ONLINE_ENABLED && <LobbyDialog />}
       {/* House Rules reference popup (?rules). */}
       <RulesDialog />
     </>

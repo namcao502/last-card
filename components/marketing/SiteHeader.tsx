@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { useAuth } from '@/lib/auth';
+import { ONLINE_ENABLED } from '@/lib/online';
 import { useT } from '@/lib/i18n/context';
 import { cn } from '@/lib/utils';
 
@@ -37,7 +38,7 @@ export function SiteHeader() {
         <a href="/#about" className="hidden hover:text-foreground sm:inline">{t.header.about}</a>
         <LanguageToggle />
         <ThemeToggle />
-        {user ? (
+        {!ONLINE_ENABLED ? null : user ? (
           <>
             <span className="hidden text-foreground sm:inline">{user.displayName ?? t.createJoin.nicknamePlaceholder}</span>
             <Button variant="outline" size="sm" onClick={() => { signOutUser().catch(() => {}); }}>

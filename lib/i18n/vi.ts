@@ -267,6 +267,7 @@ export const vi: Dict = {
     browseRooms: 'Xem phòng',
     joinWithCode: 'Vào bằng mã',
     playVsBots: 'Chơi với máy',
+    onlineComingSoon: 'Chơi online sắp ra mắt',
     badgeLabel: 'Trực tiếp',
     badgeValue: 'Đồng bộ thời gian thực',
   },

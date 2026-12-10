@@ -1,30 +1,31 @@
 import { useEffect, useState } from 'react';
-import { onValue, ref } from 'firebase/database';
-import { rtdb } from '../firebase/db';
+import type { LobbyRoom } from '@last-card/protocol';
+import { useAuth } from '../auth';
+import { listLobbies } from '../realtime/api';
 
-export interface LobbyRoom {
-  code: string;
-  hostId?: string;
-  hostName: string;
-  players: number;
-  maxPlayers: number;
-  createdAt: number;
-  deckTotal: number;
-  startingHandSize: number;
-  phase?: 'lobby' | 'playing' | 'duel' | 'bombResponse';
-}
+export type { LobbyRoom };
 
-/** Subscribe to the public room index; returns rooms (lobby + in-progress), newest first. */
+const POLL_MS = 5000;
+
+/** Poll the public room index (no push channel); returns rooms (lobby + in-progress), newest first. */
 export function useLobbies() {
+  const { user } = useAuth();
+  const uid = user?.uid ?? null;
   const [rooms, setRooms] = useState<LobbyRoom[]>([]);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    const u = onValue(ref(rtdb, 'lobbies'), (s) => {
-      const v = (s.val() ?? {}) as Record<string, LobbyRoom>;
-      setRooms(Object.values(v).sort((a, b) => b.createdAt - a.createdAt));
-      setLoading(false);
-    });
-    return () => u();
-  }, []);
+    if (!uid) return;
+    let cancelled = false;
+    const load = async (): Promise<void> => {
+      try {
+        const list = await listLobbies();
+        if (!cancelled) setRooms([...list].sort((a, b) => b.createdAt - a.createdAt));
+      } catch { /* keep the last list; the next poll retries */ }
+      if (!cancelled) setLoading(false);
+    };
+    void load();
+    const id = setInterval(() => { void load(); }, POLL_MS);
+    return () => { cancelled = true; clearInterval(id); };
+  }, [uid]);
   return { rooms, loading };
 }

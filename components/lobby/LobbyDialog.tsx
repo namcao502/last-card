@@ -22,7 +22,7 @@ function LobbyDialogInner({ roomId }: { roomId: string }) {
   const navigate = useNavigate();
   const t = useT();
   const { user, ready, signInGoogle } = useAuth();
-  const { meta, seats } = useRoom(roomId);
+  const { meta, seats, deleted } = useRoom(roomId);
   usePresence(roomId);
 
   const [timedOut, setTimedOut] = useState(false);
@@ -35,6 +35,7 @@ function LobbyDialogInner({ roomId }: { roomId: string }) {
   }, [started, roomId, navigate]);
 
   const close = () => navigate('/', { replace: true });
+  useEffect(() => { if (deleted) navigate('/', { replace: true }); }, [deleted, navigate]);
 
   let body: React.ReactNode;
   if (!ready) {

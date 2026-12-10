@@ -24,3 +24,8 @@
 - **Quyết định:** 4 mục đích alarm: `idle`, `bot` (900ms), `turn` (30s), `grace` (2s sau khi người offline tới lượt / người đang tới lượt mất kết nối). Hết giờ: online -> server tự bốc; offline < 30s -> bỏ lượt; quá 30s -> forfeit. Không còn `forceTimeout`.
 - **Giao thức cho client:** sau `hello` nhận `chat` (50 tin) rồi `state`; `result` đến trước `state` mà nó gây ra; `pub` null ngoài ván; `now` để tính lệch đồng hồ; `peek` không lưu, client giữ tới khi đóng. Lỗi chat là chuỗi mới (rules cũ chỉ từ chối).
 - Gate: test:worker 63/63 (x3), typecheck, lint, build PASS.
+
+## Task 5: Client chuyển sang WebSocket
+- **Quyết định:** cache kết nối theo mã phòng, đếm tham chiếu, đóng sau 3s không ai dùng. Action timeout 15s; socket rớt thì action đang chờ reject "Connection lost". Lỗi mang `code` kiểu Firebase (`not-found`...) để `CreateJoin` không phải đổi. `useLobbies` poll 5s.
+- **Lệch:** `useChat`/`SidePanel` bỏ `senderName` (server dùng tên ghế). Xoá `TurnTimeoutEnforcer` (server tự xử hết giờ); `GameSource.forceTimeout` giữ dạng no-op. Đóng 4004 -> toast "Room not found" và về trang chủ. Test client viết trước nhưng không chạy thấy fail.
+- Gate: test:web 28/28, typecheck, lint, build, smoke+practice 22/22, test:worker 63/63 PASS; không còn import `firebase/database`/`firebase/functions`.

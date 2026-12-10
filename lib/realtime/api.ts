@@ -1,0 +1,36 @@
+import type { CreateRoomRequest, CreateRoomResponse, LobbiesResponse } from '@last-card/protocol';
+import { auth } from '../firebase/auth';
+import { RealtimeError } from './client';
+
+export async function getIdToken(): Promise<string> {
+  const user = auth.currentUser;
+  if (!user) throw new RealtimeError('Sign in required', 'unauthenticated');
+  return user.getIdToken();
+}
+
+const STATUS_CODES: Record<number, string> = { 401: 'unauthenticated', 403: 'permission-denied', 429: 'resource-exhausted' };
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = await getIdToken();
+  const res = await fetch(path, {
+    ...init,
+    headers: { ...init.headers, Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new RealtimeError(body?.error ?? res.statusText, STATUS_CODES[res.status]);
+  }
+  return (await res.json()) as T;
+}
+
+export function createRoom(body: CreateRoomRequest): Promise<CreateRoomResponse> {
+  return request<CreateRoomResponse>('/api/rooms', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+export function listLobbies(): Promise<LobbiesResponse> {
+  return request<LobbiesResponse>('/api/lobbies');
+}

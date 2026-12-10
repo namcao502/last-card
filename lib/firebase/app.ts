@@ -4,14 +4,11 @@ import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 const config = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-// Shared FirebaseApp. The per-service modules (auth/db/functions) import this so that pulling in
-// `auth` (needed everywhere) does NOT also bundle the database + functions SDKs - those load only on
-// routes that import ./db or ./functions (e.g. the game/lobby), keeping the landing page light.
+// Shared FirebaseApp; Firebase is used for Auth only (the backend is the Cloudflare Worker).
 export const app: FirebaseApp = getApps()[0] ?? initializeApp(config);
 export const USING_EMULATORS = import.meta.env.VITE_USE_EMULATORS === 'true';
 

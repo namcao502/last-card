@@ -70,7 +70,7 @@ function Row({ e, color }: { e: LogEntry; color?: string }) {
   );
 }
 
-export function GameLog({ log, seats }: { log: readonly LogEntry[]; seats: SeatRow[] }) {
+export function GameLog({ log, seats, embedded }: { log: readonly LogEntry[]; seats: SeatRow[]; embedded?: boolean }) {
   const t = useT();
   const entries = toArr<LogEntry>(log);
   const blocks = groupEntries(entries);
@@ -93,9 +93,9 @@ export function GameLog({ log, seats }: { log: readonly LogEntry[]; seats: SeatR
   }, [lastSeq]);
 
   return (
-    <div className="flex h-[440px] flex-col rounded-xl border bg-card">
-      <div className="border-b px-4 py-3 font-bold">{t.game.historyTitle}</div>
-      <div ref={scrollRef} className="flex flex-1 flex-col gap-2 overflow-auto px-4 py-3">
+    <div className={embedded ? 'flex h-full min-h-0 flex-col' : 'flex h-[440px] flex-col rounded-xl border bg-card'}>
+      {!embedded && <div className="border-b px-4 py-3 font-bold">{t.game.historyTitle}</div>}
+      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-4 py-3">
         {entries.length === 0 && <p className="text-sm text-muted-foreground">{t.game.emptyHistory}</p>}
         {blocks.map((b) =>
           b.stackId != null ? (

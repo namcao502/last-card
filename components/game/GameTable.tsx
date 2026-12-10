@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, MotionConfig, motion, useAnimationControls } from 'motion/react';
 import { classifySet, type Card, type Move, type LogEntry } from '@last-card/engine';
 import { useRoom } from '@/lib/hooks/useRoom';
 import { useHand } from '@/lib/hooks/useHand';
@@ -12,15 +12,19 @@ import { callSubmitMove, callPauseGame, callResumeGame } from '@/lib/functions';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from './GameCard';
+import { CardBack } from './CardBack';
 import { cardInfo } from '@/lib/card-info';
-import { ChatPanel } from './ChatPanel';
-import { GameLog } from './GameLog';
+import { SidePanel } from './SidePanel';
+import { MobileSheet } from './MobileSheet';
+import { useIsDesktop } from '@/lib/hooks/useMediaQuery';
 import { RoundTable } from './RoundTable';
 import { ConnectionBanner } from './ConnectionBanner';
 import { RoundEndDialog } from './RoundEndDialog';
 import { LeaveRoomButton } from '@/components/lobby/LeaveRoomButton';
 import { useT } from '@/lib/i18n/context';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { SoundToggle } from './SoundToggle';
+import { playSound } from '@/lib/sound';
 import { Overlay, Picker, PlaySelectedButton } from './table/primitives';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
 import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending-play';
@@ -42,6 +46,7 @@ export function GameTable({ roomId }: { roomId: string }) {
   usePresence(roomId);
   const t = useT();
   const navigate = useNavigate();
+  const isDesktop = useIsDesktop();
 
   const [selected, setSelected] = useState<string[]>([]);
   // a play awaiting extra input (color / target / gift / minus discards). `effective` is the card
@@ -66,7 +71,9 @@ export function GameTable({ roomId }: { roomId: string }) {
   useEffect(() => {
     const top = pub?.discardTop;
     if (!top || top.id === lastTopRef.current) return;
+    const hadTop = lastTopRef.current !== null;   // the first top seen on mount is not a new play
     lastTopRef.current = top.id;
+    if (hadTop) playSound('play');
     // Fly the new top card in from the SEAT of whoever produced it (the last play/shield/counter),
     // mapped onto the same ring RoundTable lays out (me at the bottom). Falls back to bottom.
     const myUid = user?.uid ?? '';
@@ -127,6 +134,7 @@ export function GameTable({ roomId }: { roomId: string }) {
       && ACTIONABLE_PHASES.includes(pub.phase);
     if (myActionableTurn && !turnAlertRef.current) {
       toast.success(t.game.yourTurn, { duration: 2500 });
+      playSound('turn');
       if (typeof navigator !== 'undefined') navigator.vibrate?.(180);
     }
     turnAlertRef.current = myActionableTurn;
@@ -144,6 +152,31 @@ export function GameTable({ roomId }: { roomId: string }) {
       handCountsRef.current[s.id] = s.handCount;
     }
   }, [seats, t]);
+
+  // Sounds for my own hand growing (not the initial deal / first load) and for the winner appearing.
+  const handLenRef = useRef<number | null>(null);
+  useEffect(() => {
+    const prev = handLenRef.current;
+    handLenRef.current = hand.length;
+    if (prev !== null && prev > 0 && hand.length > prev) playSound('draw');
+  }, [hand.length]);
+  const winnerId = pub?.winnerId ?? null;
+  const winnerRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (winnerId && !winnerRef.current) playSound('win');
+    winnerRef.current = winnerId;
+  }, [winnerId]);
+
+  // Shake the pile when the draw stack grows; MotionConfig reducedMotion="user" drops it for those users.
+  const pileShake = useAnimationControls();
+  const pendingTotal = pub?.pending?.total ?? 0;
+  const pendingRef = useRef(0);
+  useEffect(() => {
+    if (pendingTotal > pendingRef.current) {
+      void pileShake.start({ x: [0, -6, 6, -4, 4, 0], transition: { duration: 0.35 } });
+    }
+    pendingRef.current = pendingTotal;
+  }, [pendingTotal, pileShake]);
 
   if (!pub || !meta) return <div className="p-10 text-center text-muted-foreground">{t.game.dealing}</div>;
 
@@ -333,6 +366,7 @@ export function GameTable({ roomId }: { roomId: string }) {
             {isHost && canPause && !meta.paused && (
               <Button size="sm" variant="outline" disabled={pauseBusy} onClick={() => togglePause(true)}>{t.game.pause}</Button>
             )}
+            <SoundToggle />
             <LanguageToggle />
             <LeaveRoomButton roomId={roomId} canBecomeAudience={!iAmAudience && !eliminated} />
           </span>
@@ -350,7 +384,8 @@ export function GameTable({ roomId }: { roomId: string }) {
 
         {/* Center: round table with draw pile + fanned discard pile in the middle */}
         <RoundTable seats={seats} myId={myId} direction={pub.direction} presence={presence} accent={colorHex(pub.currentColor)} callout={lastAction}>
-          <div
+          <motion.div
+            animate={pileShake}
             className={cn(
               'relative flex items-center justify-center gap-3 rounded-2xl p-1 transition-all',
               dragId && 'ring-2 ring-lc-yellow ring-offset-2 ring-offset-lc-table',
@@ -368,9 +403,14 @@ export function GameTable({ roomId }: { roomId: string }) {
               disabled={!myTurn || eliminated || !!pendingPlay}
               onClick={() => submit({ type: 'draw', playerId: myId })}
               aria-label={pub.pending ? `draw ${pub.pending.total}` : 'draw a card'}
-              className="flex h-28 w-20 items-center justify-center rounded-xl border-4 border-white bg-lc-black font-bold text-white transition-transform duration-150 enabled:hover:brightness-110 enabled:active:scale-95 disabled:opacity-60"
+              className="relative h-28 w-20 rounded-xl transition-transform duration-150 enabled:hover:brightness-110 enabled:active:scale-95 disabled:opacity-60"
             >
-              {t.game.draw}
+              {[2, 1, 0].map((i) => (
+                <CardBack key={i} className="absolute inset-0" style={{ transform: `translate(${i * 2}px, ${i * 2}px)` }} />
+              ))}
+              <span className="absolute inset-0 z-10 flex items-center justify-center text-xs font-bold uppercase text-white drop-shadow">
+                <span className="rounded bg-black/60 px-1.5 py-0.5">{t.game.draw}</span>
+              </span>
             </button>
             <div className="flex flex-col items-center gap-1">
               {/* Fanned discard pile: older cards scattered underneath, newest on top flies in from the hand. */}
@@ -403,7 +443,7 @@ export function GameTable({ roomId }: { roomId: string }) {
                 <div className="text-[10px]">{t.game.incoming}</div>
               </div>
             )}
-          </div>
+          </motion.div>
         </RoundTable>
 
         {/* Duel banner */}
@@ -530,10 +570,9 @@ export function GameTable({ roomId }: { roomId: string }) {
         )}
       </div>
 
-      <div className="space-y-4">
-        <GameLog log={pub.log} seats={seats} />
-        <ChatPanel roomId={roomId} senderName={me?.name ?? nickname} />
-      </div>
+      {isDesktop
+        ? <SidePanel roomId={roomId} senderName={me?.name ?? nickname} log={pub.log} seats={seats} />
+        : <MobileSheet roomId={roomId} senderName={me?.name ?? nickname} log={pub.log} seats={seats} />}
 
       {/* Overlays: color / target / gift / minus pickers - driven by the effective (copied) card */}
       {draft && (

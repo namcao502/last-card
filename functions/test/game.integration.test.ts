@@ -131,3 +131,19 @@ describe('driveTurnOnce', () => {
     expect(after!.players.find((p) => p.id === 'h1')!.status).toBe('out'); // moved to the audience
   }, 15000);
 });
+
+describe('project', () => {
+  it('ignores a stale projection that lands after a newer one', async () => {
+    const roomId = 'r-order';
+    const older = createGame(humans(2), config, 's-order');
+    await seedRoom(roomId, older);
+    const newer = applyMove(older, { type: 'draw', playerId: activeId(older)! });
+
+    await project(roomId, newer);
+    await project(roomId, older);                        // late, out-of-order write
+
+    const pub = (await db.ref(`rooms/${roomId}/public`).get()).val();
+    expect(pub.rev).toBe(newer.eventSeq);
+    expect(pub.turnId).toBe(activeId(newer));
+  });
+});

@@ -158,6 +158,7 @@ export const vi: Dict = {
     empty: 'Chưa có tin nhắn.',
     placeholder: 'Nhắn tin cho phòng...',
     send: 'Gửi',
+    tooFast: 'Chậm lại chút - mỗi giây một tin nhắn.',
   },
   errors: {
     signInRequired: 'Vui lòng đăng nhập để chơi.',

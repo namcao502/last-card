@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { useChat } from '@/lib/hooks/useChat';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,12 +9,18 @@ import { useT } from '@/lib/i18n/context';
 
 const EMOTES = ['😂', '😍', '😡', '😭', '👏', '🔥', '👀'];
 
-export function ChatPanel({ roomId, nickname }: { roomId: string; nickname: string }) {
-  const { messages, send } = useChat(roomId, nickname);
+interface ChatPanelProps { roomId: string; senderName: string }
+
+export function ChatPanel({ roomId, senderName }: ChatPanelProps) {
+  const { messages, send } = useChat(roomId, senderName);
   const [text, setText] = useState('');
   const t = useT();
 
-  const submit = () => { if (text.trim()) { send('text', text); setText(''); } };
+  // A rejected write is almost always the one-per-second rate limit in the RTDB rules.
+  const sendOrWarn = (kind: 'text' | 'emote', body: string): void => {
+    send(kind, body).catch(() => toast.message(t.chat.tooFast));
+  };
+  const submit = () => { if (text.trim()) { sendOrWarn('text', text); setText(''); } };
 
   return (
     <div className="flex h-[400px] flex-col rounded-xl border bg-card">
@@ -30,7 +37,7 @@ export function ChatPanel({ roomId, nickname }: { roomId: string; nickname: stri
       </div>
       <div className="flex gap-1 border-t px-2 py-2">
         {EMOTES.map((e) => (
-          <button key={e} className="rounded p-1 text-xl hover:bg-muted" aria-label={`send ${e}`} onClick={() => send('emote', e)}>{e}</button>
+          <button key={e} className="rounded p-1 text-xl hover:bg-muted" aria-label={`send ${e}`} onClick={() => sendOrWarn('emote', e)}>{e}</button>
         ))}
       </div>
       <div className="flex gap-2 border-t p-2">

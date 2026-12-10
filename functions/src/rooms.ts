@@ -1,8 +1,11 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { logger } from 'firebase-functions/v2';
 import { ruleConfigSchema, deckTotal, seatPlayer, forfeit, DEFAULT_CONFIG, type RuleConfig } from '@last-card/engine';
 import { db } from './firebase.js';
 import { requireHuman } from './auth.js';
 import { applyAuthoritative } from './game.js';
+import { pickNextHost, isAbandoned, ROOM_IDLE_MS } from './lifecycle.js';
 
 const LIVE_PHASES = ['playing', 'duel', 'bombResponse'];
 const MAX_AUDIENCE = 10; // hard cap on spectators per room (players are capped separately by config.maxPlayers)
@@ -52,6 +55,11 @@ async function syncLobby(roomId: string): Promise<void> {
     deckTotal: deckTotal(meta.config.deck),
     startingHandSize: meta.config.startingHandSize,
   });
+}
+
+/** Remove every path a room touches, incl. the server-only secure/ and peek/ nodes. */
+async function deleteRoomTree(roomId: string): Promise<void> {
+  await Promise.all(['rooms', 'hands', 'secure', 'peek', 'lobbies'].map((root) => db.ref(`${root}/${roomId}`).remove()));
 }
 
 /**
@@ -263,13 +271,7 @@ export const deleteRoom = onCall(async (req) => {
   if (!meta) return { ok: true };                          // already deleted
   if (meta.hostId !== uid) throw new HttpsError('permission-denied', 'Only the host may delete the room');
 
-  await Promise.all([
-    db.ref(`rooms/${roomId}`).remove(),
-    db.ref(`hands/${roomId}`).remove(),
-    db.ref(`secure/${roomId}`).remove(),
-    db.ref(`peek/${roomId}`).remove(),
-    db.ref(`lobbies/${roomId}`).remove(),
-  ]);
+  await deleteRoomTree(roomId);
   return { ok: true };
 });
 
@@ -285,15 +287,7 @@ export const leaveRoom = onCall(async (req) => {
   const members = ((await db.ref(`rooms/${roomId}/members`).get()).val() ?? {}) as Record<string, boolean>;
   const humansRemain = Object.keys(members).some((id) => id !== uid);
   if (!humansRemain) {
-    // Remove every path the room touches, incl. the admin-only authoritative
-    // state at secure/ and any Eye-reveal peek nodes, so nothing is orphaned.
-    await Promise.all([
-      db.ref(`rooms/${roomId}`).remove(),
-      db.ref(`hands/${roomId}`).remove(),
-      db.ref(`secure/${roomId}`).remove(),
-      db.ref(`peek/${roomId}`).remove(),
-      db.ref(`lobbies/${roomId}`).remove(),
-    ]);
+    await deleteRoomTree(roomId);
     return { ok: true };
   }
 
@@ -306,6 +300,27 @@ export const leaveRoom = onCall(async (req) => {
   await db.ref(`rooms/${roomId}/presence/${uid}`).remove();
   await db.ref(`hands/${roomId}/${uid}`).remove();
   // participants/{uid} is intentionally KEPT so the one-comeback cap survives a leave.
+
+  // A departed host would leave nobody able to start, pause or delete the room: hand it over.
+  if (meta?.hostId === uid) {
+    const seats = ((await db.ref(`rooms/${roomId}/seats`).get()).val() ?? {}) as SeatMap;
+    const nextHost = pickNextHost(seats, members, uid);
+    if (nextHost) await db.ref(`rooms/${roomId}/meta/hostId`).set(nextHost);
+  }
   await syncLobby(roomId);
   return { ok: true };
+});
+
+/** Rooms are only deleted when the last human calls leaveRoom; closing the tab skips that.
+ *  Periodically tear down old rooms nobody has been online in (see isAbandoned). */
+export const reapAbandonedRooms = onSchedule('every 30 minutes', async () => {
+  const now = Date.now();
+  const snap = await db.ref('rooms').orderByChild('meta/createdAt').endAt(now - ROOM_IDLE_MS).limitToFirst(200).get();
+  const abandoned: string[] = [];
+  snap.forEach((room) => {
+    const v = room.val() as { meta?: { createdAt?: number }; presence?: Record<string, { online?: boolean; lastSeen?: number }> };
+    if (isAbandoned({ createdAt: v.meta?.createdAt, presence: v.presence }, now)) abandoned.push(room.key!);
+  });
+  await Promise.all(abandoned.map(deleteRoomTree));
+  if (abandoned.length !== 0) logger.info('Reaped abandoned rooms', { count: abandoned.length });
 });

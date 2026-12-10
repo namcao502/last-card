@@ -194,7 +194,8 @@ x2 is a black card, so (like any black card) it **cannot be your last card** - y
 ### 🔻 Minus (-#)
 
 - Optional: after playing it, **choose which of your cards of the same color** as this card to discard -
-  none, some, or all of them. Useful for dumping a flooded color in one move.
+  none, some, or all of them. Useful for dumping a flooded color in one move. Dumped cards go to the
+  bottom of the discard pile (no effects), so they come back into play on the next reshuffle.
 - A minus is a **colored** card, so you may dump down to an **empty hand to win**. (A *recycled* minus
   is black and cannot empty your hand - see Recycle.)
 

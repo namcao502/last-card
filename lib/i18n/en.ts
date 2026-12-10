@@ -163,6 +163,14 @@ export const en = {
     keepAll: 'Keep all',
     minusKeepOne: 'Keep at least one card - you cannot empty your hand on a recycled minus.',
   },
+  practice: {
+    title: 'Practice vs bots',
+    botCountLabel: 'Number of bots',
+    start: 'Start',
+    exit: 'Exit',
+    playAgain: 'Play again',
+    you: 'You',
+  },
   roundEnd: {
     gameOver: 'Game over',
     winnerDecided: 'Winner decided',
@@ -268,6 +276,7 @@ export const en = {
     createRoom: 'Create a Room',
     browseRooms: 'Browse Rooms',
     joinWithCode: 'Join with Code',
+    playVsBots: 'Play vs bots',
     badgeLabel: 'Live',
     badgeValue: 'Real-time sync',
   },

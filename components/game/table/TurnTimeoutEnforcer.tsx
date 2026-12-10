@@ -1,12 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { useServerNow } from '@/lib/hooks/useServerNow';
-import { callForceTimeout } from '@/lib/functions';
+import { useServerNow } from '../source/useServerNow';
+import { useGameSource } from '../source/GameSource';
 import { TIMING } from '@/lib/constants';
 import type { RoomMeta } from '@/lib/hooks/useRoom';
 import { ACTIONABLE_PHASES } from './helpers';
 
 interface TurnTimeoutEnforcerProps {
-  roomId: string;
   myId: string;
   turnId: string | null | undefined;
   turnDeadline: number | null | undefined;
@@ -19,7 +18,8 @@ interface TurnTimeoutEnforcerProps {
  *  connected client asks the server to force the safe default (idempotent). The active player's
  *  own client fires immediately; others back it up after TIMING.timeoutBackupMs. Offline players
  *  are handled server-side. Renders nothing; owns the 500ms clock so the table does not re-render. */
-export function TurnTimeoutEnforcer({ roomId, myId, turnId, turnDeadline, phase, paused, turnOnline }: TurnTimeoutEnforcerProps): null {
+export function TurnTimeoutEnforcer({ myId, turnId, turnDeadline, phase, paused, turnOnline }: TurnTimeoutEnforcerProps): null {
+  const { forceTimeout } = useGameSource();
   const serverNow = useServerNow();
   const firedRef = useRef('');
   useEffect(() => {
@@ -30,8 +30,8 @@ export function TurnTimeoutEnforcer({ roomId, myId, turnId, turnDeadline, phase,
     const isMe = turnId === myId;
     if (serverNow >= turnDeadline + (isMe ? 0 : TIMING.timeoutBackupMs) && firedRef.current !== key) {
       firedRef.current = key;
-      callForceTimeout({ roomId }).catch(() => {});
+      forceTimeout().catch(() => {});
     }
-  }, [serverNow, turnDeadline, turnId, phase, paused, turnOnline, myId, roomId]);
+  }, [serverNow, turnDeadline, turnId, phase, paused, turnOnline, myId, forceTimeout]);
   return null;
 }

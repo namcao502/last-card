@@ -2,7 +2,7 @@ import type React from 'react';
 import { cn } from '@/lib/utils';
 import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
-import { useServerNow } from '@/lib/hooks/useServerNow';
+import { useServerNow } from './source/useServerNow';
 import { CardBack } from './CardBack';
 import type { SeatRow, PresenceInfo } from '@/lib/hooks/useRoom';
 

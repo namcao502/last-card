@@ -155,6 +155,14 @@ export const vi: Dict = {
     keepAll: 'Giữ tất cả',
     minusKeepOne: 'Giữ lại ít nhất một lá - bạn không thể bỏ hết bài bằng lá trừ tái chế.',
   },
+  practice: {
+    title: 'Luyện tập với máy',
+    botCountLabel: 'Số lượng máy',
+    start: 'Bắt đầu',
+    exit: 'Thoát',
+    playAgain: 'Chơi lại',
+    you: 'Bạn',
+  },
   roundEnd: {
     gameOver: 'Kết thúc ván',
     winnerDecided: 'Đã có người thắng',
@@ -258,6 +266,7 @@ export const vi: Dict = {
     createRoom: 'Tạo phòng',
     browseRooms: 'Xem phòng',
     joinWithCode: 'Vào bằng mã',
+    playVsBots: 'Chơi với máy',
     badgeLabel: 'Trực tiếp',
     badgeValue: 'Đồng bộ thời gian thực',
   },

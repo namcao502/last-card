@@ -90,3 +90,17 @@ test.describe('PWA + security', () => {
     expect(h['x-content-type-options']).toBe('nosniff');
   });
 });
+
+test.describe('Practice vs bots', () => {
+  test('/practice starts a local game and the draw button works', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Play vs bots' }).click();
+    await expect(page).toHaveURL(/\/practice$/);
+    await page.getByRole('button', { name: 'Start' }).click();
+    const draw = page.getByRole('button', { name: /^draw/ });
+    await expect(draw).toBeVisible();
+    await expect(draw).toBeEnabled({ timeout: 20_000 });
+    await draw.click();
+    await expect(draw).toBeEnabled({ timeout: 20_000 });
+  });
+});

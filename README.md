@@ -62,5 +62,6 @@ these (see `lib/config-fields.ts`). The resolved rules are documented in
 | E2E smoke (no backend) | `npm run test:e2e` |
 | E2E gameplay (emulators, needs Java) | `npm run test:e2e:gameplay` |
 
-CI runs everything except the gameplay E2E (it drives the Auth emulator's sign-in widget and is run
-manually for now). See `docs/DEPLOY.md` for deployment.
+CI runs all of these. The gameplay E2E uses the emulator-only project `demo-last-card` and serves the
+app on `127.0.0.1` (same site as the Auth emulator, so its sign-in popup works). See `docs/DEPLOY.md`
+for deployment.

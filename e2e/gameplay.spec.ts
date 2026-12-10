@@ -49,9 +49,21 @@ test('a host can sign in, create a room, add a bot, and start a game', async ({ 
   await expect(start).toBeEnabled({ timeout: 10_000 });
   await start.click();
 
-  // Once started, the live table lives at /play?room=<id>. The "Your turn" banner only appears after
-  // the authoritative game state (deal + turn assignment, with the bot driver running) has loaded -
-  // so seeing it proves the end-to-end server flow worked, not just that a page rendered.
-  await page.goto(`/play?room=${roomId}`);
-  await expect(page.getByText('Your turn').first()).toBeVisible({ timeout: 30_000 });
+  // The lobby navigates itself to /play?room=<id> once the server flips the phase. Do NOT goto it
+  // here: navigating away aborts the in-flight startGame request.
+  await page.waitForURL(/\/play\?room=/, { timeout: 20_000 });
+
+  // The draw pile is enabled only on our turn, so this proves the authoritative deal + turn
+  // assignment reached the client (static page text such as "On your turn" cannot satisfy it).
+  const drawPile = page.getByRole('button', { name: /^draw/ });
+  await expect(drawPile).toBeEnabled({ timeout: 30_000 });
+
+  // Hand the turn to the bot: a playable draw keeps the turn open, a second draw keeps the card and
+  // passes. The turn coming back proves the driveBots trigger fired and the bot actually moved.
+  for (let i = 0; i < 3 && (await drawPile.isEnabled()); i++) {
+    await drawPile.click();
+    await expect(drawPile).toBeDisabled({ timeout: 3_000 }).catch(() => {});
+  }
+  await expect(drawPile).toBeDisabled();
+  await expect(drawPile).toBeEnabled({ timeout: 20_000 });
 });

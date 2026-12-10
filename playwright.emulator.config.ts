@@ -5,7 +5,9 @@ import { defineConfig, devices } from '@playwright/test';
 // bundle and wraps this in `firebase emulators:exec` (auth + database + functions). Kept separate
 // from playwright.config.ts so the backend-free smoke suite stays fast and credential-free.
 const PORT = 3211;
-const baseURL = `http://localhost:${PORT}`;
+// 127.0.0.1, not localhost: same-site with the Auth emulator, so its sign-in popup can hand the
+// result back (Chromium partitions storage across sites). See allowedDevOrigins in next.config.ts.
+const baseURL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -27,8 +29,9 @@ export default defineConfig({
       NEXT_PUBLIC_USE_EMULATORS: 'true',
       NEXT_PUBLIC_FIREBASE_API_KEY: 'test-api-key',
       NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: 'test.firebaseapp.com',
-      NEXT_PUBLIC_FIREBASE_DATABASE_URL: 'https://test-default-rtdb.firebaseio.com',
-      NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'test',
+      // Namespace must equal the functions emulator's: for a demo- project that is the bare project id.
+      NEXT_PUBLIC_FIREBASE_DATABASE_URL: 'https://demo-last-card.firebaseio.com',
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'demo-last-card', // must match --project in test:e2e:gameplay
       NEXT_PUBLIC_FIREBASE_APP_ID: 'test-app-id',
     },
   },

@@ -77,6 +77,11 @@ describe('RTDB rules', () => {
     const db = env.authenticatedContext('carol').database();
     await assertFails(postChat(db, 'carol', 'm5', { name: 'Alice' }));
   });
+  it('a client cannot read or reset its own rate-limit counters', async () => {
+    const db = env.authenticatedContext('alice').database();
+    await assertFails(get(ref(db, 'ratelimit/alice')));
+    await assertFails(set(ref(db, 'ratelimit/alice/createRoom'), null));
+  });
   it('a member can write their own presence', async () => {
     const db = env.authenticatedContext('alice').database();
     await assertSucceeds(set(ref(db, 'rooms/R1/presence/alice'), { online: true, lastSeen: Date.now() }));

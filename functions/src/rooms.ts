@@ -3,7 +3,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions/v2';
 import { ruleConfigSchema, deckTotal, seatPlayer, forfeit, DEFAULT_CONFIG, type RuleConfig } from '@last-card/engine';
 import { db } from './firebase.js';
-import { requireHuman } from './auth.js';
+import { guard } from './guard.js';
 import { applyAuthoritative } from './game.js';
 import { pickNextHost, isAbandoned, ROOM_IDLE_MS } from './lifecycle.js';
 
@@ -85,7 +85,7 @@ async function claimPlayerEntry(roomId: string, uid: string): Promise<void> {
 }
 
 export const createRoom = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'createRoom');
   const name = String(req.data?.name ?? 'Player').slice(0, 20);
   const isPublic = req.data?.isPublic !== false; // default public; only an explicit false makes it private
   const parsed = ruleConfigSchema.safeParse(req.data?.config);
@@ -125,7 +125,7 @@ export const createRoom = onCall(async (req) => {
 });
 
 export const joinRoom = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'joinRoom');
   const code = String(req.data?.code ?? '').toUpperCase();
   const name = String(req.data?.name ?? 'Player').slice(0, 20);
   const role: 'player' | 'audience' = req.data?.role === 'audience' ? 'audience' : 'player';
@@ -175,7 +175,7 @@ export const joinRoom = onCall(async (req) => {
 });
 
 export const addBot = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'addBot');
   const roomId = String(req.data?.roomId ?? '');
   const metaSnap = await db.ref(`rooms/${roomId}/meta`).get();
   if (!metaSnap.exists()) throw new HttpsError('not-found', 'Room not found');
@@ -198,7 +198,7 @@ export const addBot = onCall(async (req) => {
 
 /** Host-only: drop a bot seat before the game starts (undo a mistaken Add bot). Lobby phase only. */
 export const removeBot = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'removeBot');
   const roomId = String(req.data?.roomId ?? '');
   const botId = String(req.data?.botId ?? '');
   const meta = (await db.ref(`rooms/${roomId}/meta`).get()).val();
@@ -215,7 +215,7 @@ export const removeBot = onCall(async (req) => {
 
 /** Stop playing but stay in the room as a spectator. */
 export const becomeAudience = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'becomeAudience');
   const roomId = String(req.data?.roomId ?? '');
   const meta = (await db.ref(`rooms/${roomId}/meta`).get()).val();
   if (!meta) throw new HttpsError('not-found', 'Room not found');
@@ -233,7 +233,7 @@ export const becomeAudience = onCall(async (req) => {
 });
 
 export const returnToLobby = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'returnToLobby');
   const roomId = String(req.data?.roomId ?? '');
   const meta = (await db.ref(`rooms/${roomId}/meta`).get()).val();
   if (!meta) throw new HttpsError('not-found', 'Room not found');
@@ -265,7 +265,7 @@ export const returnToLobby = onCall(async (req) => {
 /** Host-only: tear the whole room down for everyone. Idempotent (already-gone -> ok).
  *  Removes every path the room touches, incl. the server-only secure/ and peek/ nodes. */
 export const deleteRoom = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'deleteRoom');
   const roomId = String(req.data?.roomId ?? '');
   const meta = (await db.ref(`rooms/${roomId}/meta`).get()).val();
   if (!meta) return { ok: true };                          // already deleted
@@ -276,7 +276,7 @@ export const deleteRoom = onCall(async (req) => {
 });
 
 export const leaveRoom = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'leaveRoom');
   const roomId = String(req.data?.roomId ?? '');
   const meta = (await db.ref(`rooms/${roomId}/meta`).get()).val();
   const seat = (await db.ref(`rooms/${roomId}/seats/${uid}`).get()).val();

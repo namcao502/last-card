@@ -7,6 +7,8 @@ import { db } from '../src/firebase.js';
 import { applyAuthoritative, project } from '../src/game.js';
 import { driveTurnOnce } from '../src/bots.js';
 import { sanitize, normalize } from '../src/serde.js';
+import { guard } from '../src/guard.js';
+import { RATE_LIMITS } from '../src/ratelimit.js';
 
 // Admin-side orchestration against the RTDB emulator. MUST run under the database emulator:
 //   firebase emulators:exec --only database "vitest run --root functions test/game.integration.test.ts"
@@ -145,5 +147,14 @@ describe('project', () => {
     const pub = (await db.ref(`rooms/${roomId}/public`).get()).val();
     expect(pub.rev).toBe(newer.eventSeq);
     expect(pub.turnId).toBe(activeId(newer));
+  });
+});
+
+describe('guard (rate limit)', () => {
+  it('rejects the call past the per-minute limit', async () => {
+    const auth = { uid: 'spammer', token: { firebase: { sign_in_provider: 'google.com' } } } as unknown as Parameters<typeof guard>[0];
+    for (let i = 0; i < RATE_LIMITS.createRoom.max; i++) await expect(guard(auth, 'createRoom')).resolves.toBe('spammer');
+    await expect(guard(auth, 'createRoom')).rejects.toThrow(/Too many requests/);
+    await db.ref('ratelimit').set(null);
   });
 });

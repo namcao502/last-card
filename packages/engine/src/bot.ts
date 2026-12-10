@@ -2,11 +2,9 @@ import { isBlack, type Card, type CardColor } from './cards';
 import { canStackDraw, getPlayableCards } from './rules';
 import { type GameState, type PlayerState } from './state';
 import type { Move } from './types';
+import { needsColor, isTargeted } from './card-traits';
 
 const NON_WILD: Exclude<CardColor, 'black'>[] = ['red', 'green', 'blue', 'yellow'];
-const TARGETED = new Set<Card['kind']>(['duel', 'eye', 'swap', 'steal', 'gift']);
-const needsColor = (c: Card) => c.kind === 'wild' || c.kind === 'drawUntilColor' || c.kind === 'duel' || c.kind === 'bomb'
-  || (c.kind === 'draw' && isBlack(c));
 
 function bestColor(hand: Card[]): CardColor {
   const counts: Record<string, number> = { red: 0, green: 0, blue: 0, yellow: 0 };
@@ -67,7 +65,7 @@ export function botChooseMove(state: GameState, botId: string): Move {
 
   const m: Extract<Move, { type: 'play' }> = { type: 'play', playerId: botId, cardIds: [card.id] };
   if (needsColor(card)) m.chosenColor = bestColor(me.hand);
-  if (TARGETED.has(card.kind)) m.targetId = weakest(state, botId)?.id;
+  if (isTargeted(card)) m.targetId = weakest(state, botId)?.id;
   if (card.kind === 'gift') m.giftCardId = me.hand.find(c => c.id !== card.id)?.id;
   if (card.kind === 'minus') m.minusDiscardIds = me.hand.filter(c => c.id !== card.id && c.color === card.color).map(c => c.id);
   return m;

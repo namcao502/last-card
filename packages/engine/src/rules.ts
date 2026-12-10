@@ -1,18 +1,9 @@
 import { COLORS, isBlack, type Card, type CardColor } from './cards';
 import { topCard, recycleTarget, activeId, type GameState, type PendingDraw } from './state';
 import { classifySet } from './combos';
+import { CARD_TRAITS, needsColor, isTargeted, isDrawLike } from './card-traits';
 import type { Move, LegalityResult } from './types';
 
-const TARGETED = new Set<Card['kind']>(['duel', 'eye', 'swap', 'steal', 'gift']);
-/** Black cards that require the player to choose the active color (RD1). */
-function needsColor(card: Card): boolean {
-  return card.kind === 'wild' || card.kind === 'drawUntilColor' || card.kind === 'duel' || card.kind === 'bomb'
-    || (card.kind === 'draw' && isBlack(card));
-}
-
-// A reverseDraw (+4/+10) stacks like a plain +draw of the same value; it only differs in flipping
-// direction when applied (RD13). Both count as "draw-like" for stacking legality.
-const isDrawLike = (card: Card): boolean => card.kind === 'draw' || card.kind === 'reverseDraw';
 
 export function canStackDraw(pending: PendingDraw, card: Card): boolean {
   return isDrawLike(card)
@@ -31,7 +22,7 @@ export function isPlayable(card: Card, top: Card, currentColor: CardColor, color
   // Stack-response-only cards are never a normal lead play: shield/counter are played via their
   // dedicated moves, and x2//2 only act on a pending draw stack (all enforced in isMoveLegal /
   // surfaced by the pending branches of the client + getPlayableCards).
-  if (card.kind === 'shield' || card.kind === 'counter' || card.kind === 'mult' || card.kind === 'div') return false;
+  if (CARD_TRAITS[card.kind].ownMove || CARD_TRAITS[card.kind].stackOnly) return false;
   if (card.kind === 'bomb') return top.kind === 'number'; // RD12: bomb plays only onto a number top
   if (isBlack(card)) return true;                       // colorless plays on anything, bypasses lock
   if (colorLocked) return card.color === currentColor;
@@ -52,7 +43,7 @@ export function getPlayableCards(state: GameState, playerId: string): Card[] {
   if (state.pendingUntil)
     return p.hand.filter(c => c.kind === 'drawUntilColor' || c.kind === 'recycle');
   if (state.pending)
-    return p.hand.filter(c => canStackDraw(state.pending!, c) || c.kind === 'div' || c.kind === 'mult');
+    return p.hand.filter(c => canStackDraw(state.pending!, c) || CARD_TRAITS[c.kind].stackOnly);
   return p.hand.filter(c => isPlayable(c, top, state.currentColor, state.colorLocked));
 }
 
@@ -121,16 +112,16 @@ export function isMoveLegal(state: GameState, move: Move): LegalityResult {
   if (state.pendingUntil && c.lead.kind !== 'drawUntilColor' && c.lead.kind !== 'recycle')
     return { ok: false, reason: 'Respond with draw-until-color, recycle, or draw' };
 
-  if (c.isX2 || c.lead.kind === 'div' || c.lead.kind === 'mult')
+  if (c.isX2 || CARD_TRAITS[c.lead.kind].stackOnly)
     return { ok: false, reason: 'x2 and /2 only play on a draw stack' };
-  if (c.lead.kind === 'shield' || c.lead.kind === 'counter')
+  if (CARD_TRAITS[c.lead.kind].ownMove)
     return { ok: false, reason: 'Use the shield/counter action' };
   if (!isPlayable(c.lead, top, state.currentColor, state.colorLocked))
     return { ok: false, reason: 'Card is not playable on the pile' };
   if (state.goAgain && !isBlack(c.lead) && c.lead.color !== state.currentColor && c.lead.kind !== 'playAgain')
     return { ok: false, reason: 'Must continue with the play-again color' };
   if (needsColor(c.lead) && !move.chosenColor) return { ok: false, reason: 'Choose a color' };
-  if (TARGETED.has(c.lead.kind)) {
+  if (isTargeted(c.lead)) {
     const t = state.players.find(p => p.id === move.targetId);
     if (!t || t.status !== 'active' || t.id === me.id) return { ok: false, reason: 'Choose a valid opponent' };
   }
@@ -158,7 +149,7 @@ export function isMoveLegal(state: GameState, move: Move): LegalityResult {
     if (tgt.index === 0 && copied.kind === 'number' && state.discardPile.length === 1)
       return { ok: false, reason: 'Nothing to recycle (opening card)' }; // RD14
     if (needsColor(copied) && !move.chosenColor) return { ok: false, reason: 'Choose a color for the recycled card' };
-    if (TARGETED.has(copied.kind)) {                       // recycling a targeted card needs the same target/gift inputs
+    if (isTargeted(copied)) {                      // recycling a targeted card needs the same target/gift inputs
       const t = state.players.find(p => p.id === move.targetId);
       if (!t || t.status !== 'active' || t.id === me.id) return { ok: false, reason: 'Choose a valid opponent for the recycled card' };
       if (copied.kind === 'gift') {

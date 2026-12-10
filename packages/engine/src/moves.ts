@@ -1,6 +1,9 @@
-import { isBlack, isDraw, cardName, type Card, type CardColor } from './cards';
-import { topCard, nextActiveIndex, activePlayers, recycleTarget, MAX_HAND, type GameState, type PlayerState, type PlayerSeed, type LogEntry, type PendingDraw } from './state';
+import { isBlack, isDraw, cardName, type Card, type CardColor, type CardKind } from './cards';
+import { topCard, activePlayers, recycleTarget, type GameState, type PlayerState, type PlayerSeed, type PendingDraw } from './state';
 import { isPlayable } from './rules';
+import { needsColor } from './card-traits';
+import { EFFECTS, type EffectFn } from './effects';
+import { advance, eliminateIfOverloaded, logDetail, pushLog } from './turn-helpers';
 import { classifySet, type Combo } from './combos';
 import { createRng, shuffle } from './rng';
 import type { Move } from './types';
@@ -17,33 +20,14 @@ export const clone = (s: GameState): GameState => ({
   log: [...s.log],
 });
 
-/** Keep the game history bounded so the serialized state stays small. Granular per-effect logging
- *  emits several lines per action, so the cap is generous (detail lines carry no card payload). */
-const LOG_MAX = 120;
-
 const drawSource = (c: Card): PendingDraw['source'] => isBlack(c) ? 'blackDraw' : 'colorDraw';
 const drawActiveColor = (c: Card, move: Extract<Move, { type: 'play' }>): Card['color'] =>
   isBlack(c) ? (move.chosenColor ?? 'red') : c.color;
 
-/** Append a history entry (auto-assigns seq) and drop the oldest past the cap. */
-function pushLog(s: GameState, e: Omit<LogEntry, 'seq'>): void {
-  s.log.push({ seq: s.eventSeq++, ...e });
-  if (s.log.length > LOG_MAX) s.log.shift();
-}
-
-/** Push an indented consequence sub-line (rendered under the main action, without actor/glyphs). */
-function logDetail(s: GameState, actor: PlayerState, text: string, opts?: { chosenColor?: CardColor; stackId?: number }): void {
-  pushLog(s, { actorId: actor.id, actorName: actor.name, kind: 'system', text, detail: true, ...opts });
-}
-
-const seatName = (s: GameState, id: string | undefined): string => s.players.find(p => p.id === id)?.name ?? '?';
-
 /** Main play-line text and any color the play chose (for a color chip). */
 function describePlay(combo: Combo, move: Extract<Move, { type: 'play' }>): { text: string; chosenColor?: CardColor } {
   const lead = combo.lead;
-  const choosesColor = lead.kind === 'wild' || lead.kind === 'drawUntilColor' || lead.kind === 'duel'
-    || lead.kind === 'bomb' || (lead.kind === 'draw' && isBlack(lead));
-  const chosenColor = choosesColor ? move.chosenColor : undefined;
+  const chosenColor = needsColor(lead) ? move.chosenColor : undefined;
   if (combo.kind === 'pair') return { text: `played a pair of ${lead.value}s` };
   if (combo.kind === 'run') return { text: `played a run ${combo.cards[0].value}-${combo.cards[combo.cards.length - 1].value}` };
   if (combo.kind === 'pairsRun') return { text: `played ${combo.cards.length / 2} consecutive pairs` };
@@ -51,31 +35,11 @@ function describePlay(combo: Combo, move: Extract<Move, { type: 'play' }>): { te
   return { text: `played ${cardName(lead)}`, chosenColor };
 }
 
-/** Advance to the next ACTIVE seat (skips eliminated players); clears per-turn flags.
- *  Duel-aware: inside a duel it toggles between the two duelists instead. */
-export function advance(s: GameState, steps = 1): void {
-  s.drawnPlayable = null;                                   // any turn change ends a post-draw decision
-  if (s.phase === 'duel' && s.duel) {                       // in a duel, toggle between the two duelists
-    s.duel.activeId = s.duel.activeId === s.duel.challengerId ? s.duel.opponentId : s.duel.challengerId;
-    s.goAgain = false; return;
-  }
-  s.turnIndex = nextActiveIndex(s, s.turnIndex, steps);
-  s.goAgain = false;
-}
-
 function reshuffle(s: GameState): void {
   if (s.discardPile.length <= 1) return;
   const top = s.discardPile.pop()!;
   s.drawPile = shuffle(s.discardPile, createRng(s.seed + ':' + s.discardPile.length));
   s.discardPile = [top];
-}
-
-/** Single elimination chokepoint (RD20): call after ANY hand growth (draws, gift, steal, drawUntilColor). */
-export function eliminateIfOverloaded(s: GameState, p: PlayerState): void {
-  if (p.hand.length > MAX_HAND && p.status === 'active') {
-    p.status = 'out';
-    pushLog(s, { actorId: p.id, actorName: p.name, kind: 'eliminate', text: `overloaded (${p.hand.length}) and is out` });
-  }
 }
 
 export function drawCards(s: GameState, p: PlayerState, count: number): void {
@@ -299,94 +263,15 @@ function finishBomb(s: GameState): GameState {
   return checkEnd(s);
 }
 
+const EFFECT_TABLE: Partial<Record<CardKind, EffectFn>> = {
+  ...EFFECTS,
+  recycle: (s, _actor, _lead, move) => applyRecycle(s, move),
+};
+const defaultEffect: EffectFn = s => advance(s, 1);          // number / pair / run / pairsRun
+
 function applyEffect(s: GameState, combo: Combo, move: Extract<Move, { type: 'play' }>): void {
   const actor = s.players.find(p => p.id === move.playerId)!;
-  const lead = combo.lead;
-  switch (lead.kind) {
-    case 'skip': {
-      logDetail(s, actor, `skips ${s.players[nextActiveIndex(s, s.turnIndex, 1)].name}`);
-      advance(s, 2); break;
-    }
-    case 'playAgain': s.goAgain = true; logDetail(s, actor, 'plays again'); break; // same player continues (no advance)
-    case 'minus': {
-      const ids = new Set(move.minusDiscardIds ?? []);   // discard exactly the chosen same-color cards
-      if (ids.size) {
-        // Dumped cards go to the BOTTOM of the discard pile: they stay in the game (a reshuffle
-        // returns them to the draw pile) but never sit where a recycle would copy them.
-        const dumped = actor.hand.filter(c => ids.has(c.id));
-        actor.hand = actor.hand.filter(c => !ids.has(c.id));
-        s.discardPile.unshift(...dumped);
-        logDetail(s, actor, `dumped ${ids.size} ${lead.color} card${ids.size === 1 ? '' : 's'}`);
-      }
-      advance(s, 1); break;
-    }
-    case 'reverseDraw': {                                    // RD13: flip direction, then open a defendable +draw
-      s.direction = (-s.direction) as 1 | -1;                // stack is aimed at the previous player (the new "next")
-      const target = s.players[nextActiveIndex(s, s.turnIndex, 1)];
-      s.pending = { total: lead.value ?? 0, topValue: lead.value ?? 0, source: 'blackDraw' };
-      s.chainId++;                                           // a fresh draw chain begins
-      logDetail(s, actor, `reversed direction; +${lead.value} stack on ${target.name}`, { stackId: s.chainId });
-      advance(s, 1); break;                                  // responding to the stack IS that player's turn
-    }
-    case 'duel':                                             // RD11: enter 1v1; color chosen upfront
-      s.phase = 'duel';
-      s.pending = { total: 4, topValue: 4, source: 'blackDraw' };
-      s.chainId++;                                           // the +4 duel opens a fresh draw chain
-      s.duel = { challengerId: actor.id, opponentId: move.targetId!, activeId: move.targetId! };
-      s.currentColor = move.chosenColor ?? s.currentColor;
-      logDetail(s, actor, `challenges ${seatName(s, move.targetId)} to a +4 duel`);
-      break;                                                 // no advance; duel takes over
-    case 'bomb': {                                           // RD12: open the sequential response phase
-      const order: string[] = [];
-      let i = s.players.findIndex(p => p.id === actor.id);
-      for (let k = 0; k < s.players.length; k++) {
-        i = nextActiveIndex(s, i, 1);
-        if (s.players[i].id === actor.id) break;            // looped back to the bomber
-        order.push(s.players[i].id);
-      }
-      const endColor = move.chosenColor ?? s.currentColor;
-      if (order.length === 0) { s.currentColor = endColor; advance(s, 1); break; } // no one to hit
-      s.phase = 'bombResponse';
-      s.bombResponse = { bomberId: actor.id, pending: order, bomberDraw: 0, endColor };
-      logDetail(s, actor, 'bomb! every other player must draw 4 or shield/counter');
-      break;                                                 // no advance; the response phase takes over
-    }
-    case 'drawUntilColor': {                                 // RD17: open OR bounce a draw-until-color threat
-      s.pendingUntil = { color: move.chosenColor ?? s.currentColor };
-      s.currentColor = move.chosenColor ?? s.currentColor;
-      logDetail(s, actor, `${s.players[nextActiveIndex(s, s.turnIndex, 1)].name} must draw until ${s.currentColor}`);
-      advance(s, 1); break;                                  // pass the threat to the next player to answer
-    }
-    case 'swap': {
-      const t = s.players.find(p => p.id === move.targetId)!;
-      [actor.hand, t.hand] = [t.hand, actor.hand];
-      logDetail(s, actor, `swapped hands with ${t.name}`);
-      advance(s, 1); break;
-    }
-    case 'steal': {
-      const t = s.players.find(p => p.id === move.targetId)!;
-      if (t.hand.length) {
-        const j = Math.floor(createRng(s.seed + ':' + s.discardPile.length)() * t.hand.length);
-        actor.hand.push(t.hand.splice(j, 1)[0]);
-        eliminateIfOverloaded(s, actor);
-        logDetail(s, actor, `took a random card from ${t.name}`);
-      } else {
-        logDetail(s, actor, `tried to steal from ${t.name} (no cards)`);
-      }
-      advance(s, 1); break;
-    }
-    case 'gift': {
-      const t = s.players.find(p => p.id === move.targetId)!;
-      const gi = actor.hand.findIndex(c => c.id === move.giftCardId);
-      if (gi >= 0) { t.hand.push(actor.hand.splice(gi, 1)[0]); eliminateIfOverloaded(s, t); }
-      logDetail(s, actor, `gave a card to ${t.name}`);
-      advance(s, 1); break;
-    }
-    case 'eye': logDetail(s, actor, `peeked at ${seatName(s, move.targetId)}'s hand`); advance(s, 1); break;
-    case 'wild': advance(s, 1); break;                       // color already on the play line's chip
-    case 'recycle': applyRecycle(s, move); break;
-    default: advance(s, 1);                                  // number / pair / run / pairsRun
-  }
+  (EFFECT_TABLE[combo.lead.kind] ?? defaultEffect)(s, actor, combo.lead, move);
 }
 
 /** Copy the effect of the card beneath the recycle just played (RD14). By design this
@@ -484,4 +369,5 @@ export function seatPlayer(state: GameState, seed: PlayerSeed): GameState {
   return s;
 }
 
+export { advance, eliminateIfOverloaded } from './turn-helpers';
 export { checkEnd, reshuffle };

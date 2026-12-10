@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion, useAnimationControls } from 'motion/react';
-import { classifySet, type Card, type Move, type LogEntry } from '@last-card/engine';
+import { classifySet, needsColor, isTargeted, type Card, type Move, type LogEntry } from '@last-card/engine';
 import { useRoom } from '@/lib/hooks/useRoom';
 import { useHand } from '@/lib/hooks/useHand';
 import { usePresence } from '@/lib/hooks/usePresence';
@@ -31,7 +31,7 @@ import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending
 import { TurnTimerPill, TurnTimerBar } from './table/TurnTimer';
 import { TurnTimeoutEnforcer } from './table/TurnTimeoutEnforcer';
 import {
-  TARGETED, ACTIONABLE_PHASES, DISCARD_PILE_MAX, needsColor, compareHand,
+  ACTIONABLE_PHASES, DISCARD_PILE_MAX, compareHand,
   isCardPlayable, colorHex, seatName, scatter, describedCard, type PlayDraft,
 } from './table/helpers';
 
@@ -265,7 +265,7 @@ export function GameTable({ roomId }: { roomId: string }) {
       setDraft({ cardIds: ids, lead, effective, minusDiscardIds: [] });
       return;
     }
-    if (isRecycle || needsColor(effective) || TARGETED.has(effective.kind) || effective.kind === 'gift') {
+    if (isRecycle || needsColor(effective) || isTargeted(effective) || effective.kind === 'gift') {
       setDraft({ cardIds: ids, lead, effective });
       return;
     }
@@ -276,7 +276,7 @@ export function GameTable({ roomId }: { roomId: string }) {
   const finalizeDraft = (patch: Partial<NonNullable<typeof draft>>) => {
     const d = { ...draft!, ...patch };
     const needColor = (needsColor(d.effective) || d.lead.kind === 'recycle') && !d.chosenColor;
-    const needTarget = TARGETED.has(d.effective.kind) && !d.targetId;
+    const needTarget = isTargeted(d.effective) && !d.targetId;
     const needGift = d.effective.kind === 'gift' && !(d as { giftCardId?: string }).giftCardId;
     if (needColor || needTarget || needGift) { setDraft(d); return; }
     const move: Move = { type: 'play', playerId: myId, cardIds: d.cardIds, chosenColor: d.chosenColor, targetId: d.targetId } as Move;

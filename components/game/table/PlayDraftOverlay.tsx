@@ -1,10 +1,10 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { Card, Move } from '@last-card/engine';
+import { needsColor, isTargeted, type Card, type Move } from '@last-card/engine';
 import { Button } from '@/components/ui/button';
 import { GameCard } from '../GameCard';
 import { useT } from '@/lib/i18n/context';
 import { Overlay, Picker } from './primitives';
-import { needsColor, TARGETED, WILD_COLORS, colorHex, type PlayDraft } from './helpers';
+import { WILD_COLORS, colorHex, type PlayDraft } from './helpers';
 
 interface PlayDraftOverlayProps {
   draft: PlayDraft;
@@ -52,7 +52,7 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
           </div>
         </Picker>
       )}
-      {colorReady && TARGETED.has(draft.effective.kind) && !draft.targetId && (
+      {colorReady && isTargeted(draft.effective) && !draft.targetId && (
         <Picker title={t.game.choosePlayer}>
           {activeOpponents.map((o) => (
             <Button key={o.id} size="lg" variant="outline" onClick={() => finalizeDraft({ targetId: o.id })}>{o.name}</Button>

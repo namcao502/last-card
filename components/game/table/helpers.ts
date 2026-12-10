@@ -1,15 +1,10 @@
-import { canStackDraw, isPlayable, classifySet, type Card, type CardColor, type CardKind } from '@last-card/engine';
+import { canStackDraw, isPlayable, classifySet, CARD_TRAITS, type Card, type CardColor } from '@last-card/engine';
 import type { PublicState } from '@/lib/hooks/useRoom';
 import { CARD_COLORS } from '@/lib/constants';
 
 export const WILD_COLORS: CardColor[] = ['red', 'green', 'blue', 'yellow'];
-export const TARGETED = new Set<CardKind>(['duel', 'eye', 'swap', 'steal', 'gift']);
 export const ACTIONABLE_PHASES = ['playing', 'duel', 'bombResponse'];
 export const DISCARD_PILE_MAX = 10;   // how many recently-played cards to keep fanned on the board
-
-export const needsColor = (c: Card): boolean =>
-  c.kind === 'wild' || c.kind === 'drawUntilColor' || c.kind === 'duel' || c.kind === 'bomb'
-  || (c.kind === 'draw' && c.color === 'black');
 
 /** A play awaiting extra input (color / target / gift / minus discards). `effective` is the card
  *  whose inputs we collect - the copied card for a recycle, otherwise the lead itself. */
@@ -34,9 +29,9 @@ export function compareHand(a: Card, b: Card): number {
 /** Whether a single card is a legal lead/response given the current public state. */
 export function isCardPlayable(c: Card, pub: PublicState, drawnPlayableCardId: string | null): boolean {
   if (drawnPlayableCardId) return c.id === drawnPlayableCardId; // after a draw, only the drawn card may be played
-  if (pub.phase === 'bombResponse') return c.kind === 'shield' || c.kind === 'counter';
+  if (pub.phase === 'bombResponse') return CARD_TRAITS[c.kind].ownMove;
   if (pub.pendingUntil) return c.kind === 'drawUntilColor' || c.kind === 'recycle'; // bounce a draw-until-color threat
-  if (pub.pending) return canStackDraw(pub.pending, c) || c.kind === 'div' || c.kind === 'mult' || c.kind === 'shield' || c.kind === 'counter';
+  if (pub.pending) return canStackDraw(pub.pending, c) || CARD_TRAITS[c.kind].stackOnly || CARD_TRAITS[c.kind].ownMove;
   return isPlayable(c, pub.discardTop, pub.currentColor, pub.colorLocked);
 }
 

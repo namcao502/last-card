@@ -6,7 +6,7 @@ import {
   type GameState, type Move,
 } from '@last-card/engine';
 import { db } from './firebase.js';
-import { requireHuman } from './auth.js';
+import { guard } from './guard.js';
 import { normalize, sanitize } from './serde.js';
 
 // --- Projection to /rooms (redacted, client-readable) -----------------------
@@ -104,7 +104,7 @@ async function applyAuthoritative(
 }
 
 export const startGame = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'startGame');
   const roomId = String(req.data?.roomId ?? '');
   const metaSnap = await db.ref(`rooms/${roomId}/meta`).get();
   if (!metaSnap.exists()) throw new HttpsError('not-found', 'Room not found');
@@ -137,7 +137,7 @@ export const startGame = onCall(async (req) => {
 });
 
 export const submitMove = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'submitMove');
   const roomId = String(req.data?.roomId ?? '');
   const move = parseMove(req.data?.move);
   if (!move) throw new HttpsError('invalid-argument', 'Malformed move');
@@ -178,7 +178,7 @@ export const submitMove = onCall(async (req) => {
  * handled by the driveBots turn driver, not here.)
  */
 export const forceTimeout = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'forceTimeout');
   const roomId = String(req.data?.roomId ?? '');
   if (!(await db.ref(`rooms/${roomId}/members/${uid}`).get()).exists())
     throw new HttpsError('permission-denied', 'You are not in this room');

@@ -3,7 +3,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions/v2';
 import { botChooseMove, isMoveLegal, applyMove, skipTurn, forfeit, activeId } from '@last-card/engine';
 import { db } from './firebase.js';
-import { requireHuman } from './auth.js';
+import { guard } from './guard.js';
 import { applyAuthoritative, TURN_MS } from './game.js';
 
 const ACTIONABLE = ['playing', 'duel', 'bombResponse'];
@@ -102,7 +102,7 @@ export const driveBots = onValueWritten({
 
 /** Host pauses the game: freeze the turn timer (clear the deadline) and stop all auto-driving. */
 export const pauseGame = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'pauseGame');
   const roomId = String(req.data?.roomId ?? '');
   const meta = (await db.ref(`rooms/${roomId}/meta`).get()).val();
   if (!meta) throw new HttpsError('not-found', 'Room not found');
@@ -115,7 +115,7 @@ export const pauseGame = onCall(async (req) => {
 /** Host resumes: clear the flag, re-stamp a fresh deadline, and re-kick the current turn driver
  *  (driveBots only fires on a turnId change, so a bot / offline player on turn would otherwise stall). */
 export const resumeGame = onCall(async (req) => {
-  const uid = requireHuman(req.auth);
+  const uid = await guard(req.auth, 'resumeGame');
   const roomId = String(req.data?.roomId ?? '');
   const meta = (await db.ref(`rooms/${roomId}/meta`).get()).val();
   if (!meta) throw new HttpsError('not-found', 'Room not found');

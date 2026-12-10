@@ -11,7 +11,8 @@ const baseURL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: '**/gameplay.spec.ts',
+  outputDir: 'test-results/artifacts', // keep test-results/screens (hand-viewed screenshots) across runs
+  testMatch: ['**/gameplay.spec.ts', '**/online.spec.ts'],
   fullyParallel: false, // a single shared emulator backend; keep room state from colliding
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

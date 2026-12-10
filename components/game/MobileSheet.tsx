@@ -59,7 +59,7 @@ export function MobileSheet(props: MobileSheetProps) {
         animate={{ y: open ? 0 : '100%' }}
         transition={{ type: 'spring', stiffness: 320, damping: 34 }}
       >
-        <SidePanel {...props} visible={open} onUnreadChange={setUnread} className="h-full" />
+        <SidePanel {...props} visible={open} onUnreadChange={setUnread} className="h-full" defaultTab="chat" />
       </motion.div>
     </div>
   );

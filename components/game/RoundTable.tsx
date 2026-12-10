@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
 import { useServerNow } from '@/lib/hooks/useServerNow';
+import { CardBack } from './CardBack';
 import type { SeatRow, PresenceInfo } from '@/lib/hooks/useRoom';
 
 interface RoundTableProps {
@@ -39,8 +40,23 @@ export function RoundTable({ seats, myId, direction, presence, accent, callout, 
     <div className="relative mx-auto aspect-square w-full max-w-[520px]">
       {/* Felt - inner ring tinted with the current active color so it reads at a glance. */}
       <div
-        className="absolute inset-0 rounded-full border bg-lc-table shadow-inner transition-shadow duration-300"
-        style={accent ? { boxShadow: `inset 0 0 0 4px color-mix(in oklab, ${accent}, transparent 45%)` } : undefined}
+        aria-hidden
+        className="absolute inset-0 rounded-full shadow-lg"
+        style={{
+          backgroundImage:
+            'linear-gradient(145deg, #a8754a, #6b4426 45%, #8a5a34 70%, #4a2d17), repeating-linear-gradient(80deg, rgba(0,0,0,0.08) 0 3px, rgba(0,0,0,0) 3px 7px)',
+          backgroundBlendMode: 'multiply',
+        }}
+      />
+      <div
+        className="absolute inset-[14px] rounded-full border border-black/30 transition-shadow duration-300"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--color-lc-table), white 14%) 0%, var(--color-lc-table) 55%, color-mix(in oklab, var(--color-lc-table), black 40%) 100%)',
+          boxShadow: accent
+            ? `inset 0 0 0 4px color-mix(in oklab, ${accent}, transparent 45%), inset 0 6px 24px rgba(0,0,0,0.45)`
+            : 'inset 0 6px 24px rgba(0,0,0,0.45)',
+        }}
       />
 
       {/* Direction-of-play arrow (behind the piles) */}
@@ -98,6 +114,26 @@ function ReconnectCountdown({ lastSeen }: { lastSeen: number | undefined }) {
   );
 }
 
+const FAN_MAX = 5;
+
+/** Up to FAN_MAX shrunken card backs, overlapping and fanned -10..10 deg; the exact count stays in the text. */
+function CardFan({ count }: { count: number }) {
+  const shown = Math.min(count, FAN_MAX);
+  if (shown === 0) return null;
+  return (
+    <div aria-hidden className="mb-1 flex h-8 items-end justify-center">
+      {Array.from({ length: shown }, (_, i) => {
+        const angle = shown === 1 ? 0 : -10 + (20 * i) / (shown - 1);
+        return (
+          <div key={i} className="-ml-4 h-8 w-5 first:ml-0" style={{ transform: `rotate(${angle}deg)`, transformOrigin: '50% 100%' }}>
+            <CardBack small className="origin-top-left scale-50" />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function SeatChip({ seat, isMe, offline, lastSeen }: SeatChipProps) {
   const t = useT();
   const out = seat.status === 'out';
@@ -110,6 +146,7 @@ function SeatChip({ seat, isMe, offline, lastSeen }: SeatChipProps) {
         (offline || out) && 'opacity-60',
       )}
     >
+      {!isMe && !out && <CardFan count={seat.handCount} />}
       <div className="truncate text-xs font-semibold">
         {seat.name}{seat.isBot ? ' 🤖' : ''}{isMe ? ` ${t.game.you}` : ''}
       </div>

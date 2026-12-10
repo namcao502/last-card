@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { useChat } from '@/lib/hooks/useChat';
+import type { useChat } from '@/lib/hooks/useChat';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { LIMITS } from '@/lib/constants';
@@ -8,10 +8,13 @@ import { useT } from '@/lib/i18n/context';
 
 const EMOTES = ['😂', '😍', '😡', '😭', '👏', '🔥', '👀'];
 
-interface ChatPanelProps { roomId: string; senderName: string }
+interface ChatPanelProps {
+  chat: ReturnType<typeof useChat>;   // owned by SidePanel so there is a single listener
+  embedded?: boolean;                 // inside a tab: no own header, fills the parent height
+}
 
-export function ChatPanel({ roomId, senderName }: ChatPanelProps) {
-  const { messages, send } = useChat(roomId, senderName);
+export function ChatPanel({ chat, embedded }: ChatPanelProps) {
+  const { messages, send } = chat;
   const [text, setText] = useState('');
   const t = useT();
 
@@ -22,9 +25,9 @@ export function ChatPanel({ roomId, senderName }: ChatPanelProps) {
   const submit = () => { if (text.trim()) { sendOrWarn('text', text); setText(''); } };
 
   return (
-    <div className="flex h-[400px] flex-col rounded-xl border bg-card">
-      <div className="border-b px-4 py-3 font-bold">{t.chat.title}</div>
-      <div className="flex flex-1 flex-col gap-2 overflow-auto px-4 py-3">
+    <div className={embedded ? 'flex h-full min-h-0 flex-col' : 'flex h-[400px] flex-col rounded-xl border bg-card'}>
+      {!embedded && <div className="border-b px-4 py-3 font-bold">{t.chat.title}</div>}
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-4 py-3">
         {messages.map((m) =>
           m.kind === 'emote' ? (
             <div key={m.id} className="text-2xl"><span className="text-xs text-muted-foreground">{m.name}: </span>{m.body}</div>

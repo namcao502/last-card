@@ -1,4 +1,4 @@
-// Room chat, mute and report: the rules database.rules.json enforced, now server-side.
+// Room chat, mute and report rules, enforced server-side.
 import type { ChatMsg } from '@last-card/protocol';
 import { ActionError } from './action-error';
 import type { RoomStore } from './room-store';

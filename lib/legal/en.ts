@@ -24,7 +24,7 @@ export const privacy: LegalDoc = {
       paragraphs: [
         'While you play, the app stores the room, seats, hands and game state needed to run the game. All of it is deleted together when the last human player leaves the room, or when nobody has been online in the room for 30 minutes.',
         'Each room also keeps a small record per player (participants) so that a player may rejoin only once after leaving. It is deleted with the room.',
-        'To stop abuse, the server counts how many times each account calls the game functions per minute. These counters are stored under your account identifier and are not removed automatically.',
+        'To stop abuse, the server counts how many times each account performs game actions per minute. The counters for a room are stored under your account identifier in that room and are deleted with it. The counter for creating rooms is kept in a central directory under your account identifier and is not removed automatically.',
       ],
     },
     {
@@ -36,7 +36,7 @@ export const privacy: LegalDoc = {
     {
       heading: '5. Chat reports',
       paragraphs: [
-        'If you report a message, a copy of it is saved with the reporter, the reported player and the time. Reports are kept after the room is deleted. Only the app administrator can read them; players cannot.',
+        'If you report a message, a copy of it is saved in the room with the reporter, the reported player and the time. It is deleted together with the room. The server also writes the report to its log so the app administrator can review it; players cannot read reports or the log.',
       ],
     },
     {
@@ -49,7 +49,7 @@ export const privacy: LegalDoc = {
     {
       heading: '7. Third-party services',
       paragraphs: [
-        'The app runs on Google Firebase: Authentication, Realtime Database, Cloud Functions and Hosting. Your data is processed by Google under its own terms and privacy policy.',
+        'The app runs on Cloudflare Workers and Durable Objects, which host the site and store the game data described above. Sign-in uses Firebase Authentication (Google) only. Your data is processed by Cloudflare and Google under their own terms and privacy policies.',
       ],
     },
     {

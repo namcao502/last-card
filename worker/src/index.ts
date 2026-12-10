@@ -42,7 +42,7 @@ async function createRoom(request: Request, env: Env): Promise<Response> {
 }
 
 async function listLobbies(request: Request, env: Env): Promise<Response> {
-  // Any signed-in user may browse, as the RTDB lobbies/ rule allowed.
+  // Any signed-in user may browse.
   await requireHuman(request, env, { allowAnonymous: true });
   const lobbies: LobbiesResponse = await env.DIRECTORY.getByName(DIRECTORY_NAME).listLobbies();
   return Response.json(lobbies);

@@ -26,7 +26,7 @@ export function ChatPanel({ chat, blockedUsers, myId, isHost, embedded }: ChatPa
   const [text, setText] = useState('');
   const t = useT();
 
-  // A rejected write is almost always the one-per-second rate limit in the RTDB rules.
+  // A rejected write is almost always the one-per-second rate limit enforced by the Worker.
   const sendOrWarn = (kind: 'text' | 'emote', body: string): void => {
     send(kind, body).catch(() => toast.message(t.chat.tooFast));
   };

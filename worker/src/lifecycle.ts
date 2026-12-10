@@ -1,4 +1,4 @@
-// Pure room-lifecycle decisions (no I/O), ported from functions/src/lifecycle.ts.
+// Pure room-lifecycle decisions (no I/O).
 
 /** A room nobody has been online in for this long is torn down by the idle alarm. */
 export const ROOM_IDLE_MS = 30 * 60 * 1000;

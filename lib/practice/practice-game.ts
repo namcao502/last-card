@@ -24,7 +24,7 @@ export function applyPracticeMove(state: GameState, move: Move): { state: GameSt
   if (move.type === 'play') {
     const me = state.players.find((p) => p.id === move.playerId)!;
     const lead = move.cardIds.map((id) => me.hand.find((c) => c.id === id)).find(Boolean);
-    // Direct Eye, or a recycle copying an Eye on top (mirrors functions/src/game.ts submitMove).
+    // Direct Eye, or a recycle copying an Eye on top (mirrors the Worker's submitMove (worker/src/game.ts)).
     const revealsHand = lead?.kind === 'eye' || (lead?.kind === 'recycle' && topCard(state).kind === 'eye');
     eyeTarget = revealsHand ? (move.targetId ?? null) : null;
   }

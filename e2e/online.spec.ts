@@ -1,16 +1,17 @@
 import { mkdirSync } from 'node:fs';
-import { test, expect, type Page, type Route } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { createRoom, createRoomWithBot, joinRoom, signIn, startGame } from './helpers/emulator';
 
-// Online (emulator-backed) specs: optimistic play vs the server, and room chat between two people.
+// Online (Worker + Auth emulator backed) specs: optimistic play vs the server, and room chat between two people.
 // Runs only under playwright.emulator.config.ts (`npm run test:e2e:gameplay`).
 
 const SCREENS_DIR = 'test-results/screens';
-const CORS = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-headers': '*',
-  'access-control-allow-methods': 'POST, OPTIONS',
-};
+
+// How the room WebSocket treats a client "move" action: pass it through, answer it with an error
+// result, or hold it back to simulate a slow server.
+const ROOM_WS = /\/api\/rooms\/\w+\/ws$/;
+type MoveMode = 'pass' | 'reject' | 'slow';
+const SLOW_MS = 2_000;
 
 const drawPile = (page: Page) => page.getByRole('button', { name: /^draw/ });
 const handCards = (page: Page) => page.getByTestId('hand-card');
@@ -45,12 +46,30 @@ async function startWithBot(page: Page): Promise<void> {
 
 test.describe.serial('optimistic play', () => {
   let page: Page;
+  let moveMode: MoveMode = 'pass';
 
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(120_000);
     // Reduced motion removes the hand exit animation, so the card count reflects state at once.
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     page = await context.newPage();
+    // Must be installed before the room socket opens. Server frames pass through untouched.
+    await page.routeWebSocket(ROOM_WS, (ws) => {
+      const server = ws.connectToServer();
+      ws.onMessage((raw) => {
+        const msg = typeof raw === 'string' ? raw : raw.toString();
+        let frame: { type?: string; id?: string; action?: string } = {};
+        try { frame = JSON.parse(msg); } catch { /* forward as is */ }
+        const isMove = frame.type === 'action' && frame.action === 'move';
+        if (isMove && moveMode === 'reject') {
+          ws.send(JSON.stringify({ type: 'result', id: frame.id, ok: false, error: 'Test rejection' }));
+        } else if (isMove && moveMode === 'slow') {
+          setTimeout(() => server.send(msg), SLOW_MS);
+        } else {
+          server.send(msg);
+        }
+      });
+    });
     await startWithBot(page);
   });
 
@@ -63,26 +82,14 @@ test.describe.serial('optimistic play', () => {
     await waitForPlayableNumber(page);
     const before = await handCards(page).count();
 
-    await page.route('**/submitMove', async (route: Route) => {
-      if (route.request().method() === 'OPTIONS') {
-        await route.fulfill({ status: 204, headers: CORS });
-        return;
-      }
-      await route.fulfill({
-        status: 400,
-        headers: CORS,
-        contentType: 'application/json',
-        body: JSON.stringify({ error: { message: 'Test rejection', status: 'FAILED_PRECONDITION' } }),
-      });
-    });
-
+    moveMode = 'reject';
     await playNumberCard(page);
     await expect(page.getByText('Test rejection')).toBeVisible();
     // The card is back (the reject restores the hand) and it is still our turn.
     await expect(handCards(page)).toHaveCount(before);
     await expect(drawPile(page)).toBeEnabled();
 
-    await page.unroute('**/submitMove');
+    moveMode = 'pass';
     await playNumberCard(page);
     await expect(handCards(page)).toHaveCount(before - 1);
     await expect(drawPile(page)).toBeDisabled(); // the turn moved on: the server accepted it
@@ -93,17 +100,12 @@ test.describe.serial('optimistic play', () => {
     await waitForPlayableNumber(page);
     const before = await handCards(page).count();
 
-    await page.route('**/submitMove', async (route: Route) => {
-      if (route.request().method() !== 'POST') { await route.continue(); return; }
-      await new Promise((resolve) => setTimeout(resolve, 2_000)); // simulated server latency
-      await route.continue();
-    });
-
+    moveMode = 'slow';
     await playNumberCard(page);
     // Optimistic: the hand drops well before the 2s server round trip finishes.
     await expect(handCards(page)).toHaveCount(before - 1, { timeout: 500 });
     await expect(drawPile(page)).toBeDisabled();
-    await page.unroute('**/submitMove');
+    moveMode = 'pass';
   });
 });
 
@@ -197,6 +199,7 @@ test.describe.serial('room chat', () => {
     await openMenu(alice, 'hello from Bella');
     await alice.getByRole('menuitem', { name: 'Unmute chat for this player' }).click();
     await expect(input(bella)).toBeEnabled();
+    await bella.waitForTimeout(1_100); // the Worker allows one chat message per second per sender; mute/unmute is faster than that now
     await say(bella, 'back again');
     await expect(messageLine(alice, 'back again')).toBeVisible();
   });

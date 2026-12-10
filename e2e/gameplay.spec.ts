@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { signInViaEmulator } from './helpers/emulator';
 
-// Emulator-backed gameplay flow. Runs ONLY under playwright.emulator.config.ts via
-// `npm run test:e2e:gameplay` (which boots the auth + database + functions emulators and a dev
+// Backend-backed gameplay flow. Runs ONLY under playwright.emulator.config.ts via
+// `npm run test:e2e:gameplay` (which boots the Auth emulator, `wrangler dev` and a dev
 // server pointed at them). It exercises the real trust boundary: sign in as a non-anonymous user,
 // create a room, add a bot, start the game, and confirm the authoritative engine actually runs.
 //

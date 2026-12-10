@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-// Shared helpers for the emulator-backed specs (gameplay, online). The sign-in helper drives the Auth
+// Shared helpers for the Worker-backed specs (gameplay, online). The sign-in helper drives the Auth
 // emulator's popup widget, whose DOM is owned by firebase-tools: if it shifts, fix the selectors here.
 
 export interface CreatedRoom {

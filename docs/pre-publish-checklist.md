@@ -8,12 +8,12 @@ nothing here has been measured on a live deployment yet.
 - [x] **Fix the HIGH items in `docs/audit-2026-12-10.md` first**: unvalidated `submitMove` input
       (invalid color, duplicate card ids) and the guessable shuffle seed. Both allow cheating.
 
-- [ ] **Enforce App Check.** Code exists but is off by default (`ENFORCE_APP_CHECK` in
-      `functions/src/firebase.ts`). Without it, anyone can call the callables with the public web config.
-      See `docs/app-check-setup.md`.
-- [x] **Rate-limit chat.** Done: `chatRate/{uid}` rule, one message per second.
-- [x] **Chat moderation:** done - block (per device), report (`reports/`), host mute (`chatMuted`).
-- [x] **Rate-limit callables** (room create, join, submitMove) so a spammer cannot run up the bill.
+- [ ] **App Check (optional).** The client can attach a reCAPTCHA App Check token (`VITE_FIREBASE_APPCHECK_KEY`), but the
+      Worker does not verify it; abuse protection is the per-account rate limits. Decide whether to add a
+      Cloudflare-side check (e.g. WAF rate-limiting rules) before launch.
+- [x] **Rate-limit chat.** Done: one message per second per sender (`worker/src/chat.ts`).
+- [x] **Chat moderation:** done - block (per device), report (room storage + Worker log line), host mute (`chatMuted`) - all in the room Durable Object.
+- [x] **Rate-limit actions** (room create, join, move) per account in the DOs (`worker/src/ratelimit.ts`).
 
 ## Legal
 
@@ -25,9 +25,13 @@ nothing here has been measured on a live deployment yet.
 
 ## Cost / operations
 
-- [ ] **Budget alert** on the Google Cloud billing account (Blaze plan is required).
-- [ ] Watch RTDB download bandwidth: every turn re-projects state to every room member + spectator.
-- [ ] Review `maxInstances` (Functions 10; static hosting has no instances) against expected load.
+- [ ] **Workers plan limits.** Durable Objects with SQLite storage are on the Workers Free plan, but it has daily
+      request / DO-duration caps (a busy night can hit them and the API starts failing). Check current limits;
+      move to Workers Paid before promoting widely and set a usage notification.
+- [ ] **Custom domain** on the Worker (Workers & Pages > Settings > Domains) instead of `*.workers.dev`.
+- [ ] **Firebase Auth authorized domain:** add the production (and custom) domain under Authentication >
+      Settings > Authorized domains, or Google sign-in fails there.
+- [ ] Watch DO duration: open room WebSockets are hibernatable, but bot/turn alarms wake the room each turn.
 - [ ] Add analytics and error tracking (none today) to see real-world failures.
 
 ## Onboarding / growth

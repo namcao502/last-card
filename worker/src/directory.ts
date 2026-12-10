@@ -1,4 +1,4 @@
-// Singleton directory: allocates room codes and keeps the public lobby list (replaces RTDB lobbies/).
+// Singleton directory: allocates room codes and keeps the public lobby list.
 import { DurableObject } from 'cloudflare:workers';
 import type { LobbyRoom } from '@last-card/protocol';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';

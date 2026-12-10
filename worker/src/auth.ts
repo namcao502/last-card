@@ -1,4 +1,4 @@
-// Firebase ID token verification; ports functions/src/auth.ts requireHuman semantics.
+// Firebase ID token verification (requireHuman semantics: signed-in, non-anonymous).
 import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from 'jose';
 
 const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';

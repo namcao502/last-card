@@ -10,7 +10,7 @@ interface CardBackProps {
 const BACK_PATTERN =
   'repeating-linear-gradient(45deg, rgba(255,255,255,0.07) 0 6px, rgba(255,255,255,0) 6px 12px)';
 
-/** Face-down card: lc-black with a diagonal weave and an oval "LC" mark. Same footprint as GameCard. */
+/** Face-down card: lc-black with a diagonal weave and a square "LC" badge (no tilted oval: that is UNO's trade dress). Same footprint as GameCard. */
 export function CardBack({ small, className, style }: CardBackProps) {
   return (
     <span
@@ -24,8 +24,8 @@ export function CardBack({ small, className, style }: CardBackProps) {
     >
       <span
         className={cn(
-          'flex -rotate-12 items-center justify-center rounded-[50%] bg-lc-yellow font-black leading-none text-lc-ink',
-          small ? 'h-6 w-8 text-[9px]' : 'h-12 w-16 text-base',
+          'flex items-center justify-center rounded-md bg-lc-yellow font-black leading-none text-lc-ink',
+          small ? 'h-6 w-6 text-[9px]' : 'h-11 w-11 text-base',
         )}
       >
         LC

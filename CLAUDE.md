@@ -107,6 +107,8 @@ only non-anonymous (Google) users may act. Mirrored on the client (`SignInGate`)
 ### Engine module map (packages/engine/src)
 
 - `cards.ts` — `Card`, `CardKind`, `CardColor`, `buildDeck`, `cardName`, `cardPoints`.
+- `card-traits.ts` — `CARD_TRAITS` per-kind table, `needsColor`, `isTargeted`, `isDrawLike`.
+- `effects.ts` — `EFFECTS` per-kind effect functions; `turn-helpers.ts` — `advance`, `pushLog`, `logDetail`, `eliminateIfOverloaded`.
 - `config.ts` — `RuleConfig` (zod), `DEFAULT_CONFIG`, `mergeConfig` (validates), `deckTotal`.
 - `state.ts` — `GameState`, `PlayerState`, `LogEntry`, `createGame`, turn helpers (`nextActiveIndex`, `recycleTarget`, `activeId`).
 - `combos.ts` — `classifySet`: validates multi-card plays (pair/run/pairsRun/x2/single).
@@ -130,9 +132,11 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
 ### Adding a new card kind (TDD — keep `npm run test:engine` green)
 
 1. Add to `CardKind` + `DeckCounts` (+ `DEFAULT_DECK`, `deckTotal`, `buildDeck`, `deckCountsSchema`) in `cards.ts` / `config.ts`.
-2. Teach `classifySet` (if it changes multi-card rules), `isMoveLegal`, and `applyEffect` (`rules.ts` / `moves.ts`).
-3. Add a `CONFIG_FIELDS` entry (`lib/config-fields.ts`) and render it in the game-card UI.
-4. Write engine tests first.
+2. Add a `CARD_TRAITS` entry (`card-traits.ts`: name, points, colorChoice, targeted, drawLike, stackOnly, ownMove); a missing kind is a type error. `needsColor`/`isTargeted`/`cardName`/`cardPoints` and the client helpers read it.
+3. Add an `EFFECTS` function (`effects.ts`) if the card does more than advance one seat (recycle is wired in `moves.ts`).
+4. Teach `classifySet` (if it changes multi-card rules) and `isMoveLegal` (`rules.ts`).
+5. Add a `CONFIG_FIELDS` entry (`lib/config-fields.ts`) and render it in the game-card UI.
+6. Write engine tests first.
 
 ## Gotchas
 

@@ -1,3 +1,5 @@
+import { CARD_TRAITS } from './card-traits';
+
 export type CardColor = 'red' | 'green' | 'blue' | 'yellow' | 'black';
 export type CardKind =
   | 'number' | 'draw' | 'playAgain' | 'skip' | 'minus'
@@ -72,18 +74,10 @@ export function cardName(card: Card): string {
   if (card.kind === 'number') return `${cap(card.color)} ${card.value}`;
   if (card.kind === 'draw') return `+${card.value}`;
   if (card.kind === 'reverseDraw') return `Reverse +${card.value}`;
-  const names: Partial<Record<CardKind, string>> = {
-    mult: 'x2', div: '/2', skip: 'Skip', playAgain: 'Play again', minus: 'Minus',
-    duel: 'Duel', bomb: 'Bomb', recycle: 'Recycle', eye: 'Eye', swap: 'Swap',
-    steal: 'Steal', gift: 'Gift', drawUntilColor: 'Draw-until-color', shield: 'Shield',
-    counter: 'Counter', wild: 'Wild',
-  };
-  return names[card.kind] ?? card.kind;
+  return CARD_TRAITS[card.kind].name;
 }
 
 export function cardPoints(card: Card): number {
-  if (card.kind === 'number') return card.value ?? 0;
-  if (card.kind === 'draw' || card.kind === 'reverseDraw') return card.value ?? 0;
-  if (['duel', 'bomb', 'wild', 'recycle', 'swap', 'eye', 'steal', 'gift', 'drawUntilColor'].includes(card.kind)) return 50;
-  return 20; // skip / playAgain / minus / mult / div / shield / counter
+  const points = CARD_TRAITS[card.kind].points;
+  return points === 'value' ? card.value ?? 0 : points;
 }

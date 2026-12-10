@@ -1,4 +1,5 @@
 export * from './cards';
+export * from './card-traits';
 export * from './config';
 export * from './types';
 export * from './rng';

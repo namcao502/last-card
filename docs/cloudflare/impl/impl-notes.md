@@ -12,3 +12,9 @@
 - **Quyết định:** `@last-card/protocol` nối bằng `file:` như engine. RoomDO dùng `ctx.storage.kv` với key `meta`, `seats`, `members`, `participants`, `lastSeen`; DirectoryDO dùng bảng SQLite `room_code`, `lobby`, `rate_limit`. Rate limit tạo phòng nằm ở Directory.
 - **Lưu ý:** tạo lại `Env` bằng `CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV=false npx wrangler types worker/worker-configuration.d.ts --strict-vars false` (không thì kéo `VITE_*` từ `.env.local`).
 - Gate: test:worker 21/21, typecheck web/worker/engine, lint, build, test:web PASS; `wrangler dev`: `POST /api/rooms` không token -> 401 JSON, SPA vẫn phục vụ.
+
+## Task 3: Vòng đời phòng trong RoomDO
+- **Lệch:** thêm `worker/src/lifecycle.ts`, `room-store.ts` (truy cập storage có kiểu, tách khỏi DO để không lộ qua RPC), `room-actions.ts`; test tách `room-join`, `room-leave`. Close code mới `CLOSE_ROOM_DELETED = 4004`.
+- **Quyết định:** mọi thay đổi ván đi qua `store.applyGame(transform)` (cập nhật handCount/status/turn/phase như `project()` cũ). Alarm: `setDue(purpose, at)` lưu mốc theo mục đích, alarm đặt theo mốc sớm nhất và tự đặt lại sau khi chạy.
+- **Giữ như bản cũ:** người vào làm khán giả giữa ván không bị forfeit nếu họ đang là người chơi active.
+- Gate: test:worker 48/48, typecheck, lint, build PASS.

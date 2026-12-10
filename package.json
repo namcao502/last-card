@@ -7,6 +7,8 @@
     "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-last-card --only auth,database,functions",
     "build": "vite build",
     "preview": "vite preview",
+    "cf:dev": "npm run build && wrangler dev",
+    "cf:deploy": "npm run build && wrangler deploy",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint",
     "test:web": "vitest run components lib",
@@ -49,6 +51,7 @@
     "typescript": "^5",
     "typescript-eslint": "^8.75.0",
     "vite": "^7.3.8",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "wrangler": "^4.172.1"
   }
 }

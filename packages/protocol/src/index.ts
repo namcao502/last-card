@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import type { Card, PublicView, RuleConfig } from '@last-card/engine';
 
-// ---- Client-facing state types (same shapes the RTDB-era hooks exposed) ----------------------
+// ---- Client-facing state types (shared by client and Worker) ----------------------
 
 export type RoomPhase = 'lobby' | 'playing' | 'duel' | 'bombResponse' | 'gameOver';
 

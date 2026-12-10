@@ -1,4 +1,4 @@
-// Game flow over the WebSocket, ported from functions/test/game.integration.test.ts plus timers and Eye.
+// Game flow over the WebSocket, plus timers and Eye.
 import { describe, expect, it } from 'vitest';
 import type { Card } from '@last-card/engine';
 import type { PeekMessage, StateMessage } from '@last-card/protocol';

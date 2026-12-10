@@ -8,101 +8,85 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Real-time, **server-authoritative** multiplayer "Last Card" (an expanded UNO-like card game). A pure
 TypeScript rule engine is the single source of truth, consumed **as source** by both the Vite SPA web
-client and the Firebase Cloud Functions. Clients never write game state; every move is re-validated
-server-side inside an RTDB transaction.
+client and the Cloudflare Worker. Clients never write game state; every action is re-validated
+server-side inside the room's Durable Object. Firebase is used for **Authentication only**.
 
 ## Commands
 
 ```
 npm install
-npm run dev                    # Vite client (needs the 5 VITE_FIREBASE_* vars; client inits Firebase at import)
-npm run build                  # vite build -> dist/
+npm run dev                    # Vite client (needs the 4 VITE_FIREBASE_* vars; /api proxies to wrangler on 8787)
+npm run build                  # vite build -> dist/ (wrangler's assets binding serves it; build before wrangler dev)
 npm run typecheck              # tsc --noEmit for the web app
+npm run typecheck:worker       # tsc --noEmit -p worker/tsconfig.json
 npm run lint                   # eslint
 
 # Tests
 npm run test:engine            # pure engine unit tests (vitest run packages/engine)
+npm run test:web               # client unit tests (components, lib)
+npm run test:worker            # Worker + Durable Object tests (vitest + @cloudflare/vitest-plugin)
+npm run test:e2e               # Playwright smoke + practice (no backend)
+npm run test:e2e:gameplay      # gameplay + online specs: starts Auth emulator, wrangler dev and vite itself (needs Java 21)
 npx vitest run packages/engine/src/moves.special.test.ts   # a single engine test file
-npx vitest run --root functions test/serde.test.ts         # functions serde (no emulator)
-npx firebase emulators:exec --only database "npx vitest run --root functions test/rules.test.ts"  # RTDB rules (needs Java)
 
-# Local end-to-end against emulators (requires Java); .env.local from .env.local.example
-npm run emulators              # auth + database + functions, project demo-last-card
-npm run dev                    # second shell: http://127.0.0.1:3000 (not localhost: Auth emulator popup)
-
-# Functions build (esbuild bundle; engine + zod inlined -> functions/lib/index.js)
-npm --prefix functions run build
-npm --prefix functions run typecheck
+# Local end-to-end (3 terminals, requires Java 21 for the Auth emulator); .env.local from .env.local.example
+npm run dev:auth               # shell 1: Firebase Auth emulator, project demo-last-card
+npm run dev:worker             # shell 2: wrangler dev on 8787 (AUTH_EMULATOR, aud demo-last-card); run `npm run build` first
+npm run dev                    # shell 3: http://127.0.0.1:3000 (not localhost: Auth emulator popup)
+npm run cf:deploy              # build + wrangler deploy
 ```
-
-Typecheck the TS projects separately: `npm run typecheck` (web app), `npx tsc --noEmit -p packages/engine`
-and `npm --prefix functions run typecheck`.
 
 ## Architecture
 
 ```
-packages/engine/   Pure TS rule engine. NO I/O, fully unit-tested. Deterministic (seeded RNG).
-                   index.ts re-exports cards, config, types, rng, state, combos, rules, moves, bot, view.
-functions/         Cloud Functions (firebase-admin). The ONLY writer of game state. esbuild bundles
-                   the engine in -> functions/lib/index.js (symlinked workspace source does NOT survive
-                   `firebase deploy`'s `npm ci`, so it must be inlined).
-src/ components/   Vite + React Router SPA at the repo ROOT (entry in src/). Reads RTDB, calls callables;
-lib/ public/       never writes game state. Vite compiles the engine source directly.
-database.rules.json  RTDB security rules.   firebase.json  Hosting (dist/), functions, emulators.
+packages/engine/    Pure TS rule engine. NO I/O, fully unit-tested. Deterministic (seeded RNG).
+packages/protocol/  Shared wire types + zod schemas: client/server WebSocket messages, HTTP bodies, close codes.
+worker/src/         Cloudflare Worker + Durable Objects. The ONLY writer of game state.
+src/ components/    Vite + React Router SPA at the repo ROOT (entry in src/). Talks to the Worker over HTTP
+lib/ public/        + one WebSocket per room (lib/realtime); never writes game state. Firebase Auth only.
+wrangler.jsonc      Worker config: DIRECTORY/ROOM DO bindings, assets (dist/), FIREBASE_PROJECT_ID, AUTH_EMULATOR.
+firebase.json       Auth emulator only (local dev + E2E).
 ```
 
 ### The engine is shared source, not a built package
 
-`@last-card/engine` `main`/`types` point at `./src/index.ts` (raw TS). The web app bundles it
-through Vite; functions inline it with esbuild. There is no build step for the engine itself.
-After deploy, sanity-check inlining: `npm --prefix functions run build` then confirm the bundle
-references engine symbols (e.g. `buildDeck`) — a missing symbol means the engine was not inlined.
+`@last-card/engine` and `@last-card/protocol` `main`/`types` point at raw TS. Vite and wrangler (esbuild)
+bundle them directly; there is no build step for either package.
 
-### Trust boundary and RTDB data layout
+### Worker and Durable Objects (worker/src)
 
-Clients only read `/rooms/*` and call callables. The authoritative `GameState` lives at
-**`/secure/{roomId}`** (`.read`/`.write` both false — server-only). Reads are projected to:
+- `index.ts`: `/api/*` router (`run_worker_first`); everything else is served from `dist/` (SPA fallback).
+  `POST /api/rooms` (create), `GET /api/lobbies`, `GET /api/rooms/:code/ws` (WebSocket upgrade, forwarded to the room DO).
+- `directory.ts` `DirectoryDO` (singleton): allocates unique 4-char room codes, rate-limits room creation,
+  keeps the public lobby list.
+- `room.ts` `RoomDO` (one per room code): all room records in SQLite-backed KV (`room-store.ts`), presence =
+  open hibernatable WebSockets. One DO serializes every action, so there are no transactions to retry.
+- `room-actions.ts`: the action table (join, leave, start, move, pause, resume, chat, report, setChatMuted, ...).
+  `chat.ts` chat/mute/report, `game.ts` turn driving (bots, turn timeout, offline grace), `lifecycle.ts` idle reaping.
+- `ratelimit.ts`: per-uid fixed windows in each DO's SQLite `rate_limit` table (room actions in the room DO,
+  room creation in the directory DO).
+- `auth.ts`: Firebase ID token verification (`jose`, Google JWKS); `requireHuman` rejects anonymous users.
 
-| Path | Who reads | Notes |
-|------|-----------|-------|
-| `rooms/{roomId}/meta` `/seats` `/public` `/members` `/participants` | room members (read), server-only write | `public` is the redacted `PublicView` + `turnDeadline` |
-| `hands/{roomId}/{uid}` | owner only | **Top-level, not nested under rooms** — RTDB read rules cascade, so a hand nested under a member-readable room would leak. Server-write only. |
-| `peek/{roomId}/{uid}` | owner only | Eye-reveal (RD15): target's hand delivered only to the peeker, who reads then clears it. |
-| `lobbies/{roomId}` | any signed-in user | Public browse index. Pruned when room is private/empty/human-less/finished. |
-| `secure/{roomId}` | nobody (server only) | The real `GameState`. |
+### Trust boundary and wire protocol
 
-### Server move flow (functions/src/game.ts)
+Clients send `{type:'hello', token}` first, then `{type:'action', id, action, args}`; the Worker answers each
+with `{type:'result', id, ok, error?}`. State is pushed as `{type:'state'}` (redacted `PublicView` + the
+caller's own hand), chat as `{type:'chat'}`, and the Eye reveal as `{type:'peek'}` to the peeker only. The
+authoritative `GameState` and every hand stay in the room DO; the projection per socket is what leaves it.
+Join returns ok before the state push, and non-members get no "game started" push.
 
-`applyAuthoritative(roomId, transform)` is the core: it runs `transform(state)` inside an RTDB
-transaction on `/secure/{roomId}`, then `project()`s the result to `/rooms` + `/hands`. The transaction
-serializes concurrent `submitMove`/`driveBots` calls. **Null-handling contract** (firebase-admin): a
-pre-read handles the absent-game case; inside the transaction a stale first `null` invocation returns
-`null` (let the SDK retry), and only a genuine abort (illegal move, turn moved on) returns `undefined`
-(no write). Do not return `undefined` on the stale `null` — that aborts before real data loads.
+### Alarms (game.ts / room.ts)
 
-`submitMove` validates `move.playerId === uid` and `!paused`, then calls `applyAuthoritative` with
-`isMoveLegal` + `applyMove`. `forceTimeout` lets any online client force the safe default (draw) once
-`public.turnDeadline` passes — idempotent.
-
-### Bots & disconnect (functions/src/bots.ts)
-
-`driveBots` is a DB trigger on `rooms/{roomId}/public/turnId` (fires on every turn change). Per turn:
-bots play after a ~900ms delay; **online** humans are left to the client timer (`forceTimeout`);
-**offline** humans are skipped (no draw) within a 30s reconnect grace, then forfeited to the audience.
-All paths go through `applyAuthoritative`. `pauseGame`/`resumeGame` (host only) freeze/restamp the
-deadline; `resumeGame` re-kicks the driver because `driveBots` only fires on a `turnId` change.
-
-### Serde (functions/src/serde.ts) — important gotcha
-
-RTDB stores arrays as keyed objects and drops empty ones. **Always** `normalize()` state read back
-from RTDB (rebuilds dense `players`/`hand`/`drawPile`/`discardPile`/`log` arrays) and `sanitize()`
-before writing (`JSON.parse(JSON.stringify(...))` strips `undefined`, which `.set`/`.transaction`
-reject; nulls are preserved). The engine never sees RTDB shapes directly.
+One DO alarm is armed at the earliest due-time of: `idle` (room abandoned for 30 min -> teardown with
+`deleteAll()`), `bot` (bots play after ~900ms), `turn` (30s deadline: the server forces the safe draw),
+`grace` (offline human on turn is skipped after a short grace, then forfeited after 30s offline). `pause`/`resume`
+freeze/restamp the deadline. A removed room closes its sockets with `CLOSE_ROOM_DELETED`.
 
 ### Auth
 
-`requireHuman(auth)` (functions/src/auth.ts) rejects unauthenticated and **anonymous** callers —
-only non-anonymous (Google) users may act. Mirrored on the client (`SignInGate`).
+`requireHuman` (worker/src/auth.ts) rejects unauthenticated and **anonymous** callers; only non-anonymous
+(Google) users may act. Mirrored on the client (`SignInGate`). With `AUTH_EMULATOR=true` the Worker accepts the
+emulator's unsigned tokens; their `aud` must equal `FIREBASE_PROJECT_ID` (E2E uses `demo-last-card`).
 
 ### Engine module map (packages/engine/src)
 
@@ -119,7 +103,7 @@ only non-anonymous (Google) users may act. Mirrored on the client (`SignInGate`)
 
 `GameState.phase` is `playing | duel | bombResponse | gameOver`. The id of who must act depends on the
 phase (bomb response queue / duel `activeId` / `turnIndex`); the single `activeId(state)` helper in
-`state.ts` resolves it for every call site (game.ts, bots.ts, rules.ts, view.ts) — use it rather than
+`state.ts` resolves it for every call site (worker game.ts, rules.ts, view.ts) — use it rather than
 re-deriving the turn holder.
 
 ## Game rules
@@ -140,15 +124,14 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
 
 ## Gotchas
 
-- **Region:** functions run in `asia-southeast1` — set in `functions/src/firebase.ts` `setGlobalOptions`
-  (it must be there, not index.ts, because the function modules evaluate before index.ts's body) and
-  must match `getFunctions(app, 'asia-southeast1')` in `lib/firebase/functions.ts`. A mismatch makes every
-  callable 404 silently.
+- **Project id must agree:** the client's `VITE_FIREBASE_PROJECT_ID` decides the token `aud`; the Worker's
+  `FIREBASE_PROJECT_ID` var (wrangler.jsonc, `last-card-502`) must equal it. Local/E2E use `demo-last-card` on both.
+- **`dist/` must exist** for `wrangler dev` (assets binding): run `npm run build` once first (CI builds before E2E).
+- **Chat rate limit:** one message per second per sender, enforced in `chat.ts`; tests that send twice in a row
+  must wait.
 - **Repo layout:** the Vite app lives at the **repo root** (`src/`, `components/`, `lib/`), not in an
-  `apps/web/` subdir. The dated plan docs under `docs/plans/` describe the original `apps/web` +
-  `@uno/engine` monorepo design and are historical — trust the live code, not those snapshots, for paths.
-- **Functions runtime is node 22**, kept consistent across `firebase.json` (`nodejs22`),
-  `functions/package.json` (`engines.node`), and the esbuild `node22` target — keep all three aligned.
+  `apps/web/` subdir. The dated plan docs under `docs/plans/` and the Firebase-era docs describe older
+  designs and are historical - trust the live code for paths.
 - Immutability is enforced by convention: `applyMove`/`skipTurn`/`forfeit`/`seatPlayer` all `clone()`
   the state first and return a new object. Never mutate the input `GameState`.
 - The history `log` is capped (`LOG_MAX` in moves.ts) and uses `seq`/`stackId`/`detail` fields the UI

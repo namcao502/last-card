@@ -1,4 +1,4 @@
-// Chat, mute and report rules (ported from the chat cases of functions/test/rules.test.ts).
+// Chat, mute and report rules.
 import { describe, expect, it, vi } from 'vitest';
 import { env } from 'cloudflare:workers';
 import { runInDurableObject } from 'cloudflare:test';

@@ -1,4 +1,4 @@
-// Ported from functions/test/lifecycle.test.ts.
+// Room lifecycle: host handover and idle reaping.
 import { describe, it, expect } from 'vitest';
 import { pickNextHost, isAbandoned, nextIdleCheck, ROOM_IDLE_MS } from '../src/lifecycle';
 

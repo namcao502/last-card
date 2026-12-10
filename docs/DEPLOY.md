@@ -1,48 +1,41 @@
 # Deploying Last Card
 
-Requires the Firebase **Blaze** (pay-as-you-go) plan (required for Cloud Functions; the web app is static and served by Firebase Hosting).
+Everything runs on one Cloudflare Worker: static assets (the Vite build in `dist/`), the `/api/*`
+routes, and the `DirectoryDO` / `RoomDO` Durable Objects. Firebase is used only for Google sign-in
+(Firebase Authentication works on the free Spark plan; no billing needed).
 
 ## One-time setup
 
 ```
-firebase login
-firebase use --add                      # select / create the Firebase project
+npx wrangler login                      # opens the browser; pick the Cloudflare account that owns the domain
 ```
 
-The web config is the five `VITE_FIREBASE_*` values in `.env.production` (committed; publishable web
-config, inlined into the bundle by `npm run build`). Replace them from the Firebase console when
-switching projects.
+- Firebase web config: the `VITE_FIREBASE_*` values in `.env.production` (publishable, inlined by
+  `npm run build`). `VITE_FIREBASE_PROJECT_ID` must equal `FIREBASE_PROJECT_ID` in `wrangler.jsonc`,
+  otherwise every ID token fails the `aud` check.
+- `wrangler.jsonc` `vars.AUTH_EMULATOR` must stay `"false"` in production.
 
 ## Each deploy
 
 ```
-firebase deploy --only database         # RTDB security rules (database.rules.json)
-firebase deploy --only functions        # predeploy runs `npm --prefix functions run build` (esbuild), then deploys
-npm run build && firebase deploy --only hosting   # static SPA from dist/, with security headers (firebase.json)
+npm run cf:deploy                       # npm run build && wrangler deploy
 ```
 
-## Why esbuild bundling for functions
+The first deploy creates the Durable Object classes from the `migrations` block in `wrangler.jsonc`.
+Renaming or deleting a DO class needs a new migration entry; never edit an applied one.
 
-`@last-card/engine` is consumed as TypeScript source via an npm-workspace symlink, which does NOT survive
-`firebase deploy`'s isolated `npm ci`. esbuild inlines the engine (and `zod`) into a single
-self-contained `functions/lib/index.js`, keeping only `firebase-admin`/`firebase-functions` external.
-`firebase.json` `functions.predeploy` rebuilds the bundle on every deploy.
+## Custom domain
 
-Sanity check before deploying:
+1. Cloudflare dashboard > Workers & Pages > `last-card` > Settings > Domains & Routes > Add > Custom
+   domain, e.g. `lastcard.<your-domain>`. Cloudflare creates the DNS record and certificate.
+2. Firebase console > Authentication > Settings > Authorized domains: add the same host, or Google
+   sign-in fails with `auth/unauthorized-domain`.
 
-```
-npm --prefix functions run build
-grep -c buildDeck functions/lib/index.js   # > 0  => engine is inlined
-```
+## After deploy
 
-## Notes
-
-- Region is `asia-southeast1` in both `functions/src/firebase.ts` (`setGlobalOptions`) and the client
-  (`lib/firebase/functions.ts` `getFunctions(app, 'asia-southeast1')`). Keep them in sync - a mismatch makes every
-  callable 404 silently.
-- `functions/src/firebase.ts` (not `index.ts`) holds `setGlobalOptions`: the function modules evaluate
-  before `index.ts`'s body runs, so the region must be set in the file they all import first.
-- The functions runtime is node 22, set consistently across `firebase.json` (`nodejs22`),
-  `functions/package.json` (`engines.node: "22"`), and the esbuild build target (`node22`). Keep these
-  three aligned if you bump the runtime.
-- The RTDB rules tests and emulator smoke tests require **Java** (the Firebase emulators run on a JVM).
+- `curl -sI https://<host>/` shows `x-frame-options: DENY`; `curl -sI https://<host>/sw.js` shows
+  `cache-control: no-cache` (from `public/_headers`).
+- Sign in, create a room, add a bot, start: the bot should move within a second.
+- Chat reports: Workers Logs, filter on `event = chat_report`.
+- Free-plan limits to watch (Workers Free): 100,000 Worker requests/day and 100,000 Durable Object
+  requests/day (WebSocket messages count), 5 GB Durable Object storage.

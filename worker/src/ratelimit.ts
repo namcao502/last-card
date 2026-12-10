@@ -1,4 +1,4 @@
-// Per-user rate limits, ported from functions/src/ratelimit.ts + guard.ts onto Durable Object SQLite.
+// Per-user rate limits on Durable Object SQLite.
 
 export interface RateLimit { max: number; windowMs: number }
 export interface RateWindow { start: number; count: number }

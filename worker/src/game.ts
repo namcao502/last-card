@@ -1,4 +1,4 @@
-// Game actions and turn driving, ported from functions/src/game.ts and functions/src/bots.ts.
+// Game actions and turn driving (bots, timeouts, offline grace).
 import {
   activeId, applyMove, botChooseMove, createGame, forfeit, isMoveLegal, parseMove, redactFor, skipTurn, topCard,
   type GameState, type Move,

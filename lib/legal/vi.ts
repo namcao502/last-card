@@ -24,7 +24,7 @@ export const privacy: LegalDoc = {
       paragraphs: [
         'Khi chơi, ứng dụng lưu phòng, chỗ ngồi, bài trên tay và trạng thái ván đấu cần thiết để vận hành trò chơi. Tất cả được xóa cùng lúc khi người chơi thật cuối cùng rời phòng, hoặc khi không có ai trực tuyến trong phòng suốt 30 phút.',
         'Mỗi phòng còn giữ một bản ghi nhỏ cho từng người chơi (participants) để mỗi người chỉ được quay lại một lần sau khi rời. Bản ghi này bị xóa cùng phòng.',
-        'Để chống lạm dụng, máy chủ đếm số lần mỗi tài khoản gọi các hàm của trò chơi trong mỗi phút. Bộ đếm này được lưu theo mã tài khoản và không tự động bị xóa.',
+        'Để chống lạm dụng, máy chủ đếm số lần mỗi tài khoản thực hiện thao tác trong ván chơi mỗi phút. Bộ đếm của một phòng được lưu theo mã tài khoản trong phòng đó và bị xóa cùng phòng. Bộ đếm số lần tạo phòng được lưu theo mã tài khoản trong một thư mục trung tâm và không tự động bị xóa.',
       ],
     },
     {
@@ -36,7 +36,7 @@ export const privacy: LegalDoc = {
     {
       heading: '5. Báo cáo tin nhắn',
       paragraphs: [
-        'Nếu bạn báo cáo một tin nhắn, một bản sao của tin nhắn được lưu cùng người báo cáo, người bị báo cáo và thời gian. Báo cáo được giữ lại sau khi phòng bị xóa. Chỉ quản trị viên của ứng dụng đọc được; người chơi thì không.',
+        'Nếu bạn báo cáo một tin nhắn, một bản sao của tin nhắn được lưu trong phòng cùng người báo cáo, người bị báo cáo và thời gian, và bị xóa cùng phòng. Máy chủ cũng ghi báo cáo vào nhật ký để quản trị viên của ứng dụng xem xét; người chơi không đọc được báo cáo hay nhật ký.',
       ],
     },
     {
@@ -49,7 +49,7 @@ export const privacy: LegalDoc = {
     {
       heading: '7. Dịch vụ bên thứ ba',
       paragraphs: [
-        'Ứng dụng chạy trên Google Firebase: Authentication, Realtime Database, Cloud Functions và Hosting. Google xử lý dữ liệu của bạn theo điều khoản và chính sách riêng của họ.',
+        'Ứng dụng chạy trên Cloudflare Workers và Durable Objects, nơi lưu trữ trang web và dữ liệu ván chơi nêu trên. Đăng nhập chỉ dùng Firebase Authentication (Google). Cloudflare và Google xử lý dữ liệu của bạn theo điều khoản và chính sách riêng của họ.',
       ],
     },
     {

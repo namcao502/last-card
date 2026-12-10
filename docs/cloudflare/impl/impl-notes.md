@@ -29,3 +29,14 @@
 - **Quyết định:** cache kết nối theo mã phòng, đếm tham chiếu, đóng sau 3s không ai dùng. Action timeout 15s; socket rớt thì action đang chờ reject "Connection lost". Lỗi mang `code` kiểu Firebase (`not-found`...) để `CreateJoin` không phải đổi. `useLobbies` poll 5s.
 - **Lệch:** `useChat`/`SidePanel` bỏ `senderName` (server dùng tên ghế). Xoá `TurnTimeoutEnforcer` (server tự xử hết giờ); `GameSource.forceTimeout` giữ dạng no-op. Đóng 4004 -> toast "Room not found" và về trang chủ. Test client viết trước nhưng không chạy thấy fail.
 - Gate: test:web 28/28, typecheck, lint, build, smoke+practice 22/22, test:worker 63/63 PASS; không còn import `firebase/database`/`firebase/functions`.
+
+## Task 6: E2E trên Worker, dọn Firebase backend, tài liệu
+- **Quyết định:** E2E online chạy 2 webServer (`wrangler dev` 8787 với `AUTH_EMULATOR:true`, `FIREBASE_PROJECT_ID:demo-last-card` + Vite 3211 qua proxy) và Auth emulator qua `firebase emulators:exec --only auth`. Test từ chối/chậm dùng `page.routeWebSocket`.
+- **Lưu ý:** test tắt/bật chat cần chờ 1,1s trước tin tiếp theo vì Worker giới hạn 1 tin/giây và nhanh hơn Firebase cũ (đúng thiết kế). `wrangler dev` cần `dist/` có sẵn (`npm run build`).
+- **Main thread:** viết lại `docs/DEPLOY.md` cho Cloudflare, xoá `docs/app-check-setup.md` (App Check chỉ dành cho Functions cũ).
+- Gate: gameplay+online 8/8 x3, smoke+practice 22/22, test:web 28, test:worker 63, test:engine 174, typecheck (web, worker), lint, build PASS.
+
+## Deploy todo
+- `npx wrangler login` (người dùng), rồi `npm run cf:deploy`.
+- Gắn custom domain trong dashboard Cloudflare; thêm domain vào Firebase Authentication > Authorized domains.
+- `VITE_FIREBASE_PROJECT_ID` (.env.production) phải bằng `FIREBASE_PROJECT_ID` (wrangler.jsonc), nếu không mọi token bị từ chối.

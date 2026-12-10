@@ -1,4 +1,4 @@
-// Room actions: lifecycle ported from functions/src/rooms.ts (same checks, same error messages); game and chat delegate.
+// Room actions: lifecycle join, leave, start, move, pause, chat...; game and chat delegate.
 import { forfeit, seatPlayer } from '@last-card/engine';
 import type { Action, ActionName, ChatMsg, Peek } from '@last-card/protocol';
 import { postChat, reportChat, setChatMuted } from './chat';

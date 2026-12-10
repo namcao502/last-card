@@ -6,40 +6,41 @@ draw math, multi-card plays, targeted/special cards, a 1v1 duel sub-mode, and a 
 ## Architecture
 
 ```
-packages/engine   Pure TypeScript rule engine - the single source of truth (no I/O, fully unit-tested).
-                  Consumed AS SOURCE by both the web app and Cloud Functions.
-functions         Cloud Functions (Admin SDK) - authoritative. Validate every move, deal cards, do all
-                  randomness (steal) and the Eye reveal against secret state clients cannot read.
-                  Bundled with esbuild (engine inlined) -> functions/lib/index.js.
-src, components,  Vite + React Router SPA at the repo root - landing page, lobby + deck config,
-lib, public       game table, chat. Built to dist/ and served by Firebase Hosting.
-database.rules.json  RTDB security rules. firebase.json  Hosting, functions, emulators config.
+packages/engine    Pure TypeScript rule engine - the single source of truth (no I/O, fully unit-tested).
+                   Consumed AS SOURCE by both the web app and the Worker.
+packages/protocol  Shared wire types + zod schemas (WebSocket messages, HTTP bodies).
+worker             Cloudflare Worker + Durable Objects - authoritative. One RoomDO per room validates every
+                   action, deals cards, does all randomness (steal) and the Eye reveal against state clients
+                   cannot read; a singleton DirectoryDO allocates room codes and lists public lobbies.
+src, components,   Vite + React Router SPA at the repo root - landing page, lobby + deck config,
+lib, public        game table, chat. Built to dist/ and served by the Worker's assets binding.
+wrangler.jsonc     Worker config.   firebase.json  Auth emulator only.
 ```
 
-**Trust boundary:** clients only read `/rooms/*` and call callables; they never write game state.
-`/secure/{roomId}` is server-only. Hands live at top-level `/hands/{roomId}/{uid}` (owner-only read -
-RTDB read rules cascade, so hands cannot be nested under the member-readable room). Every move is
-re-validated server-side inside an RTDB transaction (`applyAuthoritative`).
+**Trust boundary:** clients talk to the Worker over HTTP (create room, lobby list) and one WebSocket per
+room; they never write game state. The full `GameState` and all hands stay inside the room's Durable Object,
+which pushes each socket only its redacted view and own hand. Every action is validated there, serialized by
+the DO. Firebase is used for sign-in only; the Worker verifies the Firebase ID token.
 
 ## Local development
 
-Everything runs against the Firebase emulators under the emulator-only project `demo-last-card`;
-no real Firebase project or billing is needed. Requires Java 21+ (the emulators run on a JVM).
+Sign-in runs against the Firebase Auth emulator under the emulator-only project `demo-last-card`; no real
+Firebase or Cloudflare account is needed. Requires Java 21+ (the Auth emulator runs on a JVM).
 
 ```
-npm install && npm --prefix functions install
-cp .env.local.example .env.local   # demo-last-card config, already pointed at the emulators
+npm install
+cp .env.local.example .env.local   # demo-last-card config, already pointed at the Auth emulator
+npm run build                      # once: wrangler serves dist/ through its assets binding
 
-npm run emulators                  # shell 1: auth + database + functions (Emulator UI: http://127.0.0.1:4000)
-npm run dev                        # shell 2: the app at http://127.0.0.1:3000
-npm --prefix functions run build:watch   # optional shell 3: rebuild functions on save (emulator reloads)
+npm run dev:auth                   # shell 1: Auth emulator
+npm run dev:worker                 # shell 2: wrangler dev on 127.0.0.1:8787 (Worker + Durable Objects)
+npm run dev                        # shell 3: the app at http://127.0.0.1:3000, /api proxied to the Worker
 ```
-
-`npm run build` writes the static site to `dist/`; `npm run preview` serves that build locally.
 
 Open the app at **http://127.0.0.1:3000**, not `localhost`: the Auth emulator runs on 127.0.0.1 and
 its sign-in popup only works same-site. To play multiplayer, use a second browser profile or an
-incognito window and sign in as a different emulator account. Emulator data resets on restart.
+incognito window and sign in as a different emulator account. Auth emulator data resets on restart;
+room data persists in `.wrangler/state`.
 
 ## Customizing the deck / rules
 
@@ -60,11 +61,12 @@ these (see `lib/config-fields.ts`). The resolved rules are documented in
 | Suite | Command |
 |-------|---------|
 | Engine (pure) | `npm run test:engine` |
-| Functions unit (serde, auth) | `npm --prefix functions test` |
-| Functions emulator (RTDB rules + game integration, needs Java) | `npm run test:emulator` |
-| E2E smoke (no backend) | `npm run test:e2e` |
-| E2E gameplay (emulators, needs Java) | `npm run test:e2e:gameplay` |
+| Web client | `npm run test:web` |
+| Worker + Durable Objects | `npm run test:worker` |
+| E2E smoke + practice (no backend) | `npm run test:e2e` |
+| E2E gameplay + online (Auth emulator + wrangler dev + vite, needs Java) | `npm run test:e2e:gameplay` |
 
-CI runs all of these. The gameplay E2E uses the emulator-only project `demo-last-card` and serves the
-app on `127.0.0.1` (same site as the Auth emulator, so its sign-in popup works). See `docs/DEPLOY.md`
-for deployment.
+CI runs all of these. The gameplay E2E starts everything itself (`firebase emulators:exec --only auth`, plus
+the two web servers from `playwright.emulator.config.ts`), needs `dist/` built first, uses the emulator-only
+project `demo-last-card` and serves the app on `127.0.0.1` (same site as the Auth emulator, so its sign-in
+popup works).

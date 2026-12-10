@@ -9,7 +9,7 @@ import { useT } from '@/lib/i18n/context';
 // order (collision-free up to 10 seats); non-player/system entries fall back to brand yellow.
 const NAME_COLORS = ['#f4c430', '#4ade80', '#60a5fa', '#f87171', '#fbbf24', '#a78bfa', '#f472b6', '#22d3ee', '#a3e635', '#e879f9'];
 
-/** RTDB may hand arrays back as keyed objects; restore a dense array (mirrors serde.toArray). */
+/** Tolerates arrays arriving as keyed objects; restores a dense array. */
 function toArr<T>(v: unknown): T[] {
   if (Array.isArray(v)) return v.filter((x) => x != null) as T[];
   if (v && typeof v === 'object')

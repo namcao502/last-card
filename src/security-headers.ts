@@ -1,4 +1,4 @@
-// No strict CSP on purpose: it must be tuned against the live Firebase auth/RTDB/Functions endpoints first.
+// No strict CSP on purpose: it must be tuned against the live Firebase Auth and Worker endpoints first.
 // Keep public/_headers (Cloudflare static assets) in sync with this list.
 export const securityHeaders: Record<string, string> = {
   'X-Frame-Options': 'DENY',

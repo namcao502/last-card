@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { RoomMeta, SeatRow } from '@/lib/hooks/useRoom';
-import { callReturnToLobby } from '@/lib/functions';
+import { useGameSource } from './source/GameSource';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 
 interface RoundEndDialogProps {
-  roomId: string;
   meta: RoomMeta;
   seats: SeatRow[];
   winnerId: string | null;
 }
 
-export function RoundEndDialog({ roomId, meta, seats, winnerId }: RoundEndDialogProps) {
+export function RoundEndDialog({ meta, seats, winnerId }: RoundEndDialogProps) {
   const t = useT();
+  const { roundEnd } = useGameSource();
   const [busy, setBusy] = useState(false);
 
   if (meta.phase !== 'gameOver') return null;
@@ -23,7 +23,7 @@ export function RoundEndDialog({ roomId, meta, seats, winnerId }: RoundEndDialog
   const backToLobby = async () => {
     setBusy(true);
     try {
-      await callReturnToLobby({ roomId });
+      await roundEnd.onPrimary();
     } catch (e) {
       toast.error((e as { message?: string })?.message ?? t.roundEnd.returnError);
       setBusy(false);
@@ -45,7 +45,7 @@ export function RoundEndDialog({ roomId, meta, seats, winnerId }: RoundEndDialog
         </ul>
         <div className="mt-5 flex justify-center">
           <Button size="lg" disabled={busy} variant="outline" onClick={backToLobby}>
-            {t.roundEnd.backToLobby}
+            {roundEnd.primaryLabel}
           </Button>
         </div>
       </div>

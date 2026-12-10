@@ -1,6 +1,6 @@
 import { isBlack, type Card, type CardColor } from './cards';
 import { canStackDraw, getPlayableCards } from './rules';
-import { type GameState, type PlayerState } from './state';
+import { recycleTarget, type GameState, type PlayerState } from './state';
 import type { Move } from './types';
 import { needsColor, isTargeted } from './card-traits';
 
@@ -57,16 +57,21 @@ export function botChooseMove(state: GameState, botId: string): Move {
 
   // Normal turn: pick the simplest legal single card. RD19: never go out on a black card
   // (incl. gift, which also sheds the gifted card -> would empty a 2-card hand).
+  // A recycle takes on the card it copies (RD14), so its inputs come from that card.
+  const copied = recycleTarget(state.discardPile)?.card;
+  const effectiveOf = (c: Card): Card => (c.kind === 'recycle' && copied ? copied : c);
   const playable = getPlayableCards(state, botId)
-    .filter(c => !(me.hand.length === 1 && isBlack(c)) && !(c.kind === 'gift' && me.hand.length <= 2)
+    .filter(c => !(me.hand.length === 1 && isBlack(c)) && !(effectiveOf(c).kind === 'gift' && me.hand.length <= 2)
       && c.kind !== 'mult' && c.kind !== 'div');
   if (playable.length === 0) return { type: 'draw', playerId: botId };
   const card = [...playable].sort((a, b) => rank(a) - rank(b))[0];
+  const effective = effectiveOf(card);
 
   const m: Extract<Move, { type: 'play' }> = { type: 'play', playerId: botId, cardIds: [card.id] };
-  if (needsColor(card)) m.chosenColor = bestColor(me.hand);
-  if (isTargeted(card)) m.targetId = weakest(state, botId)?.id;
-  if (card.kind === 'gift') m.giftCardId = me.hand.find(c => c.id !== card.id)?.id;
+  if (needsColor(effective) || card.kind === 'recycle') m.chosenColor = bestColor(me.hand);
+  if (isTargeted(effective)) m.targetId = weakest(state, botId)?.id;
+  if (effective.kind === 'gift') m.giftCardId = me.hand.find(c => c.id !== card.id)?.id;
+  // A recycled minus dumps nothing: dumping could empty the hand on a black card (RD19).
   if (card.kind === 'minus') m.minusDiscardIds = me.hand.filter(c => c.id !== card.id && c.color === card.color).map(c => c.id);
   return m;
 }

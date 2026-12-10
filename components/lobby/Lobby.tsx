@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { useRoom } from '@/lib/hooks/useRoom';
 import { buttonVariants } from '@/components/ui/button';
 import { GameTable } from '@/components/game/GameTable';
+import { OnlineGameSource } from '@/components/game/source/OnlineGameSource';
 import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
 
@@ -35,5 +36,5 @@ export function Lobby({ roomId }: { roomId: string }) {
     return <div className="mx-auto max-w-md p-10 text-center text-muted-foreground">{t.lobby.loadingRoom}</div>;
   }
   if (lobbyPhase) return <div className="mx-auto max-w-md p-10 text-center text-muted-foreground">{t.lobby.loadingRoom}</div>;
-  return <GameTable roomId={roomId} />;
+  return <OnlineGameSource roomId={roomId}><GameTable /></OnlineGameSource>;
 }

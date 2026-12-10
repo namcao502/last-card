@@ -22,6 +22,9 @@ export function Hero() {
           {t.hero.subtitle}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
+          <Link to="/practice" className={buttonVariants({ size: 'lg' })}>
+            {t.hero.playVsBots}
+          </Link>
           <Link to="/?create" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
             {t.hero.createRoom}
           </Link>

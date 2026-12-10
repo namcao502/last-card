@@ -77,3 +77,19 @@ describe('botChooseMove', () => {
     expect(m.type === 'play' && m.cardIds).toEqual(['dx']);
   });
 });
+
+describe('botChooseMove recycle', () => {
+  // Recycle is the bot's only playable card (spare is blue on a red top); the pile under it decides the inputs.
+  const recycleHand = (): Card[] => [C({ id: 'r', color: 'black', kind: 'recycle', value: null }), C({ id: 'k', color: 'blue', value: 9 }), C({ id: 'k2', color: 'blue', value: 8 })];
+  it('supplies a color when recycling a card that needs one', () => {
+    const s = mk({ discardPile: [C({ id: 'o', value: 3 }), C({ id: 'w', color: 'black', kind: 'wild', value: null })] }, recycleHand());
+    const m = botChooseMove(s, 'b1');
+    expect(isMoveLegal(s, m).ok).toBe(true);
+  });
+  it('supplies a target and gift when recycling a gift', () => {
+    const s = mk({ discardPile: [C({ id: 'o', value: 3 }), C({ id: 'g', color: 'black', kind: 'gift', value: null })] }, recycleHand());
+    const m = botChooseMove(s, 'b1');
+    expect(m.type).toBe('play');
+    expect(isMoveLegal(s, m).ok).toBe(true);
+  });
+});

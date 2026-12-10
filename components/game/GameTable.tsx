@@ -1,26 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion, useAnimationControls } from 'motion/react';
 import { classifySet, needsColor, isTargeted, type Card, type Move, type LogEntry } from '@last-card/engine';
-import { useRoom } from '@/lib/hooks/useRoom';
-import { useHand } from '@/lib/hooks/useHand';
-import { usePresence } from '@/lib/hooks/usePresence';
-import { usePeek } from '@/lib/hooks/usePeek';
-import { useAuth } from '@/lib/auth';
-import { callSubmitMove, callPauseGame, callResumeGame } from '@/lib/functions';
+import { useGameSource } from './source/GameSource';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from './GameCard';
 import { CardBack } from './CardBack';
 import { cardInfo } from '@/lib/card-info';
-import { SidePanel } from './SidePanel';
-import { MobileSheet } from './MobileSheet';
-import { useIsDesktop } from '@/lib/hooks/useMediaQuery';
+import { GameLog } from './GameLog';
 import { RoundTable } from './RoundTable';
-import { ConnectionBanner } from './ConnectionBanner';
 import { RoundEndDialog } from './RoundEndDialog';
-import { LeaveRoomButton } from '@/components/lobby/LeaveRoomButton';
 import { useT } from '@/lib/i18n/context';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { SoundToggle } from './SoundToggle';
@@ -35,18 +26,22 @@ import {
   isCardPlayable, colorHex, seatName, scatter, describedCard, type PlayDraft,
 } from './table/helpers';
 
+// Online-only pieces pull in the Firebase SDKs; load them only when mode === 'online'.
+const OnlineChat = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.OnlineChat })));
+const LeaveRoomButton = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.LeaveRoomButton })));
+const ConnectionBanner = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.ConnectionBanner })));
+
 const PILE_SPRING = { type: 'spring', stiffness: 260, damping: 26 } as const;
 const HAND_SPRING = { type: 'spring', stiffness: 500, damping: 35 } as const;
 
-export function GameTable({ roomId }: { roomId: string }) {
-  const { meta, seats, pub, presence } = useRoom(roomId);
-  const { cards: hand, drawnPlayableCardId } = useHand(roomId);
-  const { peek, dismiss } = usePeek(roomId);
-  const { user, nickname } = useAuth();
-  usePresence(roomId);
+export function GameTable() {
+  const {
+    mode, roomId, myId: sourceMyId, myName, meta, seats, pub, presence, hand: handState,
+    peek, dismissPeek: dismiss, submitMove, setPaused,
+  } = useGameSource();
+  const { cards: hand, drawnPlayableCardId } = handState;
   const t = useT();
   const navigate = useNavigate();
-  const isDesktop = useIsDesktop();
 
   const [selected, setSelected] = useState<string[]>([]);
   // a play awaiting extra input (color / target / gift / minus discards). `effective` is the card
@@ -76,7 +71,7 @@ export function GameTable({ roomId }: { roomId: string }) {
     if (hadTop) playSound('play');
     // Fly the new top card in from the SEAT of whoever produced it (the last play/shield/counter),
     // mapped onto the same ring RoundTable lays out (me at the bottom). Falls back to bottom.
-    const myUid = user?.uid ?? '';
+    const myUid = sourceMyId;
     const log = (Array.isArray(pub?.log) ? pub?.log : Object.values(pub?.log ?? {})) as LogEntry[];
     let actorId = myUid;
     for (let i = log.length - 1; i >= 0; i--) {
@@ -95,7 +90,7 @@ export function GameTable({ roomId }: { roomId: string }) {
     const fromMe = actorId === myUid;
     setPile((prev) => (prev.some((c) => c.card.id === top.id) ? prev : [...prev, { card: top, fromX, fromY, fromMe }].slice(-DISCARD_PILE_MAX)));
     // Only discardTop change appends (lastTopRef guards dups); the rest are read for the fly-in origin.
-  }, [pub?.discardTop, pub?.log, seats, user?.uid]);
+  }, [pub?.discardTop, pub?.log, seats, sourceMyId]);
 
   // Auto-draw for the active player when they have no legal move: there is nothing to
   // decide, so draw (or take the stack / accept the bomb) on their behalf after a short
@@ -103,7 +98,7 @@ export function GameTable({ roomId }: { roomId: string }) {
   const autoDrewRef = useRef('');
   useEffect(() => {
     if (!pub || !meta || meta.paused) return;
-    const myId = user?.uid ?? '';
+    const myId = sourceMyId;
     if (pub.turnId !== myId) return;
     const me = seats.find((s) => s.id === myId);
     if (me?.isAudience || me?.status === 'out') return;
@@ -115,18 +110,18 @@ export function GameTable({ roomId }: { roomId: string }) {
     const timer = setTimeout(() => {
       autoDrewRef.current = key;
       toast.message(t.game.autoDrawing);
-      callSubmitMove({ roomId, move: { type: 'draw', playerId: myId } })
+      submitMove({ type: 'draw', playerId: myId })
         .catch((e) => toast.error((e as { message?: string })?.message ?? t.errors.moveRejected));
     }, 700);
     return () => clearTimeout(timer);
-  }, [pub, meta, seats, user?.uid, drawnPlayableCardId, hand, roomId, t]);
+  }, [pub, meta, seats, sourceMyId, drawnPlayableCardId, hand, submitMove, t]);
 
   // Alert the player the moment it becomes their turn (rising edge only, so re-renders during
   // the turn don't re-fire). A toast catches the eye even if they looked away; a short vibrate
   // nudges on mobile. The persistent banner + seat glow keep reminding for the rest of the turn.
   const turnAlertRef = useRef(false);
   useEffect(() => {
-    const id = user?.uid ?? '';
+    const id = sourceMyId;
     const mySeat = seats.find((s) => s.id === id);
     const myActionableTurn =
       !!pub && !!meta && !meta.paused && pub.turnId === id
@@ -138,7 +133,7 @@ export function GameTable({ roomId }: { roomId: string }) {
       if (typeof navigator !== 'undefined') navigator.vibrate?.(180);
     }
     turnAlertRef.current = myActionableTurn;
-  }, [pub, meta, seats, user?.uid, t]);
+  }, [pub, meta, seats, sourceMyId, t]);
 
   // Announce the moment a player drops to a single card (rising edge only, so re-renders don't re-fire).
   const handCountsRef = useRef<Record<string, number>>({});
@@ -182,7 +177,7 @@ export function GameTable({ roomId }: { roomId: string }) {
 
   const timerDeadline = ACTIONABLE_PHASES.includes(meta.phase) ? (pub.turnDeadline ?? null) : null;
 
-  const myId = user?.uid ?? '';
+  const myId = sourceMyId;
   const myTurn = pub.turnId === myId;
   const me = seats.find((s) => s.id === myId);
   const iAmAudience = me?.isAudience === true;
@@ -200,7 +195,7 @@ export function GameTable({ roomId }: { roomId: string }) {
 
   const togglePause = async (pause: boolean) => {
     setPauseBusy(true);
-    try { await (pause ? callPauseGame : callResumeGame)({ roomId }); }
+    try { await setPaused?.(pause); }
     catch (e) { toast.error((e as { message?: string })?.message ?? t.errors.pauseError); }
     finally { setPauseBusy(false); }
   };
@@ -213,7 +208,7 @@ export function GameTable({ roomId }: { roomId: string }) {
       const cards = move.cardIds.map((id) => hand.find((c) => c.id === id)).filter(Boolean) as Card[];
       setPendingPlay({ cardIds: move.cardIds, cards });
     }
-    try { await callSubmitMove({ roomId, move }); }
+    try { await submitMove(move); }
     catch (e) {
       setPendingPlay(null);
       toast.error((e as { message?: string })?.message ?? t.errors.moveRejected);
@@ -316,7 +311,6 @@ export function GameTable({ roomId }: { roomId: string }) {
       <div className="space-y-4">
         <div aria-live="polite" aria-atomic="true" className="sr-only">{liveMessage}</div>
         <TurnTimeoutEnforcer
-          roomId={roomId}
           myId={myId}
           turnId={pub.turnId}
           turnDeadline={pub.turnDeadline}
@@ -324,8 +318,10 @@ export function GameTable({ roomId }: { roomId: string }) {
           paused={!!meta.paused}
           turnOnline={presence[pub.turnId ?? '']?.online !== false}
         />
-        <ConnectionBanner eliminated={!!eliminated} />
-        <RoundEndDialog roomId={roomId} meta={meta} seats={seats} winnerId={pub.winnerId} />
+        {mode === 'online'
+          ? <Suspense fallback={null}><ConnectionBanner eliminated={!!eliminated} /></Suspense>
+          : eliminated && <div className="rounded-lg bg-muted px-4 py-2 text-center text-sm font-semibold">{t.game.audienceBanner}</div>}
+        <RoundEndDialog key={meta.phase === 'gameOver' ? 'over' : 'live'} meta={meta} seats={seats} winnerId={pub.winnerId} />
 
         {/* Paused overlay: blocks the table for everyone; only the host can resume. */}
         {meta.paused && (
@@ -363,12 +359,16 @@ export function GameTable({ roomId }: { roomId: string }) {
             {pub.colorLocked && <span className="rounded bg-muted px-2 py-0.5 text-xs">{t.game.colorLocked}</span>}
             <TurnTimerPill deadline={timerDeadline} />
             <span aria-label={pub.direction === 1 ? 'clockwise' : 'counter-clockwise'}>{pub.direction === 1 ? '↻' : '↺'}</span>
-            {isHost && canPause && !meta.paused && (
+            {setPaused && isHost && canPause && !meta.paused && (
               <Button size="sm" variant="outline" disabled={pauseBusy} onClick={() => togglePause(true)}>{t.game.pause}</Button>
             )}
             <SoundToggle />
             <LanguageToggle />
-            <LeaveRoomButton roomId={roomId} canBecomeAudience={!iAmAudience && !eliminated} />
+            {mode === 'online' && (
+              <Suspense fallback={null}>
+                <LeaveRoomButton roomId={roomId} canBecomeAudience={!iAmAudience && !eliminated} />
+              </Suspense>
+            )}
           </span>
         </div>
 
@@ -570,9 +570,13 @@ export function GameTable({ roomId }: { roomId: string }) {
         )}
       </div>
 
-      {isDesktop
-        ? <SidePanel roomId={roomId} senderName={me?.name ?? nickname} log={pub.log} seats={seats} myId={myId} isHost={isHost} />
-        : <MobileSheet roomId={roomId} senderName={me?.name ?? nickname} log={pub.log} seats={seats} myId={myId} isHost={isHost} />}
+      {mode === 'online'
+        ? (
+          <Suspense fallback={null}>
+            <OnlineChat roomId={roomId} senderName={me?.name ?? myName} log={pub.log} seats={seats} myId={myId} isHost={isHost} />
+          </Suspense>
+        )
+        : <div className="h-[480px] rounded-xl border bg-card p-2"><GameLog log={pub.log} seats={seats} embedded /></div>}
 
       {/* Overlays: color / target / gift / minus pickers - driven by the effective (copied) card */}
       {draft && (

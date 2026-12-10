@@ -23,20 +23,21 @@ re-validated server-side inside an RTDB transaction (`applyAuthoritative`).
 
 ## Local development
 
+Everything runs against the Firebase emulators under the emulator-only project `demo-last-card`;
+no real Firebase project or billing is needed. Requires Java 21+ (the emulators run on a JVM).
+
 ```
-npm install
-npm run test:engine            # engine unit tests (138)
+npm install && npm --prefix functions install
+cp .env.local.example .env.local   # demo-last-card config, already pointed at the emulators
 
-# In one shell - emulators (requires Java):
-npx firebase emulators:start --only functions,database,auth
-
-# In another shell - the web app pointed at the emulators:
-#   create .env.local from .env.local.example
-NEXT_PUBLIC_USE_EMULATORS=true npm run dev
+npm run emulators                  # shell 1: auth + database + functions (Emulator UI: http://127.0.0.1:4000)
+npm run dev:local                  # shell 2: the app at http://127.0.0.1:3000
+npm --prefix functions run build:watch   # optional shell 3: rebuild functions on save (emulator reloads)
 ```
 
-`next build` / `next dev` need the five `NEXT_PUBLIC_FIREBASE_*` vars (the client initializes Firebase at
-import). For a real project, fill `.env.local`; for deploy, `apphosting.yaml`.
+Open the app at **http://127.0.0.1:3000**, not `localhost`: the Auth emulator runs on 127.0.0.1 and
+its sign-in popup only works same-site. To play multiplayer, use a second browser profile or an
+incognito window and sign in as a different emulator account. Emulator data resets on restart.
 
 ## Customizing the deck / rules
 

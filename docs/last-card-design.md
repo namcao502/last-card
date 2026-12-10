@@ -180,7 +180,8 @@ the card's color; their next play must match that color or be another `playAgain
 **RD9 - skip.** Advances the turn by 2 (next player loses their turn).
 
 **RD10 - minus (-#).** Colored. On play, the cards listed in `minusDiscardIds` are discarded from the
-hand (no effects triggered); legality requires each to be in hand and share the minus card's color. The
+hand (no effects triggered) to the bottom of the discard pile, so they stay in the game and never sit
+where a recycle would copy them; legality requires each to be in hand and share the minus card's color. The
 player may dump none, some, or all of that color. Turn passes.
 
 **RD11 - duel (+4T).** The challenger chooses `currentColor` **upfront** when playing the +4T (it is

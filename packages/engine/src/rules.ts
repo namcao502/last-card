@@ -1,4 +1,4 @@
-import { isBlack, type Card, type CardColor } from './cards';
+import { COLORS, isBlack, type Card, type CardColor } from './cards';
 import { topCard, recycleTarget, activeId, type GameState, type PendingDraw } from './state';
 import { classifySet } from './combos';
 import type { Move, LegalityResult } from './types';
@@ -87,6 +87,9 @@ export function isMoveLegal(state: GameState, move: Move): LegalityResult {
   }
 
   // play
+  if (new Set(move.cardIds).size !== move.cardIds.length) return { ok: false, reason: 'Duplicate card in play' };
+  if (move.chosenColor != null && !COLORS.includes(move.chosenColor as (typeof COLORS)[number]))
+    return { ok: false, reason: 'Invalid color' };
   const cards = move.cardIds.map(id => me.hand.find(c => c.id === id)).filter(Boolean) as Card[];
   if (cards.length !== move.cardIds.length) return { ok: false, reason: 'Card not in hand' };
   const res = classifySet(cards);
@@ -132,7 +135,8 @@ export function isMoveLegal(state: GameState, move: Move): LegalityResult {
     if (!t || t.status !== 'active' || t.id === me.id) return { ok: false, reason: 'Choose a valid opponent' };
   }
   if (c.lead.kind === 'gift') {
-    if (!move.giftCardId || !me.hand.find(x => x.id === move.giftCardId)) return { ok: false, reason: 'Choose a card to gift' };
+    if (!move.giftCardId || move.cardIds.includes(move.giftCardId) || !me.hand.find(x => x.id === move.giftCardId))
+          return { ok: false, reason: 'Choose a card to gift' };
     // RD19: gift also sheds the gifted card; you cannot empty your hand finishing on a (black) gift.
     if (me.hand.length === c.cards.length + 1) return { ok: false, reason: 'Cannot finish on a gift' };
   }
@@ -158,7 +162,8 @@ export function isMoveLegal(state: GameState, move: Move): LegalityResult {
       const t = state.players.find(p => p.id === move.targetId);
       if (!t || t.status !== 'active' || t.id === me.id) return { ok: false, reason: 'Choose a valid opponent for the recycled card' };
       if (copied.kind === 'gift') {
-        if (!move.giftCardId || !me.hand.find(x => x.id === move.giftCardId)) return { ok: false, reason: 'Choose a card to gift' };
+        if (!move.giftCardId || move.cardIds.includes(move.giftCardId) || !me.hand.find(x => x.id === move.giftCardId))
+          return { ok: false, reason: 'Choose a card to gift' };
         // RD19: recycle is black; a recycled gift also sheds the gifted card -> mustn't empty the hand.
         if (me.hand.length === c.cards.length + 1) return { ok: false, reason: 'Cannot finish on a recycled gift' };
       }

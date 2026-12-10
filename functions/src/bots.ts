@@ -79,7 +79,8 @@ export async function driveTurnOnce(roomId: string, turnId: string): Promise<voi
 }
 
 /** Fires whenever the active turn changes. */
-export const driveBots = onValueWritten('rooms/{roomId}/public/turnId', async (event) => {
+// 120s: a bot can chain up to 64 paced moves (~58s) in one invocation, too close to the 60s default.
+export const driveBots = onValueWritten({ ref: 'rooms/{roomId}/public/turnId', timeoutSeconds: 120 }, async (event) => {
   const turnId = event.data.after.val() as string | null;
   if (!turnId) return;
   const { roomId } = event.params;

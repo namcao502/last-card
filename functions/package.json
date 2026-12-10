@@ -7,7 +7,7 @@
     "typecheck": "tsc --noEmit",
     "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=lib/index.js --external:firebase-admin --external:firebase-functions",
     "serve": "npm run build && firebase emulators:start --only functions,database,auth",
-    "test": "vitest run test/serde.test.ts test/auth.test.ts"
+    "test": "vitest run test/serde.test.ts test/auth.test.ts test/lifecycle.test.ts"
   },
   "dependencies": {
     "@last-card/engine": "file:../packages/engine",

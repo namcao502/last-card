@@ -504,7 +504,7 @@ export function GameTable({ roomId }: { roomId: string }) {
 
       <div className="space-y-4">
         <GameLog log={pub.log} seats={seats} />
-        <ChatPanel roomId={roomId} nickname={nickname} />
+        <ChatPanel roomId={roomId} senderName={me?.name ?? nickname} />
       </div>
 
       {/* Overlays: color / target / gift / minus pickers - driven by the effective (copied) card */}

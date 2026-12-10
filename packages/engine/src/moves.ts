@@ -311,7 +311,11 @@ function applyEffect(s: GameState, combo: Combo, move: Extract<Move, { type: 'pl
     case 'minus': {
       const ids = new Set(move.minusDiscardIds ?? []);   // discard exactly the chosen same-color cards
       if (ids.size) {
+        // Dumped cards go to the BOTTOM of the discard pile: they stay in the game (a reshuffle
+        // returns them to the draw pile) but never sit where a recycle would copy them.
+        const dumped = actor.hand.filter(c => ids.has(c.id));
         actor.hand = actor.hand.filter(c => !ids.has(c.id));
+        s.discardPile.unshift(...dumped);
         logDetail(s, actor, `dumped ${ids.size} ${lead.color} card${ids.size === 1 ? '' : 's'}`);
       }
       advance(s, 1); break;

@@ -1,7 +1,8 @@
+import { randomBytes } from 'node:crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions/v2';
 import {
-  createGame, applyMove, isMoveLegal, redactFor, topCard, activeId,
+  createGame, applyMove, isMoveLegal, redactFor, topCard, activeId, parseMove,
   type GameState, type Move,
 } from '@last-card/engine';
 import { db } from './firebase.js';
@@ -14,25 +15,30 @@ import { normalize, sanitize } from './serde.js';
 const ACTIONABLE_PHASES = ['playing', 'duel', 'bombResponse'];
 /** Seconds a player has to act before the safe default (draw) is forced. */
 export const TURN_MS = 30000;
+/** History entries sent to clients. The full log stays in /secure; every move re-sends this slice
+ *  to every member, so it is kept short to save RTDB download bandwidth. */
+const PROJECTED_LOG = 40;
 
-/** Room-scoped projection (meta/phase, public, seats/*). Hands are written separately. */
-function projection(state: GameState): Record<string, unknown> {
+/** The redacted public view. `rev` (the state's monotonic event counter) orders projections. */
+function publicView(state: GameState): Record<string, unknown> {
   const pub = redactFor(state, null);
-  const updates: Record<string, unknown> = {
-    'meta/phase': state.phase,
-    public: {
-      discardTop: pub.discardTop, currentColor: pub.currentColor, colorLocked: pub.colorLocked,
-      turnId: pub.turnId, direction: pub.direction, pending: pub.pending, duel: pub.duel,
-      bombResponse: pub.bombResponse, goAgain: pub.goAgain, drawCount: pub.drawCount,
-      winnerId: pub.winnerId, log: pub.log,
-      // Fresh 30s deadline after every committed action; cleared outside actionable phases.
-      turnDeadline: ACTIONABLE_PHASES.includes(state.phase) ? Date.now() + TURN_MS : null,
-    },
+  return {
+    discardTop: pub.discardTop, currentColor: pub.currentColor, colorLocked: pub.colorLocked,
+    turnId: pub.turnId, direction: pub.direction, pending: pub.pending, duel: pub.duel,
+    bombResponse: pub.bombResponse, goAgain: pub.goAgain, drawCount: pub.drawCount,
+    winnerId: pub.winnerId, log: pub.log.slice(-PROJECTED_LOG), rev: state.eventSeq,
+    // Fresh 30s deadline after every committed action; cleared outside actionable phases.
+    turnDeadline: ACTIONABLE_PHASES.includes(state.phase) ? Date.now() + TURN_MS : null,
   };
+}
+
+/** Room-scoped seat/phase projection. `public` and hands are written separately. */
+function projection(state: GameState): Record<string, unknown> {
+  const updates: Record<string, unknown> = { 'meta/phase': state.phase };
   for (const p of state.players) {
     updates[`seats/${p.id}/handCount`] = p.hand.length;
     updates[`seats/${p.id}/status`] = p.status;
-    updates[`seats/${p.id}/turn`] = pub.turnId === p.id;
+    updates[`seats/${p.id}/turn`] = activeId(state) === p.id;
   }
   return updates;
 }
@@ -51,6 +57,12 @@ function handUpdates(state: GameState): Record<string, unknown> {
 }
 
 async function project(roomId: string, state: GameState): Promise<void> {
+  // Projections run after their transaction commits, so two can land out of order. Only write
+  // `public` if it is not older than what is there; a stale turnId would stall forceTimeout.
+  const view = sanitize(publicView(state));
+  const res = await db.ref(`rooms/${roomId}/public`).transaction((cur: { rev?: number } | null) =>
+    cur != null && (cur.rev ?? -1) > state.eventSeq ? undefined : view);
+  if (!res.committed) return;                         // a newer state already projected everything
   await db.ref(`rooms/${roomId}`).update(sanitize(projection(state)));
   await db.ref(`hands/${roomId}`).update(sanitize(handUpdates(state)));
   // Drop a finished game from the browse index (no-op for private rooms / absent entry).
@@ -109,7 +121,7 @@ export const startGame = onCall(async (req) => {
 
   const state = createGame(
     ordered.map((s) => ({ id: s.id, name: s.name, isBot: s.isBot })),
-    meta.config, `${roomId}:${Date.now()}`);
+    meta.config, randomBytes(16).toString('hex')); // secret seed: a guessable one reveals the deck
 
   await db.ref(`secure/${roomId}`).set(sanitize(state));
   await project(roomId, state); // writes /rooms projection + /hands/{roomId}
@@ -127,8 +139,9 @@ export const startGame = onCall(async (req) => {
 export const submitMove = onCall(async (req) => {
   const uid = requireHuman(req.auth);
   const roomId = String(req.data?.roomId ?? '');
-  const move = req.data?.move as Move;
-  if (!move || move.playerId !== uid) throw new HttpsError('permission-denied', 'You may only move for yourself');
+  const move = parseMove(req.data?.move);
+  if (!move) throw new HttpsError('invalid-argument', 'Malformed move');
+  if (move.playerId !== uid) throw new HttpsError('permission-denied', 'You may only move for yourself');
   if ((await db.ref(`rooms/${roomId}/meta/paused`).get()).val() === true)
     throw new HttpsError('failed-precondition', 'Game is paused');
 
@@ -165,8 +178,10 @@ export const submitMove = onCall(async (req) => {
  * handled by the driveBots turn driver, not here.)
  */
 export const forceTimeout = onCall(async (req) => {
-  requireHuman(req.auth);
+  const uid = requireHuman(req.auth);
   const roomId = String(req.data?.roomId ?? '');
+  if (!(await db.ref(`rooms/${roomId}/members/${uid}`).get()).exists())
+    throw new HttpsError('permission-denied', 'You are not in this room');
   const pub = (await db.ref(`rooms/${roomId}/public`).get()).val() as
     { turnId?: string; turnDeadline?: number | null } | null;
   if (!pub?.turnId || !pub.turnDeadline || Date.now() < pub.turnDeadline) return { ok: false };

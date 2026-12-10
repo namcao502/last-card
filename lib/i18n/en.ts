@@ -166,6 +166,7 @@ export const en = {
     empty: 'No messages yet.',
     placeholder: 'Message room...',
     send: 'Send',
+    tooFast: 'Slow down - one message per second.',
   },
   errors: {
     signInRequired: 'Please sign in to play.',

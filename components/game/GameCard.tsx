@@ -68,13 +68,14 @@ export function GameCard({ card, selected, playable, dimmed, small, onClick, onI
           <span className="px-0.5 text-center text-[9px] font-bold uppercase tracking-tight opacity-90">{info.short}</span>
         )}
       </span>
+      {/* Darken with an overlay, not opacity: overlapped hand cards must not show through each other. */}
+      {dimmed && <span data-testid="card-dim" className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black/50" />}
     </>
   );
 
   const base = cn(
     'relative flex items-center justify-center rounded-xl border-4 border-white font-extrabold text-white shadow-lg transition-transform duration-150 ease-out',
     small ? 'h-14 w-10 text-sm' : 'h-28 w-20',
-    dimmed && 'opacity-45',
     selected && '-translate-y-4 outline outline-2 outline-lc-yellow',
     playable && !selected && '-translate-y-2 ring-2 ring-lc-yellow/70',
   );
@@ -106,6 +107,7 @@ export function GameCard({ card, selected, playable, dimmed, small, onClick, onI
         onPointerLeave={endPress}
         onContextMenu={(e) => { if (onInspect) { e.preventDefault(); onInspect(); } }}
         aria-label={cardLabel(card, t)}
+        data-dimmed={dimmed || undefined}
         className={cn(base, 'cursor-pointer focus-visible:ring-2 focus-visible:ring-lc-yellow', !selected && 'hover:-translate-y-3')}
         style={style}
       >

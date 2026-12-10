@@ -161,7 +161,7 @@ export const vi: Dict = {
     start: 'Bắt đầu',
     exit: 'Thoát',
     playAgain: 'Chơi lại',
-    you: 'Bạn',
+    you: 'Người chơi',
   },
   roundEnd: {
     gameOver: 'Kết thúc ván',

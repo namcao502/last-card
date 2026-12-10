@@ -577,7 +577,7 @@ export function GameTable() {
             <OnlineChat roomId={roomId} senderName={me?.name ?? myName} log={pub.log} seats={seats} myId={myId} isHost={isHost} />
           </Suspense>
         )
-        : <div className="h-[480px] rounded-xl border bg-card p-2"><GameLog log={pub.log} seats={seats} embedded /></div>}
+        : <div className="h-64 rounded-xl border bg-card p-2 lg:h-[480px]"><GameLog log={pub.log} seats={seats} embedded /></div>}
 
       {/* Overlays: color / target / gift / minus pickers - driven by the effective (copied) card */}
       {draft && (

@@ -8,9 +8,9 @@ const SCREENS_DIR = 'test-results/screens';
 
 const handCards = (page: Page): Locator => page.getByTestId('hand-card');
 const drawPile = (page: Page): Locator => page.getByRole('button', { name: /^draw/ });
-// GameCard marks a card that cannot be played with the opacity-45 class.
-const playableCard = (page: Page): Locator => page.locator('[data-testid="hand-card"] button:not(.opacity-45)');
-const unplayableCard = (page: Page): Locator => page.locator('[data-testid="hand-card"] button.opacity-45');
+// GameCard marks a card that cannot be played with data-dimmed.
+const playableCard = (page: Page): Locator => page.locator('[data-testid="hand-card"] button:not([data-dimmed])');
+const unplayableCard = (page: Page): Locator => page.locator('[data-testid="hand-card"] button[data-dimmed]');
 
 async function startPractice(page: Page): Promise<void> {
   await page.goto(PRACTICE_URL);
@@ -66,7 +66,7 @@ test('the hand is a single row that scrolls sideways on a narrow screen', async 
   expect(scrollWidth).toBeGreaterThan(clientWidth);
 });
 
-test('an unplayable card is dimmed with opacity, not a filter', async ({ page }) => {
+test('an unplayable card is darkened by an overlay: opaque, no filter', async ({ page }) => {
   await startPractice(page);
   const card = unplayableCard(page).first();
   await expect(card).toBeVisible();
@@ -74,8 +74,10 @@ test('an unplayable card is dimmed with opacity, not a filter', async ({ page })
     const cs = getComputedStyle(el);
     return { opacity: Number(cs.opacity), filter: cs.filter };
   });
-  expect(style.opacity).toBeLessThan(1);
+  // Opaque, so overlapping hand cards never show through each other.
+  expect(style.opacity).toBe(1);
   expect(style.filter).not.toMatch(/brightness|saturate/);
+  await expect(card.getByTestId('card-dim')).toBeVisible();
 });
 
 test.describe('sound', () => {

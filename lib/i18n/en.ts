@@ -169,7 +169,7 @@ export const en = {
     start: 'Start',
     exit: 'Exit',
     playAgain: 'Play again',
-    you: 'You',
+    you: 'Player',
   },
   roundEnd: {
     gameOver: 'Game over',

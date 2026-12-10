@@ -16,7 +16,7 @@ const drawPile = (page: Page) => page.getByRole('button', { name: /^draw/ });
 const handCards = (page: Page) => page.getByTestId('hand-card');
 // A plain number card (no color/target prompt) that is playable: not dimmed, and only on our turn.
 const playableNumber = (page: Page) =>
-  page.locator('[data-testid="hand-card"] button:not(.opacity-45)').and(page.getByRole('button', { name: NUMBER_CARD }));
+  page.locator('[data-testid="hand-card"] button:not([data-dimmed])').and(page.getByRole('button', { name: NUMBER_CARD }));
 const NUMBER_CARD = /^[A-Za-z]+ \d+$/; // aria-label of a number card, e.g. "Red 5"
 const PLAY_BUTTON = /^play \d+ card/i; // not "Play again", which is a card name
 
@@ -25,7 +25,7 @@ async function waitForPlayableNumber(page: Page): Promise<void> {
   await expect.poll(async () => {
     if (!(await drawPile(page).isEnabled())) return 0; // bot's turn: nothing is dimmed yet
     const n = await playableNumber(page).count();
-    if (n === 0 && (await page.locator('[data-testid="hand-card"] button:not(.opacity-45)').count()) !== 0) {
+    if (n === 0 && (await page.locator('[data-testid="hand-card"] button:not([data-dimmed])').count()) !== 0) {
       await drawPile(page).click(); // only special cards playable: take a card and pass
     }
     return n;

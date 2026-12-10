@@ -12,7 +12,6 @@ import { GameLog } from './GameLog';
 
 interface SidePanelProps {
   roomId: string;
-  senderName: string;
   log: readonly LogEntry[];
   seats: SeatRow[];
   myId: string;
@@ -26,9 +25,9 @@ interface SidePanelProps {
 }
 
 /** History / Chat tabs. Owns the single chat listener and the unread count. */
-export function SidePanel({ roomId, senderName, log, seats, myId, isHost, visible = true, onUnreadChange, className, defaultTab = 'history' }: SidePanelProps) {
+export function SidePanel({ roomId, log, seats, myId, isHost, visible = true, onUnreadChange, className, defaultTab = 'history' }: SidePanelProps) {
   const t = useT();
-  const chat = useChat(roomId, senderName);
+  const chat = useChat(roomId);
   const blockedUsers = useBlockedUsers();
   const [tab, setTab] = useState<'history' | 'chat'>(defaultTab);
   const [lastSeenCount, setLastSeenCount] = useState(0);

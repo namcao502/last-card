@@ -1,19 +1,13 @@
-import { useEffect, useState } from 'react';
-import { onValue, ref, remove } from 'firebase/database';
-import { rtdb } from '../firebase/db';
-import { useAuth } from '../auth';
-import type { Card } from '@last-card/engine';
+import { useCallback } from 'react';
+import { useRoomConnection, useConnectionValue } from '../realtime/useRoomConnection';
+import type { Peek } from '@last-card/protocol';
 
-export interface Peek { targetId: string; cards: Card[] }
+export type { Peek };
+
+/** The eye-reveal result lives on the shared connection until the player dismisses it. */
 export function usePeek(roomId: string | null) {
-  const { user } = useAuth();
-  const [peek, setPeek] = useState<Peek | null>(null);
-  useEffect(() => {
-    if (!roomId || !user) return;
-    const r = ref(rtdb, `peek/${roomId}/${user.uid}`);
-    const u = onValue(r, s => { const v = s.val(); if (v) setPeek({ targetId: v.targetId, cards: v.cards ?? [] }); });
-    return () => u();
-  }, [roomId, user]);
-  const dismiss = () => { if (roomId && user) remove(ref(rtdb, `peek/${roomId}/${user.uid}`)); setPeek(null); };
+  const conn = useRoomConnection(roomId);
+  const peek = useConnectionValue<Peek | null>(conn, (c) => c.peek, null);
+  const dismiss = useCallback(() => { conn?.clearPeek(); }, [conn]);
   return { peek, dismiss };
 }

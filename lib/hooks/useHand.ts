@@ -1,24 +1,16 @@
-import { useEffect, useState } from 'react';
-import { onValue, ref } from 'firebase/database';
-import { rtdb } from '../firebase/db';
-import { useAuth } from '../auth';
+import { useMemo } from 'react';
+import { useRoomConnection, useConnectionValue } from '../realtime/useRoomConnection';
 import type { Card } from '@last-card/engine';
+import type { HandState } from '@last-card/protocol';
 
-export interface HandState {
-  cards: Card[];
-  drawnPlayableCardId: string | null; // a just-drawn card you may play, or keep by drawing again
-}
+export type { HandState };
+
+const NO_CARDS: Card[] = [];
 
 export function useHand(roomId: string | null): HandState {
-  const { user } = useAuth();
-  const [hand, setHand] = useState<HandState>({ cards: [], drawnPlayableCardId: null });
-  useEffect(() => {
-    if (!roomId || !user) return;
-    const u = onValue(ref(rtdb, `hands/${roomId}/${user.uid}`), s => {
-      const v = s.val();
-      setHand({ cards: v?.cards ?? [], drawnPlayableCardId: v?.drawnPlayableCardId ?? null });
-    });
-    return () => u();
-  }, [roomId, user]);
-  return hand;
+  const conn = useRoomConnection(roomId);
+  const state = useConnectionValue(conn, (c) => c.state, null);
+  const cards = state?.hand ?? NO_CARDS;
+  const drawnPlayableCardId = state?.drawnPlayableCardId ?? null;
+  return useMemo(() => ({ cards, drawnPlayableCardId }), [cards, drawnPlayableCardId]);
 }

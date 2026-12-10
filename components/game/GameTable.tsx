@@ -20,7 +20,6 @@ import { Overlay, Picker, PlaySelectedButton } from './table/primitives';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
 import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending-play';
 import { TurnTimerPill, TurnTimerBar } from './table/TurnTimer';
-import { TurnTimeoutEnforcer } from './table/TurnTimeoutEnforcer';
 import {
   ACTIONABLE_PHASES, DISCARD_PILE_MAX, compareHand,
   isCardPlayable, colorHex, seatName, scatter, describedCard, type PlayDraft,
@@ -36,7 +35,7 @@ const HAND_SPRING = { type: 'spring', stiffness: 500, damping: 35 } as const;
 
 export function GameTable() {
   const {
-    mode, roomId, myId: sourceMyId, myName, meta, seats, pub, presence, hand: handState,
+    mode, roomId, myId: sourceMyId, meta, seats, pub, presence, hand: handState,
     peek, dismissPeek: dismiss, submitMove, setPaused,
   } = useGameSource();
   const { cards: hand, drawnPlayableCardId } = handState;
@@ -310,14 +309,6 @@ export function GameTable() {
     <div className="mx-auto grid w-full max-w-5xl gap-4 px-4 py-6 lg:grid-cols-[1fr_300px]">
       <div className="min-w-0 space-y-4">
         <div aria-live="polite" aria-atomic="true" className="sr-only">{liveMessage}</div>
-        <TurnTimeoutEnforcer
-          myId={myId}
-          turnId={pub.turnId}
-          turnDeadline={pub.turnDeadline}
-          phase={meta.phase}
-          paused={!!meta.paused}
-          turnOnline={presence[pub.turnId ?? '']?.online !== false}
-        />
         {mode === 'online'
           ? <Suspense fallback={null}><ConnectionBanner eliminated={!!eliminated} /></Suspense>
           : eliminated && <div className="rounded-lg bg-muted px-4 py-2 text-center text-sm font-semibold">{t.game.audienceBanner}</div>}
@@ -574,7 +565,7 @@ export function GameTable() {
       {mode === 'online'
         ? (
           <Suspense fallback={null}>
-            <OnlineChat roomId={roomId} senderName={me?.name ?? myName} log={pub.log} seats={seats} myId={myId} isHost={isHost} />
+            <OnlineChat roomId={roomId} log={pub.log} seats={seats} myId={myId} isHost={isHost} />
           </Suspense>
         )
         : <div className="h-64 rounded-xl border bg-card p-2 lg:h-[480px]"><GameLog log={pub.log} seats={seats} embedded /></div>}

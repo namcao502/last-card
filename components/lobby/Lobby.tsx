@@ -13,7 +13,7 @@ import { useT } from '@/lib/i18n/context';
  * /?room= (the popup); once the game starts we render the full-screen GameTable.
  */
 export function Lobby({ roomId }: { roomId: string }) {
-  const { meta } = useRoom(roomId);
+  const { meta, deleted } = useRoom(roomId);
   const navigate = useNavigate();
   const t = useT();
   const [timedOut, setTimedOut] = useState(false);
@@ -25,7 +25,7 @@ export function Lobby({ roomId }: { roomId: string }) {
   }, [lobbyPhase, roomId, navigate]);
 
   if (!meta) {
-    if (timedOut) {
+    if (timedOut || deleted) {
       return (
         <div className="mx-auto max-w-md space-y-3 p-10 text-center">
           <p className="text-muted-foreground">{t.lobby.notFound}</p>

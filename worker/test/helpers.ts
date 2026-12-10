@@ -62,6 +62,8 @@ export interface RoomClient {
   /** The newest state that satisfies `pred` (already received or the next one to arrive). */
   waitState: (pred?: (s: StateMessage) => boolean) => Promise<StateMessage>;
   closed: Promise<number>;
+  /** Every server message, in arrival order. */
+  received: ServerMessage[];
 }
 
 /** Open a socket, say hello as `uid`; members also wait for their first state. */
@@ -71,6 +73,7 @@ export async function connect(code: string, uid: string, opts: { member?: boolea
   if (!ws) throw new Error(`No WebSocket (status ${res.status})`);
   ws.accept();
   let last: StateMessage | null = null;
+  const received: ServerMessage[] = [];
   let seq = 0;
   const results = new Map<string, (r: ResultMessage) => void>();
   const stateWaiters: Array<{ pred: (s: StateMessage) => boolean; resolve: (s: StateMessage) => void }> = [];
@@ -79,6 +82,7 @@ export async function connect(code: string, uid: string, opts: { member?: boolea
   ws.addEventListener('close', (e) => onClose(e.code));
   ws.addEventListener('message', (e) => {
     const msg = JSON.parse(e.data as string) as ServerMessage;
+    received.push(msg);
     if (msg.type === 'result') results.get(msg.id)?.(msg);
     if (msg.type !== 'state') return;
     last = msg;
@@ -88,7 +92,7 @@ export async function connect(code: string, uid: string, opts: { member?: boolea
     }
   });
   const client: RoomClient = {
-    uid, ws, closed,
+    uid, ws, closed, received,
     act: (action, args = {}) => new Promise((resolve) => {
       const id = `r${++seq}`;
       results.set(id, resolve);

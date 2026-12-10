@@ -18,3 +18,9 @@
 - **Quyết định:** mọi thay đổi ván đi qua `store.applyGame(transform)` (cập nhật handCount/status/turn/phase như `project()` cũ). Alarm: `setDue(purpose, at)` lưu mốc theo mục đích, alarm đặt theo mốc sớm nhất và tự đặt lại sau khi chạy.
 - **Giữ như bản cũ:** người vào làm khán giả giữa ván không bị forfeit nếu họ đang là người chơi active.
 - Gate: test:worker 48/48, typecheck, lint, build PASS.
+
+## Task 4: Ván chơi, bot, hẹn giờ, chat
+- **Lệch (cố ý):** `start` xoá trạng thái pause còn sót từ ván trước (bản cũ sẽ chặn mọi nước ở ván sau). `start` ghi lastSeen = now cho mọi người thật: người chưa kết nối có 30s grace thay vì bị forfeit ngay.
+- **Quyết định:** 4 mục đích alarm: `idle`, `bot` (900ms), `turn` (30s), `grace` (2s sau khi người offline tới lượt / người đang tới lượt mất kết nối). Hết giờ: online -> server tự bốc; offline < 30s -> bỏ lượt; quá 30s -> forfeit. Không còn `forceTimeout`.
+- **Giao thức cho client:** sau `hello` nhận `chat` (50 tin) rồi `state`; `result` đến trước `state` mà nó gây ra; `pub` null ngoài ván; `now` để tính lệch đồng hồ; `peek` không lưu, client giữ tới khi đóng. Lỗi chat là chuỗi mới (rules cũ chỉ từ chối).
+- Gate: test:worker 63/63 (x3), typecheck, lint, build PASS.

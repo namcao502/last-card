@@ -4,6 +4,7 @@ import { Hero } from '@/components/marketing/Hero';
 import { FeatureGrid } from '@/components/marketing/FeatureGrid';
 import { HowToPlaySection } from '@/components/marketing/HowToPlaySection';
 import { AboutSection } from '@/components/marketing/AboutSection';
+import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { RoomDialogsLazy } from '@/components/lobby/RoomDialogsLazy';
 import { InstallPrompt } from '@/components/InstallPrompt';
 
@@ -15,6 +16,7 @@ export function HomePage() {
       <FeatureGrid />
       <HowToPlaySection />
       <AboutSection />
+      <SiteFooter />
       {/* Create / browse / join popups, opened via ?create / ?browse / ?join. Lazy-loaded so the
           dialog code + Firebase db/functions only load when a dialog is actually requested. */}
       <Suspense fallback={null}>

@@ -16,6 +16,12 @@ export function SignInGate() {
       >
         {t.signInGate.cta}
       </Button>
+      <p className="text-xs text-muted-foreground">
+        {t.legal.consentPrefix}
+        <Link to="/terms" className="underline hover:text-foreground">{t.legal.terms}</Link>
+        {t.legal.consentAnd}
+        <Link to="/privacy" className="underline hover:text-foreground">{t.legal.privacy}</Link>
+      </p>
       <Link to="/" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
         {t.common.backToHome}
       </Link>

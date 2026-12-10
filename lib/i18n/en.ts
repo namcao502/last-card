@@ -27,6 +27,12 @@ export const en = {
     yellow: 'Yellow',
     black: 'Black',
   },
+  legal: {
+    privacy: 'Privacy Policy',
+    terms: 'Terms',
+    consentPrefix: 'By signing in you agree to the ',
+    consentAnd: ' and ',
+  },
   signInGate: {
     title: 'Sign in to play',
     subtitle: 'Create or join a room with your Google account. It only takes a moment.',

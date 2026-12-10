@@ -61,6 +61,19 @@ test('language toggle switches the page to Vietnamese', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Về đích với lá bài cuối');
 });
 
+test.describe('Legal pages', () => {
+  test('/privacy shows the privacy policy', async ({ page }) => {
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Privacy Policy');
+    await expect(page.getByRole('link', { name: 'Back to home' })).toBeVisible();
+  });
+
+  test('/terms shows the terms of service', async ({ page }) => {
+    await page.goto('/terms');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Terms of Service');
+  });
+});
+
 test.describe('PWA + security', () => {
   test('manifest is linked and served', async ({ page }) => {
     await page.goto('/');

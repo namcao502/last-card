@@ -22,6 +22,12 @@ export const vi: Dict = {
     yellow: 'Vàng',
     black: 'Đen',
   },
+  legal: {
+    privacy: 'Chính sách quyền riêng tư',
+    terms: 'Điều khoản',
+    consentPrefix: 'Khi đăng nhập, bạn đồng ý với ',
+    consentAnd: ' và ',
+  },
   signInGate: {
     title: 'Đăng nhập để chơi',
     subtitle: 'Tạo hoặc tham gia phòng bằng tài khoản Google của bạn. Chỉ mất vài giây.',

@@ -13,17 +13,17 @@ until you do the console + env steps below**, so nothing breaks before it's conf
 
 ## 2. Env vars
 
-**Web (App Hosting / `.env.local`):**
+**Web (`.env.production` / `.env.local`):**
 
 ```
-NEXT_PUBLIC_FIREBASE_APPCHECK_KEY=<reCAPTCHA v3 site key>
+VITE_FIREBASE_APPCHECK_KEY=<reCAPTCHA v3 site key>
 # Local dev only - a debug token registered under App Check -> Apps -> Manage debug tokens
 # (or set to `true` once to print a token in the browser console, then register it):
-NEXT_PUBLIC_APPCHECK_DEBUG_TOKEN=
+VITE_APPCHECK_DEBUG_TOKEN=
 ```
 
-Add `NEXT_PUBLIC_FIREBASE_APPCHECK_KEY` to `apphosting.yaml` alongside the other
-`NEXT_PUBLIC_FIREBASE_*` vars so production builds pick it up.
+Add `VITE_FIREBASE_APPCHECK_KEY` to `.env.production` alongside the other
+`VITE_FIREBASE_*` vars so production builds pick it up.
 
 **Functions (`functions/.env` or deploy env):**
 
@@ -53,6 +53,6 @@ ENFORCE_APP_CHECK=false   # keep false until step 4
 
 - Anonymous users are already rejected by `requireHuman`; App Check is the orthogonal "is this my
   app" check (vs. "is this a signed-in human").
-- App Check is skipped automatically when `NEXT_PUBLIC_USE_EMULATORS=true`.
+- App Check is skipped automatically when `VITE_USE_EMULATORS=true`.
 - When you ship the Capacitor iOS/Android apps later, add the **App Attest** (iOS) and **Play
   Integrity** (Android) providers in the console and the native App Check plugin.

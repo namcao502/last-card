@@ -1,4 +1,3 @@
-'use client';
 
 // A tiny ref-counted store driving the global loading overlay. It is framework-agnostic
 // (no React) so plain modules like lib/functions.ts can wrap async work with `withLoading`.

@@ -1,4 +1,3 @@
-'use client';
 import { useEffect, useRef } from 'react';
 import type { Card, CardColor, LogEntry } from '@last-card/engine';
 import { GameCard } from './GameCard';

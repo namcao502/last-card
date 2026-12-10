@@ -1,4 +1,3 @@
-'use client';
 import { useEffect, useState } from 'react';
 import { onValue, ref, remove } from 'firebase/database';
 import { rtdb } from '../firebase/db';

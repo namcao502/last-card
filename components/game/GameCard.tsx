@@ -1,4 +1,3 @@
-'use client';
 import { useRef } from 'react';
 import type { Card } from '@last-card/engine';
 import { cn } from '@/lib/utils';

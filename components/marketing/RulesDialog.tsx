@@ -1,16 +1,15 @@
-'use client';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useT } from '@/lib/i18n/context';
 import { RulesReference } from './RulesSection';
 
 /** House Rules card reference as a popup (?rules), keeping the landing page focused. */
 export function RulesDialog() {
-  const params = useSearchParams();
-  const router = useRouter();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
   const t = useT();
   const open = params.has('rules');
-  const close = () => router.replace('/', { scroll: false });
+  const close = () => navigate('/', { replace: true });
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) close(); }}>

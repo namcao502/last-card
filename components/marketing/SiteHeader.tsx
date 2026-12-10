@@ -1,6 +1,5 @@
-'use client';
+import { Link } from 'react-router';
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { LanguageToggle } from '@/components/LanguageToggle';
@@ -28,14 +27,14 @@ export function SiteHeader() {
           : 'border-transparent',
       )}
     >
-      <Link href="/" className="flex items-center gap-2 font-heading text-xl font-extrabold tracking-wide">
+      <Link to="/" className="flex items-center gap-2 font-heading text-xl font-extrabold tracking-wide">
         <span className="inline-flex h-8 items-center justify-center rounded-md border-2 border-white bg-lc-red px-1.5 text-xs font-black text-white">LC</span>
         LAST CARD
       </Link>
       <nav className="flex items-center gap-3 text-sm font-semibold text-muted-foreground sm:gap-5">
-        <Link href="/#how-to-play" className="hidden hover:text-foreground sm:inline">{t.header.howToPlay}</Link>
-        <Link href="/?rules" scroll={false} className="hidden hover:text-foreground sm:inline">{t.header.houseRules}</Link>
-        <Link href="/#about" className="hidden hover:text-foreground sm:inline">{t.header.about}</Link>
+        <a href="/#how-to-play" className="hidden hover:text-foreground sm:inline">{t.header.howToPlay}</a>
+        <Link to="/?rules" className="hidden hover:text-foreground sm:inline">{t.header.houseRules}</Link>
+        <a href="/#about" className="hidden hover:text-foreground sm:inline">{t.header.about}</a>
         <LanguageToggle />
         <ThemeToggle />
         {user ? (

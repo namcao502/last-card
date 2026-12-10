@@ -1,4 +1,3 @@
-'use client';
 import type { Card } from '@last-card/engine';
 import { GameCard } from '@/components/game/GameCard';
 import { RULE_CARD_EXAMPLES } from '@/lib/card-examples';

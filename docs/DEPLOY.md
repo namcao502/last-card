@@ -1,28 +1,24 @@
 # Deploying Last Card
 
-Requires the Firebase **Blaze** (pay-as-you-go) plan (SSR App Hosting + Cloud Functions).
+Requires the Firebase **Blaze** (pay-as-you-go) plan (required for Cloud Functions; the web app is static and served by Firebase Hosting).
 
 ## One-time setup
 
 ```
 firebase login
 firebase use --add                      # select / create the Firebase project
-firebase apphosting:backends:create     # connect the repo; set the app root to the repository root (.)
 ```
 
-Set the web config. The five `NEXT_PUBLIC_FIREBASE_*` values are publishable web config and live in
-`apphosting.yaml` (fill in the real values from the Firebase console). If you prefer secrets for any:
-
-```
-firebase apphosting:secrets:set <NAME>
-```
+The web config is the five `VITE_FIREBASE_*` values in `.env.production` (committed; publishable web
+config, inlined into the bundle by `npm run build`). Replace them from the Firebase console when
+switching projects.
 
 ## Each deploy
 
 ```
 firebase deploy --only database         # RTDB security rules (database.rules.json)
 firebase deploy --only functions        # predeploy runs `npm --prefix functions run build` (esbuild), then deploys
-git push                                 # App Hosting builds the app at the repo root from the connected branch
+npm run build && firebase deploy --only hosting   # static SPA from dist/, with security headers (firebase.json)
 ```
 
 ## Why esbuild bundling for functions

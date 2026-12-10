@@ -7,7 +7,7 @@ import { AboutSection } from '@/components/marketing/AboutSection';
 import { RoomDialogsLazy } from '@/components/lobby/RoomDialogsLazy';
 import { InstallPrompt } from '@/components/InstallPrompt';
 
-export default function Home() {
+export function HomePage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-6 pb-24">
       <SiteHeader />

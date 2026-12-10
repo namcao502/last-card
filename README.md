@@ -11,9 +11,9 @@ packages/engine   Pure TypeScript rule engine - the single source of truth (no I
 functions         Cloud Functions (Admin SDK) - authoritative. Validate every move, deal cards, do all
                   randomness (steal) and the Eye reveal against secret state clients cannot read.
                   Bundled with esbuild (engine inlined) -> functions/lib/index.js.
-app, components,  Next.js (App Router) client at the repo root - marketing pages, lobby + deck
-lib, public       config, game table, chat.
-database.rules.json  RTDB security rules. apphosting.yaml  App Hosting config.
+src, components,  Vite + React Router SPA at the repo root - landing page, lobby + deck config,
+lib, public       game table, chat. Built to dist/ and served by Firebase Hosting.
+database.rules.json  RTDB security rules. firebase.json  Hosting, functions, emulators config.
 ```
 
 **Trust boundary:** clients only read `/rooms/*` and call callables; they never write game state.
@@ -31,9 +31,11 @@ npm install && npm --prefix functions install
 cp .env.local.example .env.local   # demo-last-card config, already pointed at the emulators
 
 npm run emulators                  # shell 1: auth + database + functions (Emulator UI: http://127.0.0.1:4000)
-npm run dev:local                  # shell 2: the app at http://127.0.0.1:3000
+npm run dev                        # shell 2: the app at http://127.0.0.1:3000
 npm --prefix functions run build:watch   # optional shell 3: rebuild functions on save (emulator reloads)
 ```
+
+`npm run build` writes the static site to `dist/`; `npm run preview` serves that build locally.
 
 Open the app at **http://127.0.0.1:3000**, not `localhost`: the Auth emulator runs on 127.0.0.1 and
 its sign-in popup only works same-site. To play multiplayer, use a second browser profile or an

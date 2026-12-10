@@ -1,5 +1,4 @@
-'use client';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
@@ -17,8 +16,8 @@ type DialogKind = 'create' | 'browse' | 'join';
  * pushes `/?room=...`, which opens the lobby popup (LobbyDialog); only the live game is a full page.
  */
 export function RoomDialogs() {
-  const router = useRouter();
-  const params = useSearchParams();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { user, ready, signInGoogle } = useAuth();
   const t = useT();
 
@@ -26,7 +25,7 @@ export function RoomDialogs() {
     params.has('create') ? 'create' : params.has('browse') ? 'browse' : params.has('join') ? 'join' : null;
 
   // Clear the param without adding history, so Back doesn't re-open the dialog.
-  const close = () => router.replace('/', { scroll: false });
+  const close = () => navigate('/', { replace: true });
 
   const title =
     kind === 'browse' ? t.browser.title : kind === 'join' ? t.createJoin.joinTitle : t.createJoin.createTitle;

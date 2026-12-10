@@ -1,4 +1,3 @@
-'use client';
 import type { Card, CardColor, CardKind } from '@last-card/engine';
 import { GameCard } from '@/components/game/GameCard';
 

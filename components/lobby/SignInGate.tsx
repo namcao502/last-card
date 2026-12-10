@@ -1,5 +1,4 @@
-'use client';
-import Link from 'next/link';
+import { Link } from 'react-router';
 import { useAuth } from '@/lib/auth';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
@@ -17,7 +16,7 @@ export function SignInGate() {
       >
         {t.signInGate.cta}
       </Button>
-      <Link href="/" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+      <Link to="/" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
         {t.common.backToHome}
       </Link>
     </div>

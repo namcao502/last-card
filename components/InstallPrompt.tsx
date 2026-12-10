@@ -1,4 +1,3 @@
-'use client';
 import { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
 import { useT } from '@/lib/i18n/context';

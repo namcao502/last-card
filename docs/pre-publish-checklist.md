@@ -26,7 +26,7 @@ nothing here has been measured on a live deployment yet.
 
 - [ ] **Budget alert** on the Google Cloud billing account (Blaze plan is required).
 - [ ] Watch RTDB download bandwidth: every turn re-projects state to every room member + spectator.
-- [ ] Review `maxInstances` (App Hosting 2, Functions 10) against expected load.
+- [ ] Review `maxInstances` (Functions 10; static hosting has no instances) against expected load.
 - [ ] Add analytics and error tracking (none today) to see real-world failures.
 
 ## Onboarding / growth

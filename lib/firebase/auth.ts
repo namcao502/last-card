@@ -1,4 +1,3 @@
-'use client';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
 import { app, connectEmulatorOnce } from './app';
 

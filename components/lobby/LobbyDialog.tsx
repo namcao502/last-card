@@ -1,6 +1,5 @@
-'use client';
 import { useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useNavigate, useSearchParams } from 'react-router';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth';
@@ -13,14 +12,14 @@ import { LobbyPanel } from './LobbyPanel';
 /** Lobby waiting room as a popup on the home page, opened by ?room=CODE. Once the host starts,
  *  the live game takes over the full /play?room= page. */
 export function LobbyDialog() {
-  const params = useSearchParams();
+  const [params] = useSearchParams();
   const room = params.get('room');
   if (!room) return null;
   return <LobbyDialogInner roomId={room} />;
 }
 
 function LobbyDialogInner({ roomId }: { roomId: string }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const t = useT();
   const { user, ready, signInGoogle } = useAuth();
   const { meta, seats } = useRoom(roomId);
@@ -32,10 +31,10 @@ function LobbyDialogInner({ roomId }: { roomId: string }) {
   // Game started -> hand off to the full-screen game page.
   const started = !!meta && meta.phase !== 'lobby';
   useEffect(() => {
-    if (started) router.replace(`/play?room=${roomId}`, { scroll: false });
-  }, [started, roomId, router]);
+    if (started) navigate(`/play?room=${roomId}`, { replace: true });
+  }, [started, roomId, navigate]);
 
-  const close = () => router.replace('/', { scroll: false });
+  const close = () => navigate('/', { replace: true });
 
   let body: React.ReactNode;
   if (!ready) {

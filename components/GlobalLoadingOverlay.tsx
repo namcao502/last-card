@@ -1,4 +1,3 @@
-'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Loader2 } from 'lucide-react';
 import { subscribeLoading, getLoadingCount } from '@/lib/loading/loading-store';

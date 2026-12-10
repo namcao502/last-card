@@ -16,11 +16,11 @@ jobs:
     env:
       # Dummy Firebase config so the client SDK initializes during build + smoke tests without real
       # credentials. The smoke tests are logged-out and never make real Firebase calls.
-      NEXT_PUBLIC_FIREBASE_API_KEY: test-api-key
-      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: test.firebaseapp.com
-      NEXT_PUBLIC_FIREBASE_DATABASE_URL: https://test-default-rtdb.firebaseio.com
-      NEXT_PUBLIC_FIREBASE_PROJECT_ID: test
-      NEXT_PUBLIC_FIREBASE_APP_ID: test-app-id
+      VITE_FIREBASE_API_KEY: test-api-key
+      VITE_FIREBASE_AUTH_DOMAIN: test.firebaseapp.com
+      VITE_FIREBASE_DATABASE_URL: https://test-default-rtdb.firebaseio.com
+      VITE_FIREBASE_PROJECT_ID: test
+      VITE_FIREBASE_APP_ID: test-app-id
     steps:
       - uses: actions/checkout@v4
 
@@ -45,7 +45,7 @@ jobs:
         run: npm run lint
 
       - name: Typecheck (web)
-        run: npx tsc --noEmit -p tsconfig.json
+        run: npm run typecheck
 
       - name: Typecheck (functions)
         run: npm --prefix functions run typecheck

@@ -17,14 +17,31 @@
         },
         "chat": {
           "$msgId": {
-            ".write": "auth != null && !data.exists() && newData.child('uid').val() == auth.uid && root.child('rooms').child($roomId).child('members').child(auth.uid).exists()",
+            ".write": "auth != null && !data.exists() && newData.child('uid').val() == auth.uid && root.child('rooms').child($roomId).child('members').child(auth.uid).exists() && !root.child('rooms').child($roomId).child('chatMuted').child(auth.uid).exists()",
             ".validate": "newData.hasChildren(['uid','name','kind','body','ts']) && newData.child('uid').isString() && newData.child('name').isString() && newData.child('name').val() == root.child('rooms').child($roomId).child('seats').child(auth.uid).child('name').val() && newData.child('body').isString() && newData.child('body').val().length <= 280 && newData.child('ts').val() == now && newData.parent().parent().child('chatRate').child(auth.uid).val() == now && (newData.child('kind').val() == 'text' || newData.child('kind').val() == 'emote')"
+          }
+        },
+        "chatMuted": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == root.child('rooms').child($roomId).child('meta').child('hostId').val() && $uid != auth.uid",
+            ".validate": "newData.val() == true"
           }
         },
         "chatRate": {
           "$uid": {
             ".write": "auth != null && auth.uid == $uid && root.child('rooms').child($roomId).child('members').child(auth.uid).exists()",
             ".validate": "newData.val() == now && (!data.exists() || now - data.val() >= 1000)"
+          }
+        }
+      }
+    },
+    "reports": {
+      ".read": false,
+      "$roomId": {
+        "$reporterUid": {
+          "$msgId": {
+            ".write": "auth != null && auth.uid == $reporterUid && !data.exists() && root.child('rooms').child($roomId).child('members').child(auth.uid).exists() && root.child('rooms').child($roomId).child('chat').child($msgId).exists()",
+            ".validate": "newData.hasChildren(['targetUid','targetName','body','ts']) && newData.child('targetUid').val() == root.child('rooms').child($roomId).child('chat').child($msgId).child('uid').val() && newData.child('body').val() == root.child('rooms').child($roomId).child('chat').child($msgId).child('body').val() && newData.child('targetName').val() == root.child('rooms').child($roomId).child('chat').child($msgId).child('name').val() && newData.child('ts').val() == now && newData.child('targetUid').val() != auth.uid"
           }
         }
       }

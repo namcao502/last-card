@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { GameTable } from '@/components/game/GameTable';
 import { PracticeGameSource } from '@/components/game/source/PracticeGameSource';
@@ -9,11 +9,20 @@ import { useT } from '@/lib/i18n/context';
 const BOT_COUNTS = [1, 2, 3, 4, 5] as const;
 const DEFAULT_BOTS = 3;
 
+/** `?bots=1..5` preselects the picker; anything else falls back to the default. */
+function parseBots(raw: string | null): number {
+  const n = Number(raw);
+  return raw !== null && Number.isInteger(n) && n >= BOT_COUNTS[0] && n <= BOT_COUNTS[BOT_COUNTS.length - 1] ? n : DEFAULT_BOTS;
+}
+
 // Local game against bots: no Firebase database/functions, so this route stays out of those chunks.
 export function PracticePage() {
   const t = useT();
   const { nickname } = useAuth();
-  const [botCount, setBotCount] = useState<number>(DEFAULT_BOTS);
+  const [params] = useSearchParams();
+  // Test hook: a fixed `?seed=` makes the deal reproducible; absent or empty keeps the random deal.
+  const seed = params.get('seed') || undefined;
+  const [botCount, setBotCount] = useState<number>(() => parseBots(params.get('bots')));
   const [started, setStarted] = useState(false);
 
   if (!started) {
@@ -36,7 +45,7 @@ export function PracticePage() {
   }
 
   return (
-    <PracticeGameSource botCount={botCount} myName={nickname.trim() || t.practice.you}>
+    <PracticeGameSource botCount={botCount} myName={nickname.trim() || t.practice.you} seed={seed}>
       <div className="mx-auto flex max-w-5xl justify-end px-4 pt-4">
         <Link to="/" className={buttonVariants({ variant: 'outline', size: 'sm' })}>{t.practice.exit}</Link>
       </div>

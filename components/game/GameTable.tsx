@@ -308,7 +308,7 @@ export function GameTable() {
     <MotionConfig reducedMotion="user">
     <LayoutGroup>
     <div className="mx-auto grid w-full max-w-5xl gap-4 px-4 py-6 lg:grid-cols-[1fr_300px]">
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <div aria-live="polite" aria-atomic="true" className="sr-only">{liveMessage}</div>
         <TurnTimeoutEnforcer
           myId={myId}
@@ -414,7 +414,7 @@ export function GameTable() {
             </button>
             <div className="flex flex-col items-center gap-1">
               {/* Fanned discard pile: older cards scattered underneath, newest on top flies in from the hand. */}
-              <div className="relative h-28 w-20">
+              <div data-testid="discard-pile" className="relative h-28 w-20">
                 {pileView.map((entry, i) => {
                   const c = entry.card;
                   const isTop = i === pileView.length - 1;
@@ -511,7 +511,7 @@ export function GameTable() {
           // padding (pl-8) absorbs the first card's pull so nothing spills past the border, and pt-6
           // leaves room for the hover/selected lift.
           // Single row: centered when it fits, scrolls sideways when it does not (w-max + mx-auto).
-          <div className="overflow-x-auto rounded-lg border bg-card pb-3 pl-8 pr-3 pt-6">
+          <div data-testid="hand" className="overflow-x-auto rounded-lg border bg-card pb-3 pl-8 pr-3 pt-6">
             <div className="mx-auto flex w-max flex-nowrap">
               {sortedHand.length === 0 && <span className="-ml-5 text-sm text-muted-foreground">{t.game.noCards}</span>}
               <AnimatePresence initial={false}>
@@ -520,6 +520,7 @@ export function GameTable() {
                   return (
                     <motion.div
                       key={c.id}
+                      data-testid="hand-card"
                       layout
                       layoutId={c.id}
                       initial={{ y: -80, opacity: 0 }}

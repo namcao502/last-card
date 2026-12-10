@@ -9,13 +9,13 @@ import { GameSourceContext, type GameSourceValue } from './GameSource';
 const BOT_DELAY_MS = 900;
 const NO_PRESENCE = {};
 
-interface PracticeGameSourceProps { botCount: number; myName: string; children: ReactNode }
+interface PracticeGameSourceProps { botCount: number; myName: string; seed?: string; children: ReactNode }
 
 /** In-browser game source: runs the engine locally with bots, no Firebase. */
-export function PracticeGameSource({ botCount, myName, children }: PracticeGameSourceProps) {
+export function PracticeGameSource({ botCount, myName, seed, children }: PracticeGameSourceProps) {
   const t = useT();
   const navigate = useNavigate();
-  const [state, setState] = useState<GameState>(() => startPractice(botCount, myName, crypto.randomUUID()));
+  const [state, setState] = useState<GameState>(() => startPractice(botCount, myName, seed ?? crypto.randomUUID()));
   const [peek, setPeek] = useState<Peek | null>(null);
   // Always the latest state, so submitMove stays stable and rejects against current legality.
   const stateRef = useRef(state);

@@ -21,14 +21,16 @@ interface SidePanelProps {
   visible?: boolean;
   onUnreadChange?: (unread: number) => void;
   className?: string;
+  /** Tab shown first; the mobile sheet opens on Chat because its button is a chat button. */
+  defaultTab?: 'history' | 'chat';
 }
 
 /** History / Chat tabs. Owns the single chat listener and the unread count. */
-export function SidePanel({ roomId, senderName, log, seats, myId, isHost, visible = true, onUnreadChange, className }: SidePanelProps) {
+export function SidePanel({ roomId, senderName, log, seats, myId, isHost, visible = true, onUnreadChange, className, defaultTab = 'history' }: SidePanelProps) {
   const t = useT();
   const chat = useChat(roomId, senderName);
   const blockedUsers = useBlockedUsers();
-  const [tab, setTab] = useState<'history' | 'chat'>('history');
+  const [tab, setTab] = useState<'history' | 'chat'>(defaultTab);
   const [lastSeenCount, setLastSeenCount] = useState(0);
 
   const chatVisible = visible && tab === 'chat';

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n/context';
@@ -36,8 +35,8 @@ export function PlaySelectedButton(
       disabled={!ready}
       onClick={onClick}
       className={cn(
-        'inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-base font-bold shadow-md transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-yellow/60',
-        ready && 'animate-play-ready bg-lc-yellow text-lc-ink hover:brightness-105 active:scale-95 motion-reduce:animate-none',
+        'relative inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-base font-bold shadow-md transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-yellow/60',
+        ready && 'play-ready bg-lc-yellow text-lc-ink hover:brightness-105 active:scale-95',
         !ready && invalid && 'cursor-not-allowed bg-lc-red/15 text-lc-red',
         !ready && !invalid && 'cursor-not-allowed bg-muted text-muted-foreground opacity-70',
       )}
@@ -48,26 +47,3 @@ export function PlaySelectedButton(
   );
 }
 
-/** Flies its child in from (x, y) px to its resting spot on mount: a card animating from the
- *  player's seat into the center pile. Honors prefers-reduced-motion (no movement). */
-export function FlyIn({ x, y, children }: { x: number; y: number; children: React.ReactNode }) {
-  const reduce = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const [landed, setLanded] = useState(reduce);
-  useEffect(() => {
-    if (reduce) return;
-    const id = requestAnimationFrame(() => setLanded(true));
-    return () => cancelAnimationFrame(id);
-  }, [reduce]);
-  return (
-    <span
-      className="block"
-      style={{
-        transform: landed ? 'none' : `translate(${x}px, ${y}px) scale(0.65) rotate(-12deg)`,
-        opacity: landed ? 1 : 0,
-        transition: reduce ? undefined : 'transform 600ms cubic-bezier(0.18,0.89,0.32,1.15), opacity 350ms ease-out',
-      }}
-    >
-      {children}
-    </span>
-  );
-}

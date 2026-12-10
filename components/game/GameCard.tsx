@@ -74,7 +74,7 @@ export function GameCard({ card, selected, playable, dimmed, small, onClick, onI
   const base = cn(
     'relative flex items-center justify-center rounded-xl border-4 border-white font-extrabold text-white shadow-lg transition-transform duration-150 ease-out',
     small ? 'h-14 w-10 text-sm' : 'h-28 w-20',
-    dimmed && 'brightness-50 saturate-50',
+    dimmed && 'opacity-45',
     selected && '-translate-y-4 outline outline-2 outline-lc-yellow',
     playable && !selected && '-translate-y-2 ring-2 ring-lc-yellow/70',
   );

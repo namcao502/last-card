@@ -2,6 +2,7 @@ import type React from 'react';
 import { cn } from '@/lib/utils';
 import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
+import { useServerNow } from '@/lib/hooks/useServerNow';
 import type { SeatRow, PresenceInfo } from '@/lib/hooks/useRoom';
 
 interface RoundTableProps {
@@ -9,7 +10,6 @@ interface RoundTableProps {
   myId: string;
   direction: number;                      // pub.direction: 1 = clockwise, -1 = counter-clockwise
   presence: Record<string, PresenceInfo>;
-  serverNow: number;
   accent?: string;                        // current active color (hex/css var) tinting the felt
   callout?: { seatId: string; text: string; seq: number } | null;  // transient action label over a seat
   children: React.ReactNode;              // center cluster: draw + discard + pending
@@ -27,7 +27,7 @@ function seatPos(k: number, n: number): { left: string; top: string } {
   return { left: `${left}%`, top: `${top}%` };
 }
 
-export function RoundTable({ seats, myId, direction, presence, serverNow, accent, callout, children }: RoundTableProps) {
+export function RoundTable({ seats, myId, direction, presence, accent, callout, children }: RoundTableProps) {
   // Eliminated players (status 'out') stay seated but dimmed; true spectators
   // (isAudience) are not at the table. Rotate so I sit at the bottom (k=0).
   const participants = seats.filter((s) => !s.isAudience);
@@ -53,15 +53,13 @@ export function RoundTable({ seats, myId, direction, presence, serverNow, accent
       {ordered.map((s, k) => {
         const offline = !s.isBot && s.status === 'active' && presence[s.id]?.online === false;
         const lastSeen = presence[s.id]?.lastSeen;
-        const reconnectLeft = offline && lastSeen
-          ? Math.max(0, TIMING.reconnectSeconds - Math.floor((serverNow - lastSeen) / 1000)) : null;
         const { left, top } = seatPos(k, n);
         return (
           <div key={s.id} className="absolute z-30 -translate-x-1/2 -translate-y-1/2" style={{ left, top }}>
             {callout && callout.seatId === s.id && (
               <SeatCallout key={callout.seq} text={callout.text} />
             )}
-            <SeatChip seat={s} isMe={s.id === myId} offline={offline} reconnectLeft={reconnectLeft} />
+            <SeatChip seat={s} isMe={s.id === myId} offline={offline} lastSeen={lastSeen} />
           </div>
         );
       })}
@@ -84,17 +82,30 @@ interface SeatChipProps {
   seat: SeatRow;
   isMe: boolean;
   offline: boolean;
-  reconnectLeft: number | null;
+  lastSeen: number | undefined;
 }
 
-function SeatChip({ seat, isMe, offline, reconnectLeft }: SeatChipProps) {
+/** Offline seat's reconnect countdown. Owns the 500ms clock so only this label re-renders. */
+function ReconnectCountdown({ lastSeen }: { lastSeen: number | undefined }) {
+  const t = useT();
+  const serverNow = useServerNow();
+  const left = lastSeen
+    ? Math.max(0, TIMING.reconnectSeconds - Math.floor((serverNow - lastSeen) / 1000)) : null;
+  return (
+    <div className="text-[10px] font-semibold text-lc-red">
+      {t.game.offline(left)}
+    </div>
+  );
+}
+
+function SeatChip({ seat, isMe, offline, lastSeen }: SeatChipProps) {
   const t = useT();
   const out = seat.status === 'out';
   return (
     <div
       className={cn(
-        'w-[92px] rounded-lg border bg-card/95 px-2 py-1.5 text-center shadow-md backdrop-blur-sm',
-        seat.turn && 'border-lc-yellow animate-turn-glow motion-reduce:animate-none',
+        'relative w-[92px] rounded-lg border bg-card/95 px-2 py-1.5 text-center shadow-md backdrop-blur-sm',
+        seat.turn && 'border-lc-yellow turn-glow',
         !out && seat.status === 'active' && seat.handCount === 1 && 'ring-2 ring-lc-red animate-pulse motion-reduce:animate-none',
         (offline || out) && 'opacity-60',
       )}
@@ -106,11 +117,7 @@ function SeatChip({ seat, isMe, offline, reconnectLeft }: SeatChipProps) {
         {out ? <span className="font-bold text-destructive">{t.game.audience}</span> : t.game.cardsCount(seat.handCount)}
         {!out && seat.status === 'active' && seat.handCount === 1 && ` • ${t.game.oneLeft}`}
       </div>
-      {offline && (
-        <div className="text-[10px] font-semibold text-lc-red">
-          {t.game.offline(reconnectLeft)}
-        </div>
-      )}
+      {offline && <ReconnectCountdown lastSeen={lastSeen} />}
     </div>
   );
 }

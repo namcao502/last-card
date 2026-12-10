@@ -62,8 +62,6 @@
   --animate-badge-bump: badge-bump 0.3s ease-out;
   /* Seat callout: bump in, hold, then fade out and stay hidden (no JS timer needed). */
   --animate-callout: callout 1.3s ease-out forwards;
-  --animate-turn-glow: turn-glow 1.6s ease-in-out infinite;
-  --animate-play-ready: play-ready 1.5s ease-in-out infinite;
   /* Slow organic drift for decorative brand blobs. */
   --animate-blob-1: blob-float-1 14s ease-in-out infinite;
   --animate-blob-2: blob-float-2 17s ease-in-out infinite;
@@ -80,15 +78,6 @@
     80% { opacity: 1; }
     100% { transform: translateX(-50%) scale(1); opacity: 0; }
   }
-  @keyframes turn-glow {
-    0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-lc-yellow), transparent 35%); }
-    50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-lc-yellow), transparent 78%); }
-  }
-  /* "Ready to play" halo for the primary Play button when cards are selected. */
-  @keyframes play-ready {
-    0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-lc-yellow), transparent 45%); }
-    50% { box-shadow: 0 0 0 7px color-mix(in oklab, var(--color-lc-yellow), transparent 85%); }
-  }
   @keyframes blob-float-1 {
     0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
     33% { transform: translate(18px, -22px) scale(1.03) rotate(2deg); }
@@ -103,6 +92,31 @@
     0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
     50% { transform: translate(10px, 20px) scale(1.02) rotate(1.5deg); }
   }
+}
+
+/* Pulsing halos: a static shadow on ::after, animating only opacity + transform (compositor-only).
+   Host element needs position: relative. */
+.turn-glow::after,
+.play-ready::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  animation: halo-pulse 1.6s ease-in-out infinite;
+}
+.turn-glow::after { box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-lc-yellow), transparent 55%); }
+.play-ready::after { box-shadow: 0 0 0 7px color-mix(in oklab, var(--color-lc-yellow), transparent 60%); animation-duration: 1.5s; }
+/* Clipped host (overflow-hidden): pulse a light overlay instead of an outer shadow. */
+.play-ready-inset::after { box-shadow: none; background: rgb(255 255 255 / 0.35); }
+@keyframes halo-pulse {
+  0%, 100% { opacity: 0; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn-glow::after,
+  .play-ready::after { animation: none; }
 }
 
 :root {

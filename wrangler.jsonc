@@ -1,8 +1,26 @@
 {
   "name": "last-card",
+  "main": "./worker/src/index.ts",
   "compatibility_date": "2026-12-10",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Only the API reaches the Worker; every other path is served (or SPA-fallbacked) as a static asset.
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "DIRECTORY", "class_name": "DirectoryDO" },
+      { "name": "ROOM", "class_name": "RoomDO" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["DirectoryDO", "RoomDO"] }
+  ],
+  "vars": {
+    "FIREBASE_PROJECT_ID": "last-card-502",
+    // "true" only in dev/test (.dev.vars or the vitest config): accepts the Auth emulator's unsigned tokens.
+    "AUTH_EMULATOR": "false"
   }
 }

@@ -1,0 +1,106 @@
+// Wire protocol shared by the web client and the Cloudflare Worker (HTTP + room WebSocket).
+import { z } from 'zod';
+import { parseMove, type Card, type Move, type PublicView, type RuleConfig } from '@last-card/engine';
+
+// ---- Client-facing state types (same shapes the RTDB-era hooks exposed) ----------------------
+
+export type RoomPhase = 'lobby' | 'playing' | 'duel' | 'bombResponse' | 'gameOver';
+
+export interface SeatRow {
+  id: string; name: string; isBot: boolean; seatIndex: number; connected: boolean; handCount: number;
+  status: 'active' | 'out'; turn: boolean; isAudience?: boolean;
+}
+export interface RoomMeta { code: string; hostId: string; phase: RoomPhase; maxPlayers: number; config: RuleConfig; paused?: boolean }
+// Adds the server-set turn-timer deadline to the redacted public view.
+export type PublicState = Omit<PublicView, 'players' | 'you'> & { turnDeadline?: number | null };
+export interface PresenceInfo { online: boolean; lastSeen: number }
+export interface HandState {
+  cards: Card[];
+  drawnPlayableCardId: string | null; // a just-drawn card you may play, or keep by drawing again
+}
+export interface ChatMsg { id: string; uid: string; name: string; kind: 'text' | 'emote'; body: string; ts: number }
+export interface Peek { targetId: string; cards: Card[] }
+export interface LobbyRoom {
+  code: string;
+  hostId?: string;
+  hostName: string;
+  players: number;
+  maxPlayers: number;
+  createdAt: number;
+  deckTotal: number;
+  startingHandSize: number;
+  phase?: 'lobby' | 'playing' | 'duel' | 'bombResponse';
+}
+
+// ---- HTTP ------------------------------------------------------------------------------------
+
+/** POST /api/rooms body. Fields stay loose on purpose: the server ports createRoom's lenient coercion. */
+export const createRoomRequestSchema = z.object({
+  name: z.unknown().optional(),
+  isPublic: z.unknown().optional(),
+  config: z.unknown().optional(),
+});
+export type CreateRoomRequest = z.infer<typeof createRoomRequestSchema>;
+export interface CreateRoomResponse { code: string }
+export type LobbiesResponse = LobbyRoom[];
+export interface ErrorResponse { error: string }
+
+// ---- WebSocket: client -> server --------------------------------------------------------------
+
+const empty = z.object({}).optional();
+const uidArg = z.string().min(1).max(128);
+const moveArg = z.custom<Move>((raw) => parseMove(raw) !== null, { message: 'Invalid move' });
+
+/** Every action and its args. `id` correlates the server's `result` reply. */
+export const actionSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('join'), args: z.object({ name: z.string().max(100).optional(), role: z.enum(['player', 'audience']).optional() }) }),
+  z.object({ action: z.literal('addBot'), args: empty }),
+  z.object({ action: z.literal('removeBot'), args: z.object({ botId: uidArg }) }),
+  z.object({ action: z.literal('becomeAudience'), args: empty }),
+  z.object({ action: z.literal('leave'), args: empty }),
+  z.object({ action: z.literal('deleteRoom'), args: empty }),
+  z.object({ action: z.literal('returnToLobby'), args: empty }),
+  z.object({ action: z.literal('start'), args: empty }),
+  z.object({ action: z.literal('move'), args: z.object({ move: moveArg }) }),
+  z.object({ action: z.literal('pause'), args: empty }),
+  z.object({ action: z.literal('resume'), args: empty }),
+  z.object({ action: z.literal('chat'), args: z.object({ kind: z.enum(['text', 'emote']), body: z.string().min(1).max(280) }) }),
+  z.object({ action: z.literal('report'), args: z.object({ messageId: z.string().min(1).max(64) }) }),
+  z.object({ action: z.literal('setChatMuted'), args: z.object({ uid: uidArg, muted: z.boolean() }) }),
+]);
+export type Action = z.infer<typeof actionSchema>;
+export type ActionName = Action['action'];
+
+export const helloMessageSchema = z.object({ type: z.literal('hello'), token: z.string().min(1).max(4096) });
+export const actionMessageSchema = z.intersection(
+  z.object({ type: z.literal('action'), id: z.string().min(1).max(64) }),
+  actionSchema,
+);
+export const clientMessageSchema = z.union([helloMessageSchema, actionMessageSchema]);
+export type HelloMessage = z.infer<typeof helloMessageSchema>;
+export type ActionMessage = z.infer<typeof actionMessageSchema>;
+export type ClientMessage = z.infer<typeof clientMessageSchema>;
+
+// ---- WebSocket: server -> client --------------------------------------------------------------
+
+/** Per-connection snapshot pushed after every change. `hand` is the receiver's own hand only. */
+export interface StateMessage {
+  type: 'state';
+  meta: RoomMeta;
+  seats: SeatRow[];               // sorted by seatIndex
+  pub: PublicState | null;        // null outside a game
+  presence: Record<string, PresenceInfo>;
+  hand: Card[];
+  drawnPlayableCardId: string | null;
+  chatMuted: string[];            // muted uids
+  now: number;                    // server clock, for turn-deadline skew
+}
+export interface ResultMessage { type: 'result'; id: string; ok: boolean; error?: string }
+export interface PeekMessage extends Peek { type: 'peek' }
+/** First the last 50 messages, then one message per new chat line. */
+export interface ChatMessage { type: 'chat'; messages: ChatMsg[] }
+export type ServerMessage = StateMessage | ResultMessage | PeekMessage | ChatMessage;
+
+/** WebSocket close codes the server uses. */
+export const CLOSE_UNAUTHORIZED = 4001; // no/invalid hello token, or a message before hello
+export const CLOSE_FORBIDDEN = 4003;    // anonymous account

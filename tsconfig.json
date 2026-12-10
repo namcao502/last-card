@@ -33,6 +33,7 @@
     "node_modules",
     "functions",
     "packages",
+    "worker",
     "docs",
     "dist"
   ]

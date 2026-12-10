@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import type { CreateRoomResponse, StateMessage } from '@last-card/protocol';
+import { api, createRoom, emulatorToken, openSocket } from './helpers';
+
+async function newRoom(uid: string): Promise<string> {
+  return (await (await createRoom(uid, { name: 'Host' })).json<CreateRoomResponse>()).code;
+}
+
+describe('room WebSocket', () => {
+  it('returns 404 for an unknown room', async () => {
+    expect((await api('/api/rooms/ZZZZ/ws', { headers: { Upgrade: 'websocket' } })).status).toBe(404);
+  });
+  it('closes 4001 on a message before hello', async () => {
+    const { ws, next } = await openSocket(await newRoom('h1'));
+    ws.send(JSON.stringify({ type: 'action', id: '1', action: 'start', args: {} }));
+    expect(await next()).toEqual({ kind: 'close', code: 4001 });
+  });
+  it('closes 4001 on a hello with an invalid token', async () => {
+    const { ws, next } = await openSocket(await newRoom('h2'));
+    ws.send(JSON.stringify({ type: 'hello', token: 'bad' }));
+    expect(await next()).toEqual({ kind: 'close', code: 4001 });
+  });
+  it('sends the member a state snapshot after hello', async () => {
+    const code = await newRoom('h3');
+    const { ws, next } = await openSocket(code);
+    ws.send(JSON.stringify({ type: 'hello', token: emulatorToken({ sub: 'h3' }) }));
+    const event = await next();
+    if (event.kind !== 'message') throw new Error(`expected a message, got close ${event.code}`);
+    const state = event.data as StateMessage;
+    expect(state.type).toBe('state');
+    expect(state.meta).toEqual(expect.objectContaining({ code, hostId: 'h3', phase: 'lobby' }));
+    expect(state.seats).toEqual([expect.objectContaining({ id: 'h3', name: 'Host', seatIndex: 0, status: 'active' })]);
+    expect(state.presence.h3.online).toBe(true);
+    ws.close(1000);
+  });
+  it('answers an action after hello with a result', async () => {
+    const { ws, next } = await openSocket(await newRoom('h4'));
+    ws.send(JSON.stringify({ type: 'hello', token: emulatorToken({ sub: 'h4' }) }));
+    await next(); // state
+    ws.send(JSON.stringify({ type: 'action', id: 'a1', action: 'pause', args: {} }));
+    expect(await next()).toEqual({ kind: 'message', data: { type: 'result', id: 'a1', ok: false, error: 'Not implemented' } });
+    ws.close(1000);
+  });
+});

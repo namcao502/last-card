@@ -79,8 +79,14 @@ export async function driveTurnOnce(roomId: string, turnId: string): Promise<voi
 }
 
 /** Fires whenever the active turn changes. */
+// The trigger must run in the database's region (asia-southeast1) in production, but the Functions
+// emulator only fires RTDB triggers registered in us-central1; FUNCTIONS_EMULATOR is unset at deploy.
+const TRIGGER_REGION = process.env.FUNCTIONS_EMULATOR === 'true' ? 'us-central1' : 'asia-southeast1';
+
 // 120s: a bot can chain up to 64 paced moves (~58s) in one invocation, too close to the 60s default.
-export const driveBots = onValueWritten({ ref: 'rooms/{roomId}/public/turnId', timeoutSeconds: 120 }, async (event) => {
+export const driveBots = onValueWritten({
+  ref: 'rooms/{roomId}/public/turnId', region: TRIGGER_REGION, timeoutSeconds: 120,
+}, async (event) => {
   const turnId = event.data.after.val() as string | null;
   if (!turnId) return;
   const { roomId } = event.params;

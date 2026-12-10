@@ -71,6 +71,10 @@ jobs:
       - name: E2E smoke tests
         run: npm run test:e2e
 
+      # Signs in through the Auth emulator, starts a game against a bot and checks the bot moves.
+      - name: E2E gameplay (emulators)
+        run: npm run test:e2e:gameplay
+
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v4

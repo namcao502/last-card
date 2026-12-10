@@ -13,6 +13,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   transpilePackages: ['@last-card/engine'],
+  // Dev only: the emulator E2E serves the app on 127.0.0.1 so it is same-site with the Auth
+  // emulator (127.0.0.1:9099); from localhost the browser partitions the popup's storage.
+  allowedDevOrigins: ['127.0.0.1'],
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

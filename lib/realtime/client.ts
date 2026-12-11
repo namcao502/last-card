@@ -1,3 +1,4 @@
+import { readHidePhoto } from '@/lib/avatar';
 import type { ReasonDetails } from '@last-card/engine';
 import {
   CLOSE_FORBIDDEN, CLOSE_ROOM_DELETED, CLOSE_UNAUTHORIZED,
@@ -145,7 +146,8 @@ export class RoomConnection {
     let token: string;
     try { token = await this.opts.getToken(); } catch { socket.close(); return; }
     if (socket !== this.socket || this.disposed) return;
-    socket.send(JSON.stringify({ type: 'hello', token }));
+    // Sent only when set, so the common hello stays {type, token}.
+    socket.send(JSON.stringify({ type: 'hello', token, ...(readHidePhoto() ? { hidePhoto: true } : {}) }));
     this.setStatus('connected');
     this.flush();
   }

@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { SeasonPicker } from '@/components/season/SeasonPicker';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { SoundToggle } from '../SoundToggle';
+import { readHidePhoto, writeHidePhoto } from '@/lib/avatar';
 import { useT } from '@/lib/i18n/context';
 import { TABLE_THEMES, type TableTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -11,9 +13,9 @@ import { cn } from '@/lib/utils';
 const LeaveRoomButton = lazy(() => import('../OnlineOnly').then((m) => ({ default: m.LeaveRoomButton })));
 
 const SWATCH: Record<TableTheme, string> = {
-  sunset: 'linear-gradient(135deg, #e8505b, #f7c548)',
-  neon: 'linear-gradient(135deg, #7b2ff7, #00e5ff)',
-  tea: 'linear-gradient(135deg, #8c5a3c, #e6b655)',
+  sunset: 'linear-gradient(135deg, #c9474f, #e2b04a)',
+  neon: 'linear-gradient(135deg, #5d52a6, #86c7d6)',
+  tea: 'linear-gradient(135deg, #8a5a3c, #d6a84c)',
 };
 
 interface CornerControlsProps {
@@ -28,12 +30,28 @@ interface CornerControlsProps {
   onThemeChange: (theme: TableTheme) => void;
 }
 
-const PILL = 'flex items-center gap-1 rounded-xl bg-black/40 p-1 text-white [&_button]:text-white [&_button:hover]:bg-white/15';
+// Each control is a 44px ivory paper tile with an ink icon.
+const PILL = [
+  'flex items-center gap-2',
+  '[&_button]:h-11 [&_button]:min-w-11 [&_button]:rounded-xl [&_button]:bg-lc-ivory [&_button]:font-bold [&_button]:text-lc-ink',
+  '[&_button]:shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)] [&_button:hover]:bg-lc-ivory [&_button:hover]:brightness-95',
+].join(' ');
+// Pause / Leave: ivory paper tiles too. Direct children only, so the leave dialog's buttons keep their style.
+const TEXT_TILE = [
+  'flex items-center gap-2',
+  '[&>button]:h-11 [&>button]:rounded-xl [&>button]:bg-lc-ivory [&>button]:px-3.5 [&>button]:font-serif [&>button]:text-base [&>button]:font-semibold [&>button]:text-lc-ink',
+  '[&>button]:border-0 [&>button]:shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)] [&>button:hover]:bg-lc-ivory [&>button:hover]:brightness-95',
+].join(' ');
+// The popover sits inside PILL: its rows are not tiles.
+const SHEET_ROW = '[&_button]:h-auto [&_button]:min-w-0 [&_button]:rounded-lg [&_button]:bg-transparent [&_button]:shadow-none [&_button:hover]:bg-black/10';
 
 export function CornerControls({ roomCode, leave, onPause, pauseBusy, theme, onThemeChange }: CornerControlsProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const [hidePhoto, setHidePhoto] = useState(readHidePhoto);
+  // Applied by the server on the next hello (reconnect or reload).
+  const toggleHidePhoto = () => { writeHidePhoto(!hidePhoto); setHidePhoto(!hidePhoto); };
 
   useEffect(() => {
     if (!open) return;
@@ -49,19 +67,21 @@ export function CornerControls({ roomCode, leave, onPause, pauseBusy, theme, onT
   return (
     <>
       {roomCode && (
-        <div className="absolute left-3 top-3 z-40 rounded-xl bg-black/40 px-3 py-2 text-sm font-bold text-white">
+        <div className="absolute left-3 top-3 z-40 flex h-11 items-center rounded-xl bg-lc-ivory px-3.5 font-serif text-base font-semibold text-lc-ink shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)]">
           {t.game.room(roomCode)}
         </div>
       )}
       <div className="absolute right-3 top-3 z-40 flex flex-wrap items-center justify-end gap-2">
-        {onPause && (
-          <Button size="sm" variant="outline" disabled={pauseBusy} onClick={onPause}>{t.game.pause}</Button>
-        )}
-        {leave && (
-          <Suspense fallback={null}>
-            <LeaveRoomButton roomId={leave.roomId} canBecomeAudience={leave.canBecomeAudience} />
-          </Suspense>
-        )}
+        <div className={TEXT_TILE}>
+          {onPause && (
+            <Button size="sm" variant="outline" disabled={pauseBusy} onClick={onPause}>{t.game.pause}</Button>
+          )}
+          {leave && (
+            <Suspense fallback={null}>
+              <LeaveRoomButton roomId={leave.roomId} canBecomeAudience={leave.canBecomeAudience} />
+            </Suspense>
+          )}
+        </div>
         <div className={PILL}>
           <SoundToggle />
           <LanguageToggle />
@@ -77,7 +97,7 @@ export function CornerControls({ roomCode, leave, onPause, pauseBusy, theme, onT
               <Settings className="h-4 w-4" aria-hidden />
             </Button>
             {open && (
-              <div role="group" aria-label={t.game.tableTheme} className="absolute right-0 top-full mt-2 w-44 rounded-xl border border-white/15 bg-[rgba(20,14,24,.95)] p-2 text-white shadow-xl">
+              <div role="group" aria-label={t.game.tableTheme} className={cn('absolute right-0 top-full z-50 mt-2 w-60 rounded-xl bg-lc-ivory p-2 text-lc-ink', SHEET_ROW)} style={{ backgroundImage: 'var(--paper-grain)', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.14), var(--paper-lift)' }}>
                 <div className="px-2 pb-1 text-xs font-bold opacity-70">{t.game.tableTheme}</div>
                 {TABLE_THEMES.map((id) => (
                   <button
@@ -86,14 +106,27 @@ export function CornerControls({ roomCode, leave, onPause, pauseBusy, theme, onT
                     aria-pressed={id === theme}
                     onClick={() => { onThemeChange(id); setOpen(false); }}
                     className={cn(
-                      'flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-semibold hover:bg-white/10',
-                      id === theme && 'bg-white/15',
+                      'flex w-full items-center gap-2 px-2 py-2 text-left text-sm font-semibold',
+                      id === theme && '[&]:bg-black/10',
                     )}
                   >
-                    <span aria-hidden className="h-5 w-5 rounded-full border-2 border-white" style={{ background: SWATCH[id] }} />
+                    <span aria-hidden className="h-5 w-5 rounded-full border-2 border-lc-ivory shadow-[0_0_0_1px_rgba(0,0,0,.2)]" style={{ background: SWATCH[id] }} />
                     {t.game.themes[id]}
                   </button>
                 ))}
+                <SeasonPicker inline />
+                {leave && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={hidePhoto}
+                    onClick={toggleHidePhoto}
+                    className="mt-1 flex w-full items-center gap-2 border-t border-dashed border-black/20 px-2 py-2 text-left text-sm font-semibold"
+                  >
+                    <span aria-hidden className={cn('h-4 w-4 shrink-0 rounded border-2 border-lc-ink', hidePhoto && 'bg-lc-ink')} />
+                    {t.game.useDrawings}
+                  </button>
+                )}
               </div>
             )}
           </div>

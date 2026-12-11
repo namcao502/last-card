@@ -4,7 +4,8 @@ import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
 import { useServerNow } from '../source/useServerNow';
 import { PieTimer } from './TurnTimer';
-import { archSeatPos, avatarFor } from './layout';
+import { PlayerAvatar } from '../PlayerAvatar';
+import { archSeatPos } from './layout';
 import type { SeatRow, PresenceInfo } from '@/lib/hooks/useRoom';
 
 interface SeatsProps {
@@ -43,7 +44,7 @@ export function Seats({ seats, myId, presence, deadline, callout }: SeatsProps) 
               <span
                 key={ring.key}
                 aria-hidden
-                className="seat-ring pointer-events-none absolute left-1/2 top-0 h-[50px] w-[50px] -translate-x-1/2 rounded-full border-[3px] border-[var(--frame2)] sm:h-16 sm:w-16"
+                className="seat-ring pointer-events-none absolute left-1/2 top-0 h-[50px] w-[50px] -translate-x-1/2 rounded-full border-[3px] border-dashed border-[var(--frame2)] sm:h-16 sm:w-16"
               />
             )}
             <SeatAvatar seat={s} offline={offline} lastSeen={presence[s.id]?.lastSeen} deadline={s.turn ? deadline : null} />
@@ -100,9 +101,10 @@ function CardFan({ count }: { count: number }) {
       {Array.from({ length: shown }, (_, i) => (
         <i
           key={i}
-          className="absolute -left-[11px] -top-[38px] h-[34px] w-[22px] rounded-[5px] border-2 border-white sm:-left-[15px] sm:-top-[46px] sm:h-[42px] sm:w-[30px] sm:rounded-md"
+          className="absolute -left-[11px] -top-[38px] h-[34px] w-[22px] rounded-[5px] border-2 border-lc-ivory sm:-left-[15px] sm:-top-[46px] sm:h-[42px] sm:w-[30px]"
           style={{
-            background: 'repeating-linear-gradient(135deg, var(--frame) 0 5px, color-mix(in oklab, var(--frame), #000 18%) 5px 10px)',
+            background: 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.18) 3px 4px), var(--frame)',
+            boxShadow: 'var(--paper-lift)',
             transform: `rotate(${(i - (shown - 1) / 2) * 12}deg)`,
             transformOrigin: '50% 120%',
           }}
@@ -126,24 +128,24 @@ function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
   return (
     <div
       role="group"
-      aria-label={`${seat.name}${seat.isBot ? ' 🤖' : ''}`}
+      aria-label={`${seat.name}${seat.isBot ? ' Bot' : ''}`}
       aria-current={seat.turn ? 'true' : undefined}
       className={cn('relative flex flex-col items-center text-center', (offline || out) && 'opacity-60')}
     >
       {!out && <CardFan count={seat.handCount} />}
       <div
         className={cn(
-          'relative grid h-[50px] w-[50px] place-items-center rounded-full border-4 bg-white text-2xl shadow-[0_6px_14px_rgba(0,0,0,.35)] sm:h-16 sm:w-16 sm:text-[32px]',
-          seat.turn && !out ? 'border-white shadow-[0_0_0_4px_var(--frame2),0_0_24px_var(--frame2)]' : 'border-[var(--frame2)]',
+          'relative grid h-[50px] w-[50px] place-items-center rounded-full border-4 border-[var(--frame2)] bg-lc-ivory shadow-[0_8px_14px_-6px_rgba(0,0,0,.5)] sm:h-16 sm:w-16',
+          seat.turn && !out && 'border-lc-ivory shadow-[0_0_0_3px_var(--frame2),0_0_22px_var(--frame2)]',
         )}
       >
-        <span aria-hidden>{avatarFor(seat.id, seat.isBot)}</span>
+        <PlayerAvatar id={seat.id} name={seat.name} photoUrl={seat.photoUrl} className="h-full w-full" />
         {seat.turn && !out && <PieTimer deadline={deadline} />}
         {!out && (
           <span
             className={cn(
-              'absolute -bottom-1 -right-1.5 rounded-full border-2 border-[var(--frame2)] bg-[var(--pill)] px-1.5 text-[11px] font-black leading-tight text-[var(--ink)]',
-              lastCard && 'seat-pop border-white bg-lc-red text-white',
+              'absolute -bottom-1 -right-1.5 min-w-[22px] rounded-full bg-lc-ink px-1.5 text-[12px] font-bold leading-[22px] text-lc-ivory shadow-[0_0_0_2px_var(--color-lc-ivory)]',
+              lastCard && 'seat-pop bg-lc-red',
             )}
             aria-label={t.game.cardsCount(seat.handCount)}
           >
@@ -151,7 +153,13 @@ function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
           </span>
         )}
       </div>
-      <div className="mt-1.5 max-w-[84px] truncate text-xs font-extrabold [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">{seat.name}</div>
+      <div
+        className="mt-2 flex max-w-[96px] items-center gap-1 rounded bg-lc-ivory px-2 py-px text-xs font-semibold text-lc-ink"
+        style={{ boxShadow: 'var(--paper-lift)' }}
+      >
+        <span className="truncate">{seat.name}</span>
+        {seat.isBot && <em className="rounded-[3px] bg-lc-ink px-1 text-[9px] font-bold not-italic tracking-[.08em] text-lc-ivory">BOT</em>}
+      </div>
       {out && <div className="text-[10px] font-bold text-lc-red">{t.game.audience}</div>}
       {offline && <ReconnectCountdown lastSeen={lastSeen} />}
       {seat.turn && !out && <span className="sr-only">{t.game.waitingFor(seat.name)}</span>}

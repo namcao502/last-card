@@ -17,24 +17,35 @@ export function Mascot({ cheerKey }: MascotProps) {
   }, [cheerKey]);
 
   return (
-    <svg
+    <div
       key={cheering}
       onAnimationEnd={() => { if (cheering > 0) setCheering(0); }}
-      aria-hidden="true"
-      viewBox="0 0 100 100"
       className={cn(
-        'absolute left-[63%] top-3 z-[5] h-[76px] w-[76px] -translate-x-1/2',
+        'absolute left-[63%] top-3 z-[5] h-[76px] w-[76px] -translate-x-1/2 drop-shadow-[0_6px_6px_rgba(50,30,20,.35)]',
         cheering > 0 ? 'table-mascot-cheer' : 'table-mascot',
       )}
     >
-      <ellipse cx="50" cy="60" rx="34" ry="30" fill="var(--frame2)" stroke="#2a1d2a" strokeWidth="4" />
-      <path d="M24 40 L30 16 L42 34 Z M76 40 L70 16 L58 34 Z" fill="var(--frame2)" stroke="#2a1d2a" strokeWidth="4" strokeLinejoin="round" />
-      <circle cx="38" cy="56" r="6" fill="#2a1d2a" />
-      <circle cx="62" cy="56" r="6" fill="#2a1d2a" />
-      <circle cx="40" cy="54" r="2" fill="#fff" />
-      <circle cx="64" cy="54" r="2" fill="#fff" />
-      <path d="M42 70 Q50 78 58 70" fill="none" stroke="#2a1d2a" strokeWidth="4" strokeLinecap="round" />
-      <rect x="66" y="66" width="22" height="30" rx="4" fill="#fff" stroke="#2a1d2a" strokeWidth="3" transform="rotate(18 77 81)" />
-    </svg>
+      <svg aria-hidden="true" viewBox="0 0 100 100" className="h-full w-full">
+        <g fill="var(--color-lc-ivory)" stroke="var(--color-lc-ivory)" strokeWidth="12" strokeLinejoin="round">
+          <path d="M24 40 L30 16 L42 34 Z M76 40 L70 16 L58 34 Z" />
+          <ellipse cx="50" cy="60" rx="34" ry="30" />
+          <rect x="66" y="66" width="22" height="30" rx="4" transform="rotate(18 77 81)" />
+        </g>
+        <g stroke="#2a1d1f" strokeWidth="3" strokeLinejoin="round" fill="var(--frame2)">
+          <path d="M24 40 L30 16 L42 34 Z M76 40 L70 16 L58 34 Z" />
+          <ellipse cx="50" cy="60" rx="34" ry="30" />
+        </g>
+        <path d="M30 70 Q34 66 38 70 M62 70 Q66 66 70 70" fill="none" stroke="var(--color-lc-red)" strokeWidth="2" opacity=".6" />
+        <circle cx="38" cy="56" r="5.5" fill="#2a1d1f" />
+        <circle cx="62" cy="56" r="5.5" fill="#2a1d1f" />
+        <circle cx="40" cy="54" r="1.8" fill="var(--color-lc-ivory)" />
+        <circle cx="64" cy="54" r="1.8" fill="var(--color-lc-ivory)" />
+        <path d="M43 69 Q50 76 57 69" fill="none" stroke="#2a1d1f" strokeWidth="3.5" strokeLinecap="round" />
+        <rect x="66" y="66" width="22" height="30" rx="4" fill="var(--color-lc-ivory)" stroke="#2a1d1f" strokeWidth="3" transform="rotate(18 77 81)" />
+        <rect x="70" y="70" width="14" height="22" rx="2" fill="var(--color-lc-red)" transform="rotate(18 77 81)" />
+      </svg>
+      {/* The seasonal piece (a hat, a blossom...) set by html[data-season] in globals.css. */}
+      <span aria-hidden className="mascot-piece" />
+    </div>
   );
 }

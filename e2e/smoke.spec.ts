@@ -6,15 +6,25 @@ import { test, expect } from '@playwright/test';
 test.describe('Landing page', () => {
   test('renders the hero and CTAs', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Race to your last card');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Empty your hand first');
+    await expect(page.getByRole('link', { name: 'Play vs bots' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Create a Room' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Browse Rooms' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Join with Code' })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Room code' })).toBeVisible();
+  });
+
+  test('joining by code opens the join dialog with the code filled', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('textbox', { name: 'Room code' }).fill('abcd');
+    await page.getByRole('button', { name: 'Join', exact: true }).click();
+    await expect(page).toHaveURL(/\?join&code=ABCD/);
+    await expect(page.getByText('Join a room', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Room code').last()).toHaveValue('ABCD');
   });
 
   test('has the anchored one-page sections', async ({ page }) => {
     await page.goto('/');
-    for (const id of ['how-to-play', 'about']) {
+    for (const id of ['how-to-play', 'cards', 'about']) {
       await expect(page.locator(`#${id}`)).toBeAttached();
     }
   });
@@ -58,7 +68,7 @@ test.describe('Legacy /play routes redirect to home dialogs', () => {
 test('language toggle switches the page to Vietnamese', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Switch language' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Về đích với lá bài cuối');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Đánh hết bài trước');
 });
 
 test.describe('Legal pages', () => {

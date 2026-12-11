@@ -6,6 +6,7 @@ import { CardIcon, hasCardIcon } from '@/lib/card-icons';
 import { cardInfo } from '@/lib/card-info';
 import { useT } from '@/lib/i18n/context';
 import type { Dict } from '@/lib/i18n';
+import { PlayerAvatar } from '../PlayerAvatar';
 import { PieTimer } from './TurnTimer';
 import type { Hint } from './hint';
 
@@ -13,7 +14,7 @@ interface HintPillProps {
   hint: Hint;
   /** Ready-made text for the duel / bomb hints (they name seats, so the caller builds it). */
   message: string;
-  avatar: string | null;
+  avatar: { id: string; name: string; photoUrl?: string } | null;
   /** Turn deadline while it is my actionable turn, else null (no pie). */
   deadline: number | null;
 }
@@ -21,7 +22,7 @@ interface HintPillProps {
 function Chip({ color, children }: { color: CardColor; children: ReactNode }) {
   return (
     <span
-      className="inline-grid h-6 min-w-6 place-items-center rounded-lg border-2 border-white px-1 text-sm font-black sm:h-[30px] sm:min-w-[30px] sm:text-base"
+      className="inline-grid h-6 min-w-6 place-items-center rounded-lg border-2 border-lc-ivory px-1 font-serif text-sm font-black sm:h-[30px] sm:min-w-[30px] sm:text-base"
       style={{ backgroundColor: CARD_COLORS[color], color: color === 'yellow' ? COLORS.ink : COLORS.white }}
     >
       {children}
@@ -39,7 +40,7 @@ function topFace(card: Card, t: Dict): ReactNode {
 }
 
 const Small = ({ children }: { children: ReactNode }) => (
-  <small className="text-[10px] font-extrabold tracking-[0.06em] opacity-80 sm:text-[11px]">{children}</small>
+  <small className="font-sans text-[10px] font-extrabold tracking-[0.06em] text-lc-ink/60 sm:text-[11px]">{children}</small>
 );
 
 /** Plain-text equivalent of the pill for screen readers (the visual pieces are aria-hidden). */
@@ -84,7 +85,7 @@ function HintBody({ hint, message }: { hint: Hint; message: string }) {
       return <><Small>{h.drawUntil}</Small><Chip color={hint.color}>{CARD_SUITS[hint.color]}</Chip></>;
     case 'duel':
     case 'bomb':
-      return <span className="text-xs sm:text-sm">{message}</span>;
+      return <span className="text-base sm:text-xl">{message}</span>;
     case 'pickColor':
       return (
         <>
@@ -102,8 +103,8 @@ export function HintPill({ hint, message, avatar, deadline }: HintPillProps) {
   return (
     <div className="flex shrink-0 items-center justify-center gap-2">
       {avatar && (
-        <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border-[3px] border-[var(--frame2)] bg-white text-lg">
-          <span aria-hidden>{avatar}</span>
+        <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border-[3px] border-[var(--frame2)] bg-lc-ivory">
+          <PlayerAvatar id={avatar.id} name={avatar.name} photoUrl={avatar.photoUrl} className="h-full w-full" />
           <PieTimer deadline={deadline} />
         </span>
       )}
@@ -111,9 +112,10 @@ export function HintPill({ hint, message, avatar, deadline }: HintPillProps) {
         data-testid="hint-pill"
         aria-live="polite"
         className={cn(
-          'flex min-w-0 max-w-full items-center gap-1.5 rounded-3xl border-[3px] sm:rounded-full bg-[var(--pill)] px-3 py-1 font-black text-[var(--ink)] sm:gap-2.5 sm:px-[18px] sm:py-1.5',
+          'flex min-w-0 max-w-full items-center gap-1.5 rounded-3xl border-[3px] bg-lc-ivory px-3 py-1 font-serif text-base font-black text-lc-ink shadow-[var(--paper-lift)] sm:gap-2.5 sm:rounded-full sm:px-[18px] sm:py-1.5 sm:text-xl',
           hint.kind === 'stack' ? 'hint-stack border-lc-red' : 'border-[var(--frame2)]',
         )}
+        style={{ backgroundImage: 'var(--paper-grain)' }}
       >
         <span className="sr-only">{hintText(hint, message, t)}</span>
         <span aria-hidden className="flex flex-wrap items-center justify-center gap-x-1.5 sm:gap-x-2.5"><HintBody hint={hint} message={message} /></span>

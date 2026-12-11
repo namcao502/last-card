@@ -95,7 +95,7 @@ export function GameLog({ log, seats, embedded }: { log: readonly LogEntry[]; se
   return (
     <div className={embedded ? 'flex h-full min-h-0 flex-col' : 'flex h-[440px] flex-col rounded-xl border bg-card'}>
       {!embedded && <div className="border-b px-4 py-3 font-bold">{t.game.historyTitle}</div>}
-      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-4 py-3">
+      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-auto px-4 py-1 [&>*]:border-b [&>*]:border-dashed [&>*]:border-black/15 [&>*]:py-2">
         {entries.length === 0 && <p className="text-sm text-muted-foreground">{t.game.emptyHistory}</p>}
         {blocks.map((b) =>
           b.stackId != null ? (

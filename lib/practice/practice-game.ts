@@ -47,7 +47,7 @@ export function nextBotMove(state: GameState): Move | null {
   return player && player.isBot ? safeBotMove(state, player.id) : null;
 }
 
-export function toView(state: GameState): { meta: RoomMeta; seats: SeatRow[]; pub: PublicState; hand: HandState } {
+export function toView(state: GameState, myPhotoUrl?: string): { meta: RoomMeta; seats: SeatRow[]; pub: PublicState; hand: HandState } {
   const v = redactFor(state, null);
   // Same fields as the server's public node, plus phase/pendingUntil/recycleCopies the table reads.
   const pub: PublicState = { ...v, log: v.log.slice(-PROJECTED_LOG), turnDeadline: null };
@@ -55,6 +55,7 @@ export function toView(state: GameState): { meta: RoomMeta; seats: SeatRow[]; pu
   const seats: SeatRow[] = state.players.map((p, i) => ({
     id: p.id, name: p.name, isBot: p.isBot, seatIndex: i, connected: true,
     handCount: p.hand.length, status: p.status, turn: current === p.id,
+    ...(p.id === PRACTICE_ME && myPhotoUrl ? { photoUrl: myPhotoUrl } : {}),
   }));
   const me = state.players.find((p) => p.id === PRACTICE_ME)!;
   const meta: RoomMeta = {

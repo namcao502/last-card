@@ -49,13 +49,16 @@ function claimPlayerEntry(room: RoomHost, uid: string): void {
   room.putParticipants({ ...participants, [uid]: { playerEntries: n + 1 } });
 }
 
-function join(room: RoomHost, uid: string, args: { name?: string; role?: 'player' | 'audience' }): ActionOutcome {
+function join(
+  room: RoomHost, uid: string, args: { name?: string; role?: 'player' | 'audience' }, photoUrl: string | null,
+): ActionOutcome {
   const meta = requireMeta(room);
   const name = String(args.name ?? 'Player').slice(0, 20);
   const seats = room.seats();
   const existing = seats[uid];
   const seatFor = (isAudience: boolean, seatIndex: number): SeatRecord => ({
     name, isBot: false, seatIndex, isAudience, connected: true, handCount: 0, status: isAudience ? 'out' : 'active', turn: false,
+    ...(photoUrl !== null ? { photoUrl } : {}),
   });
 
   if (args.role === 'audience') {
@@ -76,6 +79,17 @@ function join(room: RoomHost, uid: string, args: { name?: string; role?: 'player
   // Seat metadata first; in a live game the engine then projects hand count / status / turn over it.
   if (LIVE_PHASES.has(meta.phase)) room.applyGame((s) => seatPlayer(s, { id: uid, name, isBot: false }));
   return 'changed';
+}
+
+/** Seats with `uid`'s photo set (or removed when null); the same object when nothing changes. */
+export function withSeatPhoto(
+  seats: Record<string, SeatRecord>, uid: string, photoUrl: string | null,
+): Record<string, SeatRecord> {
+  const seat = seats[uid];
+  if (!seat || (seat.photoUrl ?? null) === photoUrl) return seats;
+  const next: SeatRecord = { ...seat, photoUrl: photoUrl ?? undefined };
+  if (photoUrl === null) delete next.photoUrl; // drop the key rather than store undefined
+  return { ...seats, [uid]: next };
 }
 
 function addBot(room: RoomHost, uid: string): ActionOutcome {
@@ -161,12 +175,12 @@ function leave(room: RoomHost, uid: string): ActionOutcome {
 
 /** What an action asks the RoomDO to do besides replying: push state, tear down, peek, broadcast chat. */
 export interface ActionResult { outcome: ActionOutcome; peek?: Peek; chat?: ChatMsg }
-export interface ActionContext { now: number; newSeed: () => string }
+export interface ActionContext { now: number; newSeed: () => string; photoUrl?: string | null }
 
 /** Run one action for `uid`. Throws ActionError with the client-facing message. */
 export function runAction(room: RoomHost, uid: string, action: Action, ctx: ActionContext): ActionResult {
   switch (action.action) {
-    case 'join': return { outcome: join(room, uid, action.args) };
+    case 'join': return { outcome: join(room, uid, action.args, ctx.photoUrl ?? null) };
     case 'addBot': return { outcome: addBot(room, uid) };
     case 'removeBot': return { outcome: removeBot(room, uid, action.args.botId) };
     case 'becomeAudience': return { outcome: becomeAudience(room, uid) };

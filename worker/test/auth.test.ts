@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWTVerifyGetKey } from 'jose';
-import { HttpError, verifyIdToken } from '../src/auth';
+import { HttpError, safePhotoUrl, verifyIdToken } from '../src/auth';
 import { emulatorToken, PROJECT_ID } from './helpers';
 
 const emulatorEnv = { FIREBASE_PROJECT_ID: PROJECT_ID, AUTH_EMULATOR: 'true' };
@@ -18,7 +18,7 @@ async function statusOf(p: Promise<unknown>): Promise<number> {
 describe('verifyIdToken (emulator mode)', () => {
   it('accepts a Google token and returns its uid', async () => {
     const user = await verifyIdToken(emulatorToken({ sub: 'alice' }), emulatorEnv);
-    expect(user).toEqual({ uid: 'alice', provider: 'google.com' });
+    expect(user).toEqual({ uid: 'alice', provider: 'google.com', photoUrl: null });
   });
   it('rejects a missing token with 401', async () => {
     expect(await statusOf(verifyIdToken('', emulatorEnv))).toBe(401);
@@ -36,6 +36,33 @@ describe('verifyIdToken (emulator mode)', () => {
   });
   it('rejects unsigned tokens outside emulator mode', async () => {
     expect(await statusOf(verifyIdToken(emulatorToken({ sub: 'x' }), prodEnv))).toBe(401);
+  });
+});
+
+describe('safePhotoUrl', () => {
+  it('safePhotoUrl_AcceptsGoogleusercontent', () => {
+    const url = 'https://lh3.googleusercontent.com/a/x=s96-c';
+    expect(safePhotoUrl(url)).toBe(url);
+  });
+  it('safePhotoUrl_RejectsOtherHostsAndHttp', () => {
+    expect(safePhotoUrl('http://lh3.googleusercontent.com/a/x')).toBeNull();
+    expect(safePhotoUrl('https://evil.com/x.png')).toBeNull();
+    expect(safePhotoUrl('https://googleusercontent.com.evil.com/x')).toBeNull();
+    expect(safePhotoUrl(42)).toBeNull();
+    expect(safePhotoUrl('not a url')).toBeNull();
+    expect(safePhotoUrl(`https://lh3.googleusercontent.com/${'a'.repeat(1100)}`)).toBeNull();
+  });
+});
+
+describe('verifyIdToken photo', () => {
+  it('verifyIdToken_ReturnsPhotoUrl', async () => {
+    const picture = 'https://lh3.googleusercontent.com/a/x=s96-c';
+    const user = await verifyIdToken(emulatorToken({ sub: 'alice', picture }), emulatorEnv);
+    expect(user.photoUrl).toBe(picture);
+  });
+  it('verifyIdToken_UnsafePicture_PhotoUrlNull', async () => {
+    const user = await verifyIdToken(emulatorToken({ sub: 'alice', picture: 'https://evil.com/x.png' }), emulatorEnv);
+    expect(user.photoUrl).toBeNull();
   });
 });
 

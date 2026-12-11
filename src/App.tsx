@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { useSeason } from '@/lib/season/setting';
 import { HomePage } from './pages/HomePage';
 
 // Lazy: the game/lobby pulls in the Firebase database + functions SDKs, which the landing page must not load.
@@ -9,6 +10,13 @@ const PracticePage = lazy(() => import('./pages/PracticePage').then((m) => ({ de
 const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
 
 export function App() {
+  const { season } = useSeason();
+  // Drives the seasonal accent and the mascot piece in globals.css.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (season === null) root.removeAttribute('data-season');
+    else root.setAttribute('data-season', season);
+  }, [season]);
   return (
     <ErrorBoundary>
       <Suspense fallback={null}>

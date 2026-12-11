@@ -9,10 +9,10 @@ import { GameSourceContext, type GameSourceValue } from './GameSource';
 const BOT_DELAY_MS = 900;
 const NO_PRESENCE = {};
 
-interface PracticeGameSourceProps { botCount: number; myName: string; seed?: string; children: ReactNode }
+interface PracticeGameSourceProps { botCount: number; myName: string; myPhotoUrl?: string; seed?: string; children: ReactNode }
 
 /** In-browser game source: runs the engine locally with bots, no Firebase. */
-export function PracticeGameSource({ botCount, myName, seed, children }: PracticeGameSourceProps) {
+export function PracticeGameSource({ botCount, myName, myPhotoUrl, seed, children }: PracticeGameSourceProps) {
   const t = useT();
   const navigate = useNavigate();
   const [state, setState] = useState<GameState>(() => startPractice(botCount, myName, seed ?? crypto.randomUUID()));
@@ -46,7 +46,7 @@ export function PracticeGameSource({ botCount, myName, seed, children }: Practic
     setState(startPractice(botCount, myName, crypto.randomUUID()));
   }, [botCount, myName]);
 
-  const view = useMemo(() => toView(state), [state]);
+  const view = useMemo(() => toView(state, myPhotoUrl), [state, myPhotoUrl]);
   const value = useMemo<GameSourceValue>(() => ({
     mode: 'practice',
     roomId: 'practice',

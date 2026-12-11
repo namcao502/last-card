@@ -22,6 +22,7 @@
 - [ ] Trang chủ đúng bố cục mockup giấy: header, hero 2 cột + xấp bài, ô nhập mã ngay trên trang, Cách chơi 01/02/03, Lá đặc biệt 4x2, Có gì hay?, thẻ "Mỗi ván chỉ khoảng năm phút.", footer; mobile 1 cột, lưới lá 2 cột.
 - [ ] Ô "Có mã phòng?" điền 4 ký tự rồi Vào -> mở dialog vào phòng đã điền sẵn mã.
 - [ ] Chữ tiếng Việt toàn app đọc tự nhiên (không còn "chồng rút", "Neon đêm", câu dịch máy); key i18n giữ nguyên, EN/VI cùng bộ key.
+- [ ] Mùa từ Workday (8 mùa, mặc định "Theo ngày"): hạt rơi trên trang chủ và trên trời bàn chơi (không che lá), màu nút chính theo mùa, món trang trí trên đầu mèo; chọn ở header trang chủ và cài đặt bàn.
 - [ ] `test:web`, `test:worker`, `test:engine`, `test:e2e`, `test:e2e:gameplay`, `typecheck`, `typecheck:worker`, `lint` đều xanh; deploy lên lastcard.workday.com.de.
 
 **Architecture:** Token giấy + font ở `src/globals.css`; lá bài/lá úp dùng chung `GameCard`/`CardBack` nên đổi một chỗ là cả app đổi. Avatar: server gắn `photoUrl` vào `SeatRow` lúc hello/join từ token đã verify; client vẽ qua một component `PlayerAvatar` có fallback Notionists (`@dicebear/core` + `@dicebear/styles`, sinh tại chỗ, không gọi API ngoài).
@@ -246,6 +247,36 @@ export function JoinCodeForm(): JSX.Element;
 - Test parity key EN/VI hiện có (nếu có) xanh; `npm run test:web` xanh.
 - Đọc lại toàn bộ `vi.ts` một lượt, không còn "chồng rút", "Neon".
 
+### Task 7: Seasons from Workday -- particles, accent, mascot piece
+
+User chọn (2026-12-11): mùa là lớp phủ riêng, giữ 3 màu bàn; hiện ở cả trang chủ và bàn chơi.
+
+**Files:**
+- Create: `lib/season/season.ts` -- port từ `C:\Project\Workday\packages\core\src\season.ts`: `Season`, `SEASONS`, bảng `TET_DAYS`/`MID_AUTUMN_DAYS`, `tetDate`, `midAutumnDate`, `seasonForDate`, cộng `addDays` tối thiểu (từ `zonedDate.ts`). Bỏ `shuffle`, `SeasonEffects`.
+- Create: `lib/season/particles.ts`, `lib/season/drawParticle.ts` -- copy từ `Workday\packages\client\src\season\`, đổi import `Season` sang `./season`; copy kèm `particles.test.ts`.
+- Create: `lib/season/setting.ts` -- `SEASON_KEY = 'lc-season'`, `SeasonSetting = 'off' | 'auto' | Season`, `readSeasonSetting()` (mặc định `'auto'`, giá trị rác -> `'auto'`), `writeSeasonSetting()`, hook `useSeason(): { setting, season: Season | null, setSetting }` (season tính từ ngày local của trình duyệt, đọc lại mỗi giờ như `useActiveSeason`; đồng bộ giữa các component qua event `storage` + một custom event).
+- Create: `components/season/SeasonLayer.tsx` -- port `SeasonLayer` (không có burst): prop `contained?: boolean`; `contained` thì canvas đo theo phần tử cha (`ResizeObserver`) và `position: absolute`, không thì `fixed inset-0`. `pointer-events: none`, `aria-hidden`. Mật độ: màn hẹp (<640px) 0.4, còn lại 1. `prefers-reduced-motion` hoặc `season === null` -> không vẽ.
+- Create: `components/season/SeasonPicker.tsx` -- danh sách: Tắt / Theo ngày / 8 mùa; nút giấy nhỏ (icon lá) mở popover, hoặc biến thể `inline` để nhúng trong popover cài đặt bàn.
+- Modify: `src/App.tsx` (hoặc root layout) -- đặt `html[data-season]` theo `season` (xoá attribute khi null).
+- Modify: `src/pages/HomePage.tsx` -- `<SeasonLayer />` fixed phủ trang (dưới dialog, `z-index` dưới header sticky không cần: không nhận click).
+- Modify: `components/game/table/Stage.tsx` -- `<SeasonLayer contained />` nằm trên trời + đồi, DƯỚI vòm và mặt bàn: hạt không bao giờ che lá bài.
+- Modify: `components/game/table/Mascot.tsx` -- thêm `<span className="mascot-piece" />` trên đầu mèo; CSS theo `html[data-season=...]` dùng đúng các data-URI SVG trong `Workday\packages\client\src\styles\season.css` (`.notice-bell::after`: mũ Noel, nắp tuyết, cành đào, mặt trời, bí ngô, bao lì xì, lồng đèn sao, mây mưa).
+- Modify: `components/marketing/SiteHeader.tsx` -- `SeasonPicker` cạnh `ThemeToggle`.
+- Modify: `components/game/table/CornerControls.tsx` -- `SeasonPicker inline` trong popover cài đặt.
+- Modify: `src/globals.css` -- màu nhấn theo mùa: `html[data-season=x]` đặt `--primary`/`--ring` (sáng) và `html.dark[data-season=x]` (tối) theo các giá trị oklch `--accent` trong `season.css` của Workday; `.mascot-piece` + 8 ảnh.
+- Modify: `lib/i18n/vi.ts`, `lib/i18n/en.ts` -- `season.title` ("Mùa"/"Season"), `season.off` ("Tắt"/"Off"), `season.auto` ("Theo ngày"/"By date"), 8 tên: Xuân, Hè, Thu, Đông, Giáng sinh, Tết, Trung thu, Mùa mưa / Spring, Summer, Autumn, Winter, Christmas, Tet, Mid-Autumn, Rainy season.
+- Test: `lib/season/season.test.ts`, `lib/season/particles.test.ts` (copy), `lib/season/setting.test.ts`.
+
+**Logic:**
+- Màu bàn (`--frame`, `--sky*`...) KHÔNG đổi theo mùa; mùa chỉ đổi `--primary`, hạt rơi, món trên đầu mèo.
+- Nút chính trang chủ vẫn đủ tương phản: dùng đúng giá trị Workday đã canh 4.5:1 (sáng L<=0.48, tối dùng bậc sáng hơn với chữ tối).
+- Trên bàn chơi mật độ hạt luôn dùng mức 0.4 (đỡ rối mắt khi chơi).
+
+**Tests:**
+- `seasonForDate_Christmas` ("2026-12-11" -> christmas), `_WinterAfterChristmas` ("2026-12-28" -> winter), `_Tet` ("2026-02-17" -> tet), `_MidAutumn` ("2026-09-25" -> midautumn), `_Summer` ("2026-07-01" -> summer).
+- `readSeasonSetting_DefaultsToAuto`, `_RejectsJunk`, `_ReadsSavedSeason`.
+- Test particles copy từ Workday xanh.
+
 ---
 
-Sau Task 6: chạy `typecheck`, `typecheck:worker`, `lint`, `test:engine`, `test:web`, `test:worker`, `npm run build`, `test:e2e`, `test:e2e:gameplay` (Java 21 trên PATH), rồi `npm run cf:deploy` và kiểm tra trực tiếp trên lastcard.workday.com.de (trang chủ, practice, đăng nhập Google thấy ảnh mình).
+Sau Task 7: chạy `typecheck`, `typecheck:worker`, `lint`, `test:engine`, `test:web`, `test:worker`, `npm run build`, `test:e2e`, `test:e2e:gameplay` (Java 21 trên PATH), rồi `npm run cf:deploy` và kiểm tra trực tiếp trên lastcard.workday.com.de (trang chủ, practice, đăng nhập Google thấy ảnh mình).

@@ -9,6 +9,8 @@ export type RoomPhase = 'lobby' | 'playing' | 'duel' | 'bombResponse' | 'gameOve
 export interface SeatRow {
   id: string; name: string; isBot: boolean; seatIndex: number; connected: boolean; handCount: number;
   status: 'active' | 'out'; turn: boolean; isAudience?: boolean;
+  /** Google profile photo (googleusercontent.com https URL); absent for bots and players hiding it. */
+  photoUrl?: string;
 }
 export interface RoomMeta { code: string; hostId: string; phase: RoomPhase; maxPlayers: number; config: RuleConfig; paused?: boolean }
 // Adds the server-set turn-timer deadline to the redacted public view.
@@ -87,7 +89,7 @@ export const actionSchema = z.discriminatedUnion('action', [
 export type Action = z.infer<typeof actionSchema>;
 export type ActionName = Action['action'];
 
-export const helloMessageSchema = z.object({ type: z.literal('hello'), token: z.string().min(1).max(4096) });
+export const helloMessageSchema = z.object({ type: z.literal('hello'), token: z.string().min(1).max(4096), hidePhoto: z.boolean().optional() });
 export const actionMessageSchema = z.intersection(
   z.object({ type: z.literal('action'), id: z.string().min(1).max(64) }),
   actionSchema,

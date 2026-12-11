@@ -13,6 +13,7 @@ export const COLORS = {
   black: 'var(--color-lc-black)',
   table: 'var(--color-lc-table)',
   ink: 'var(--color-lc-ink)',
+  ivory: 'var(--color-lc-ivory)',
   white: '#ffffff',
 } as const;
 

@@ -51,7 +51,7 @@ export function GameCard({ card, selected, playable, dimmed, small, onClick, onI
   const underline = card.kind === 'number' && (card.value === 6 || card.value === 9);
   const suit = CARD_SUITS[card.color];
   const cornerMark = (
-    <span className="flex flex-col items-center text-[15px] font-black leading-[1.05]">
+    <span className="flex flex-col items-center font-heading text-[15px] font-bold leading-[1.05]">
       {corner && (
         <span className={cn(underline && 'underline decoration-2 underline-offset-2')}><Glyph text={corner} /></span>
       )}
@@ -59,37 +59,46 @@ export function GameCard({ card, selected, playable, dimmed, small, onClick, onI
     </span>
   );
 
+  const fill = CARD_COLORS[card.color];
+  const textColor = card.color === 'yellow' ? COLORS.ink : COLORS.ivory;
+
+  // Ivory card-stock border (outer), printed colour panel (inset) with a thin inner frame line.
   const content = (
     <span aria-hidden className="contents">
-      {!small && (
-        <>
-          <span className="absolute left-1.5 top-1">{cornerMark}</span>
-          <span className="absolute bottom-1 right-1.5 rotate-180">{cornerMark}</span>
-        </>
-      )}
-      <span className="flex flex-col items-center justify-center leading-none [text-shadow:0_3px_0_rgba(0,0,0,0.15)]">
-        {showIcon ? (
-          <CardIcon card={card} className={small ? 'h-5 w-5' : 'h-12 w-12 sm:h-14 sm:w-14'} />
-        ) : (
-          <Glyph text={value} className={small ? 'text-lg' : 'text-4xl font-black sm:text-5xl'} />
+      <span
+        className={cn('absolute flex items-center justify-center overflow-hidden', small ? 'inset-1 rounded-lg' : 'inset-[5px] rounded-[10px]')}
+        style={{ background: `var(--paper-grain), ${fill}` }}
+      >
+        <span className={cn('pointer-events-none absolute border-current opacity-35', small ? 'inset-[3px] rounded-md border' : 'inset-1 rounded-[7px] border-[1.5px]')} />
+        {!small && (
+          <>
+            <span className="absolute left-1.5 top-1">{cornerMark}</span>
+            <span className="absolute bottom-1 right-1.5 rotate-180">{cornerMark}</span>
+          </>
         )}
+        <span className="flex flex-col items-center justify-center font-heading leading-none [text-shadow:0_3px_0_rgba(0,0,0,0.15)]">
+          {showIcon ? (
+            <CardIcon card={card} className={small ? 'h-5 w-5' : 'h-12 w-12 sm:h-14 sm:w-14'} />
+          ) : (
+            <Glyph text={value} className={small ? 'text-lg' : 'text-4xl font-bold sm:text-5xl'} />
+          )}
+        </span>
       </span>
+      {dimmed && <span className={cn('pointer-events-none absolute inset-0 bg-[rgba(251,246,236,.42)]', small ? 'rounded-xl' : 'rounded-[14px]')} />}
     </span>
   );
 
   const base = cn(
-    'relative flex items-center justify-center rounded-2xl border-[5px] border-white font-extrabold text-white shadow-lg transition-transform duration-150 ease-out',
-    small ? 'h-14 w-10 rounded-xl border-4 text-sm' : CARD_SIZE,
+    'relative flex items-center justify-center rounded-[14px] bg-lc-ivory font-heading font-bold shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)] transition-transform duration-150 ease-out',
+    small ? 'h-14 w-10 rounded-xl text-sm' : CARD_SIZE,
     selected && '-translate-y-4 outline outline-2 outline-lc-yellow',
     playable && !selected && '-translate-y-2 ring-2 ring-lc-yellow/70',
   );
 
-  const fill = CARD_COLORS[card.color];
   const style = {
-    backgroundColor: fill,
-    color: card.color === 'yellow' ? COLORS.ink : COLORS.white,
-    // A filter (not opacity): overlapped hand cards must not show through each other.
-    filter: dimmed ? 'grayscale(.85) brightness(1.05)' : undefined,
+    color: textColor,
+    // A filter plus an opaque wash (not opacity): overlapped hand cards must not show through each other.
+    filter: dimmed ? 'grayscale(.9)' : undefined,
   };
 
   // Long-press to inspect, without interfering with tap-to-select.

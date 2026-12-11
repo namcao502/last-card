@@ -11,7 +11,7 @@ export function ClosingCta() {
         <h2 className="font-heading text-[30px] font-medium tracking-[-0.02em]">{t.closing.title}</h2>
         <p className="mt-1 text-muted-foreground">{t.closing.body}</p>
       </div>
-      <Link to="/practice" className={cn(buttonVariants({ size: 'lg' }), 'h-12 px-6 text-base')}>{t.closing.cta}</Link>
+      <Link to="/?practice" className={cn(buttonVariants({ size: 'lg' }), 'h-12 px-6 text-base')}>{t.closing.cta}</Link>
     </div>
   );
 }

@@ -201,6 +201,10 @@ export const vi: Dict = {
   practice: {
     title: 'Tập với máy',
     botCountLabel: 'Số máy',
+    speedLabel: 'Tốc độ máy đánh',
+    speedSlow: 'Chậm',
+    speedNormal: 'Vừa',
+    speedFast: 'Nhanh',
     start: 'Bắt đầu',
     exit: 'Thoát',
     playAgain: 'Chơi lại',

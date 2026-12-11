@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n/context';
 import { CreateJoin } from './CreateJoin';
 import { RoomBrowser } from './RoomBrowser';
 import { LobbyDialog } from './LobbyDialog';
+import { PracticeDialog } from './PracticeDialog';
 import { RulesDialog } from '@/components/marketing/RulesDialog';
 
 type DialogKind = 'create' | 'browse' | 'join';
@@ -65,6 +66,8 @@ export function RoomDialogs() {
       {ONLINE_ENABLED && <LobbyDialog />}
       {/* House Rules reference popup (?rules). */}
       <RulesDialog />
+      {/* Play-vs-bots picker popup (?practice); works without the online backend. */}
+      <PracticeDialog />
     </>
   );
 }

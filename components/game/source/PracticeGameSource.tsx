@@ -4,18 +4,18 @@ import type { GameState, Move } from '@last-card/engine';
 import type { Peek } from '@/lib/hooks/usePeek';
 import { useT } from '@/lib/i18n/context';
 import { TIMING } from '@/lib/constants';
+import { AFTER_MY_MOVE_MS, botDelayMs, type BotSpeed } from '@/lib/practice/bot-speed';
 import {
   PRACTICE_ME, startPractice, applyPracticeMove, nextBotMove, toView, isMyActionableTurn, practiceTimeoutMove,
 } from '@/lib/practice/practice-game';
 import { GameSourceContext, type GameSourceValue } from './GameSource';
 
-const BOT_DELAY_MS = 900;
 const NO_PRESENCE = {};
 
-interface PracticeGameSourceProps { botCount: number; myName: string; myPhotoUrl?: string; seed?: string; children: ReactNode }
+interface PracticeGameSourceProps { botCount: number; speed: BotSpeed; myName: string; myPhotoUrl?: string; seed?: string; children: ReactNode }
 
 /** In-browser game source: runs the engine locally with bots, no Firebase. */
-export function PracticeGameSource({ botCount, myName, myPhotoUrl, seed, children }: PracticeGameSourceProps) {
+export function PracticeGameSource({ botCount, speed, myName, myPhotoUrl, seed, children }: PracticeGameSourceProps) {
   const t = useT();
   const navigate = useNavigate();
   const [state, setState] = useState<GameState>(() => startPractice(botCount, myName, seed ?? crypto.randomUUID()));
@@ -24,16 +24,24 @@ export function PracticeGameSource({ botCount, myName, myPhotoUrl, seed, childre
   const stateRef = useRef(state);
   useEffect(() => { stateRef.current = state; }, [state]);
 
+  // True while my move is the last one applied: the first bot reply waits a bit longer.
+  const lastMoveMineRef = useRef(false);
+
   useEffect(() => {
     const move = nextBotMove(state);
     if (!move) return;
-    const timer = setTimeout(() => setState(applyPracticeMove(state, move).state), BOT_DELAY_MS);
+    const delay = botDelayMs(speed, Math.random) + (lastMoveMineRef.current ? AFTER_MY_MOVE_MS : 0);
+    const timer = setTimeout(() => {
+      lastMoveMineRef.current = false;
+      setState(applyPracticeMove(state, move).state);
+    }, delay);
     return () => clearTimeout(timer);
-  }, [state]);
+  }, [state, speed]);
 
   const submitMove = useCallback((move: Move): Promise<void> => {
     try {
       const res = applyPracticeMove(stateRef.current, move);
+      lastMoveMineRef.current = true;
       stateRef.current = res.state;
       setState(res.state);
       if (res.peek) setPeek(res.peek);

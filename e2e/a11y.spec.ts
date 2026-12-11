@@ -3,15 +3,14 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 
 // Practice mode needs no backend. Seed e2e-4 (1 bot): my turn first, exactly one playable number card.
 // Seed a11y-14 (1 bot): my turn first and one of the two playable cards is a Wild (colour choice).
-const NUMBER_SEED_URL = '/practice?seed=e2e-4&bots=1';
-const WILD_SEED_URL = '/practice?seed=a11y-14&bots=1';
+const NUMBER_SEED_URL = '/practice?seed=e2e-4&bots=1&speed=fast';
+const WILD_SEED_URL = '/practice?seed=a11y-14&bots=1&speed=fast';
 
 const handCards = (page: Page): Locator => page.getByTestId('hand-card');
 const drawPile = (page: Page): Locator => page.getByRole('button', { name: /^draw/ });
 
 async function startPractice(page: Page, url: string): Promise<void> {
   await page.goto(url);
-  await page.getByRole('button', { name: 'Start' }).click();
   await expect(handCards(page)).toHaveCount(7);
   await expect(drawPile(page)).toBeEnabled();
 }

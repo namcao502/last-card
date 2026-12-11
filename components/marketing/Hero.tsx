@@ -48,7 +48,7 @@ export function Hero() {
         </h1>
         <p className="mb-7 max-w-[470px] text-lg text-muted-foreground">{t.hero.subtitle}</p>
         <div className="flex flex-wrap gap-2.5">
-          <Link to="/practice" className={cn(buttonVariants({ size: 'lg' }), 'h-12 w-full px-6 text-base sm:w-auto')}>
+          <Link to="/?practice" className={cn(buttonVariants({ size: 'lg' }), 'h-12 w-full px-6 text-base sm:w-auto')}>
             {t.hero.playVsBots}
           </Link>
           {ONLINE_ENABLED ? (

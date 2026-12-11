@@ -3,7 +3,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { tapCard } from './helpers/card-point';
 
 // Phone emulation (iPhone 13 / Pixel 7 projects): layout overflow, touch target size, touch gestures.
-const PRACTICE_URL = '/practice?seed=e2e-4&bots=1';
+const PRACTICE_URL = '/practice?seed=e2e-4&bots=1&speed=fast';
 const SCREENS_DIR = 'test-results/screens';
 const MIN_TARGET = 24; // WCAG 2.5.8
 const LONG_PRESS_MS = 400 + 250; // TIMING.longPressMs plus margin
@@ -14,7 +14,6 @@ const playableCard = (page: Page): Locator => page.locator('[data-testid="hand-c
 
 async function startPractice(page: Page): Promise<void> {
   await page.goto(PRACTICE_URL);
-  await page.getByRole('button', { name: 'Start' }).click();
   await expect(handCards(page)).toHaveCount(7);
   await expect(drawPile(page)).toBeEnabled();
 }

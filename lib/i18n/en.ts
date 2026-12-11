@@ -160,6 +160,17 @@ export const en = {
     waitingToPlaySuffix: ' to play...',
     drawAmount: (n: number) => `Draw ${n}`,
     drawUntil: (color: string) => `Draw until ${color}`,
+    drawTag: 'DRAW!',
+    hint: {
+      or: 'OR',
+      orBlack: 'OR BLACK',
+      only: 'ONLY',
+      drawUntil: 'DRAW UNTIL',
+      stackIncoming: (n: number) => `+${n} INCOMING:`,
+      stackPlay: 'STACK A DRAW',
+      stackPlayBlack: 'BLACK DRAW',
+      stackOrDraw: (n: number) => `OR DRAW ${n}`,
+    },
     done: 'Done',
     handOf: (name: string) => `${name}'s hand`,
     // Pickers

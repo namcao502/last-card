@@ -7,7 +7,6 @@ import { useGameSource } from './source/GameSource';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from './GameCard';
-import { CardBack } from './CardBack';
 import { cardInfo } from '@/lib/card-info';
 import { GameLog } from './GameLog';
 import { RoundEndDialog } from './RoundEndDialog';
@@ -18,21 +17,23 @@ import { Overlay, Picker, PlaySelectedButton } from './table/primitives';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
 import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending-play';
 import { Seats, opponentOrder } from './table/Seats';
-import { archSeatPos } from './table/layout';
+import { archSeatPos, avatarFor } from './table/layout';
+import { Tray, type PileEntry } from './table/Tray';
+import { HintPill } from './table/HintPill';
+import { hintFor } from './table/hint';
 import { Stage } from './table/Stage';
 import { CornerControls } from './table/CornerControls';
 import { TableDrawer } from './table/TableDrawer';
 import { useTableTheme } from '@/lib/theme';
 import {
   ACTIONABLE_PHASES, DISCARD_PILE_MAX, compareHand,
-  isCardPlayable, colorHex, seatName, scatter, describedCard, type PlayDraft,
+  isCardPlayable, colorHex, seatName, describedCard, type PlayDraft,
 } from './table/helpers';
 
 // Online-only pieces pull in the Firebase SDKs; load them only when mode === 'online'.
 const OnlineDrawer = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.OnlineDrawer })));
 const ConnectionBanner = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.ConnectionBanner })));
 
-const PILE_SPRING = { type: 'spring', stiffness: 260, damping: 26 } as const;
 const HAND_SPRING = { type: 'spring', stiffness: 500, damping: 35 } as const;
 
 export function GameTable() {
@@ -59,7 +60,9 @@ export function GameTable() {
 
   // Discard pile: keep the last few played cards on the board (newest on top), capped at
   // DISCARD_PILE_MAX. We accumulate each new discardTop client-side as it changes.
-  const [pile, setPile] = useState<{ card: Card; fromX: number; fromY: number; fromMe: boolean }[]>([]);
+  const [pile, setPile] = useState<PileEntry[]>([]);
+  // Card id of the latest play after the first top: drives the landing puff.
+  const [puffKey, setPuffKey] = useState<string | null>(null);
   const [pendingPlay, setPendingPlay] = useState<PendingPlay | null>(null);
   useEffect(() => {
     // Syncing local optimistic state to the server hand snapshot is the point of this effect.
@@ -72,7 +75,7 @@ export function GameTable() {
     if (!top || top.id === lastTopRef.current) return;
     const hadTop = lastTopRef.current !== null;   // the first top seen on mount is not a new play
     lastTopRef.current = top.id;
-    if (hadTop) playSound('play');
+    if (hadTop) { playSound('play'); setPuffKey(top.id); }
     // Fly the new top card in from the SEAT of whoever produced it (the last play/shield/counter),
     // mapped onto the opponent arch (me: from below).
     const myUid = sourceMyId;
@@ -303,6 +306,14 @@ export function GameTable() {
       .filter((c) => !pile.some((p) => p.card.id === c.id))
       .map((card) => ({ card, fromX: 0, fromY: 0, fromMe: true })),
   ];
+  const myActionableTurn = myTurn && !meta.paused && !iAmAudience && !eliminated && ACTIONABLE_PHASES.includes(pub.phase);
+  const showDrawTag = myActionableTurn && (!!pub.pending || !hand.some(clientPlayable));
+  const hint = hintFor(pub);
+  const hintMessage = hint.kind === 'duel' && pub.duel
+    ? t.game.duel(seatName(seats, pub.duel.challengerId), seatName(seats, pub.duel.opponentId), seatName(seats, pub.turnId))
+    : hint.kind === 'bomb'
+      ? `💣 ${myTurn ? t.game.bombYour : t.game.waitingFor(seatName(seats, pub.turnId))}`
+      : '';
   // Screen-reader cue: announce when it becomes the player's turn (the moment they must act).
   const liveMessage = !eliminated && myTurn && ACTIONABLE_PHASES.includes(pub.phase) ? t.game.yourTurn : '';
 
@@ -317,69 +328,24 @@ export function GameTable() {
           ))}
         </div>
       )}
-      {/* Centre piles tray; the next task restyles it. */}
-      <div className="absolute left-1/2 top-[34%] z-20 -translate-x-1/2 -translate-y-1/2">
-          <motion.div
-            animate={pileShake}
-            className={cn(
-              'relative flex items-center justify-center gap-3 rounded-2xl p-1 transition-all',
-              dragId && 'ring-2 ring-lc-yellow ring-offset-2 ring-offset-lc-table',
-            )}
-            onDragOver={(e) => { if (dragId) e.preventDefault(); }}
-            onDrop={(e) => {
-              e.preventDefault();
-              const id = e.dataTransfer.getData('text/plain') || dragId;
-              setDragId(null);
-              if (id) tryPlay([id]);
-            }}
-          >
-            <button
-              type="button"
-              disabled={!myTurn || eliminated || !!pendingPlay}
-              onClick={() => submit({ type: 'draw', playerId: myId })}
-              aria-label={pub.pending ? `draw ${pub.pending.total}` : 'draw a card'}
-              className="relative h-[106px] w-[74px] sm:h-[136px] sm:w-24 rounded-xl transition-transform duration-150 enabled:hover:brightness-110 enabled:active:scale-95 disabled:opacity-60"
-            >
-              {[2, 1, 0].map((i) => (
-                <CardBack key={i} className="absolute inset-0" style={{ transform: `translate(${i * 2}px, ${i * 2}px)` }} />
-              ))}
-              <span className="absolute inset-0 z-10 flex items-center justify-center text-xs font-bold uppercase text-white drop-shadow">
-                <span className="rounded bg-black/60 px-1.5 py-0.5">{t.game.draw}</span>
-              </span>
-            </button>
-            <div className="flex flex-col items-center gap-1">
-              {/* Fanned discard pile: older cards scattered underneath, newest on top flies in from the hand. */}
-              <div data-testid="discard-pile" className="relative h-[106px] w-[74px] sm:h-[136px] sm:w-24">
-                {pileView.map((entry, i) => {
-                  const c = entry.card;
-                  const isTop = i === pileView.length - 1;
-                  const { rot, dx, dy } = scatter(c.id);
-                  return (
-                    <motion.span
-                      key={c.id}
-                      layoutId={c.id}
-                      className="absolute inset-0 block"
-                      style={{ zIndex: i }}
-                      initial={isTop && !entry.fromMe ? { x: entry.fromX, y: entry.fromY, opacity: 0 } : false}
-                      animate={{ x: dx, y: dy, rotate: rot, opacity: 1 }}
-                      transition={PILE_SPRING}
-                    >
-                      {isTop ? <GameCard card={c} onInspect={() => setInspect(c)} /> : <GameCard card={c} />}
-                    </motion.span>
-                  );
-                })}
-              </div>
-              <span className="text-xs text-white/80">{pub.drawCount} {t.game.deckSuffix}</span>
-            </div>
-            {pub.pending && (
-              <div className="absolute -right-3 -top-3 rounded-lg bg-black/60 px-2 py-1 text-center text-white shadow-lg">
-                {/* Re-key on the total so the number pops each time the stack grows. */}
-                <div key={pub.pending.total} className="animate-badge-bump text-lg font-black motion-reduce:animate-none">+{pub.pending.total}</div>
-                <div className="text-[10px]">{t.game.incoming}</div>
-              </div>
-            )}
-          </motion.div>
-      </div>
+      <Tray
+        pile={pileView}
+        drawCount={pub.drawCount}
+        pendingTotal={pub.pending ? pub.pending.total : null}
+        direction={pub.direction}
+        canDraw={myTurn && !eliminated && !pendingPlay}
+        showDrawTag={showDrawTag}
+        dropActive={dragId !== null}
+        shake={pileShake}
+        puffKey={puffKey}
+        onDraw={() => submit({ type: 'draw', playerId: myId })}
+        onDropCard={(cardId) => {
+          const id = cardId || dragId;
+          setDragId(null);
+          if (id) tryPlay([id]);
+        }}
+        onInspect={setInspect}
+      />
     </>
   );
 
@@ -389,45 +355,10 @@ export function GameTable() {
     <div data-table-theme={theme} className="relative h-dvh overflow-hidden">
     <Stage accent={colorHex(pub.currentColor)} cheerKey={cheerKey} overlay={overlay}>
         <div aria-live="polite" aria-atomic="true" className="sr-only">{liveMessage}</div>
-        {mode === 'online'
-          ? <Suspense fallback={null}><ConnectionBanner eliminated={!!eliminated} /></Suspense>
-          : eliminated && <div className="rounded-lg bg-muted px-4 py-2 text-center text-sm font-semibold">{t.game.audienceBanner}</div>}
         <RoundEndDialog key={meta.phase === 'gameOver' ? 'over' : 'live'} meta={meta} seats={seats} winnerId={pub.winnerId} />
 
-        {/* Interim status row (colour, timer, direction); later tasks fold it into the new pieces. */}
-        <div className="mt-24 flex shrink-0 flex-wrap items-center justify-center gap-2 text-sm sm:mt-24">
-          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-white/30 bg-black/30 px-3 py-1 font-bold">
-            <span className="opacity-80">{t.game.current}:</span>
-            <span className="inline-block h-4 w-4 rounded-full border border-black/20" style={{ backgroundColor: colorHex(pub.currentColor) }} aria-hidden />
-            <span className="font-black">{t.colors[pub.currentColor]}</span>
-          </span>
-          {pub.colorLocked && <span className="rounded bg-black/30 px-2 py-0.5 text-xs">{t.game.colorLocked}</span>}
-          <span aria-label={pub.direction === 1 ? 'clockwise' : 'counter-clockwise'}>{pub.direction === 1 ? '↻' : '↺'}</span>
-        </div>
-
-        {/* Upper area scrolls on its own so the action bar and hand stay in view. */}
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden">
-
-
-        {/* Duel banner */}
-        {pub.phase === 'duel' && pub.duel && (
-          <div className="rounded-lg bg-lc-red/15 px-4 py-2 text-center text-sm font-semibold text-lc-red">
-            {t.game.duel(seatName(seats, pub.duel.challengerId), seatName(seats, pub.duel.opponentId), seatName(seats, pub.turnId))}
-          </div>
-        )}
-        {pub.phase === 'bombResponse' && (
-          <div className="rounded-lg bg-lc-black px-4 py-2 text-center text-sm font-semibold text-white">
-            💣 {pub.turnId === myId ? t.game.bombYour : t.game.waitingFor(seatName(seats, pub.turnId))}
-          </div>
-        )}
-        {pub.pendingUntil && (
-          <div className="rounded-lg bg-lc-blue/15 px-4 py-2 text-center text-sm font-semibold text-lc-blue">
-            🃏 {t.game.drawUntil(t.colors[pub.pendingUntil.color])}! {pub.turnId === myId
-              ? t.game.drawUntilBounce : t.game.waitingFor(seatName(seats, pub.turnId))}
-          </div>
-        )}
-
-        </div>
+        {/* Spacer: the seats and tray are drawn in the overlay above. */}
+        <div className="min-h-0 flex-1" />
 
         <div className="shrink-0 space-y-2">
         {/* Action bar */}
@@ -525,16 +456,22 @@ export function GameTable() {
           </div>
         )}
 
-        {/* Effect of the selected card (or the lead of a selected combo) */}
+        {/* Effect of the selected card (or the lead of a selected combo); one line so the pill stays clear of the seats. */}
         {!iAmAudience && describeCard && (
-          <div className="flex items-start gap-3 rounded-lg border bg-card p-3">
-            <GameCard card={describeCard} small />
-            <div className="min-w-0">
-              <div className="text-sm font-bold">{cardInfo(describeCard, t).name}</div>
-              <p className="mt-0.5 text-xs text-muted-foreground">{cardInfo(describeCard, t).effect}</p>
-            </div>
-          </div>
+          <p className="rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground">
+            <span className="mr-1.5 font-bold text-card-foreground">{cardInfo(describeCard, t).name}</span>
+            {cardInfo(describeCard, t).effect}
+          </p>
         )}
+        {mode === 'online'
+          ? <Suspense fallback={null}><ConnectionBanner eliminated={!!eliminated} /></Suspense>
+          : eliminated && <div className="rounded-lg bg-muted px-4 py-2 text-center text-sm font-semibold">{t.game.audienceBanner}</div>}
+        <HintPill
+          hint={hint}
+          message={hintMessage}
+          avatar={iAmAudience ? null : avatarFor(myId, false)}
+          deadline={myActionableTurn ? timerDeadline : null}
+        />
         </div>
     </Stage>
 

@@ -3,12 +3,15 @@ import { cn } from '@/lib/utils';
 
 interface CardBackProps {
   small?: boolean;
+  large?: boolean;
   className?: string;
   style?: CSSProperties;
 }
 
 /** Normal-size card footprint: 74x106 below the sm breakpoint, 96x136 from it up. */
 export const CARD_SIZE = 'h-[106px] w-[74px] sm:h-[136px] sm:w-24';
+/** Centre-pile footprint: 84x118 below the sm breakpoint, 110x154 from it up. */
+export const CARD_SIZE_LARGE = 'h-[118px] w-[84px] sm:h-[154px] sm:w-[110px]';
 
 // --frame/--frame2 come from the table theme; fallbacks keep cards outside the table (lobby, info) looking right.
 const BACK_PATTERN = [
@@ -24,13 +27,13 @@ export function Glyph({ text, className }: { text: string; className?: string })
 }
 
 /** Face-down card: ivory stock, themed crosshatch panel and an upright "LC" oval. Same footprint as GameCard. */
-export function CardBack({ small, className, style }: CardBackProps) {
+export function CardBack({ small, large, className, style }: CardBackProps) {
   return (
     <span
       aria-hidden
       className={cn(
         'relative flex shrink-0 items-center justify-center bg-lc-ivory shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)]',
-        small ? 'h-14 w-10 rounded-xl' : cn(CARD_SIZE, 'rounded-[14px]'),
+        small ? 'h-14 w-10 rounded-xl' : cn(large ? CARD_SIZE_LARGE : CARD_SIZE, 'rounded-[14px]'),
         className,
       )}
       style={style}

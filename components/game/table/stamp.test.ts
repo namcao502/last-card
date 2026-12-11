@@ -18,15 +18,18 @@ describe('stampFor', () => {
   });
   it('stampFor_Pair', () => {
     const cards = [card('1', 'blue', 'number', 7), card('2', 'green', 'number', 7)];
-    expect(stampFor(play(cards), vi)).toEqual({ text: 'Đôi!', color: 'blue' });
+    expect(stampFor(play(cards), vi)).toBeNull();
   });
   it('stampFor_MultSet', () => {
     const cards = [card('1', 'yellow', 'number', 5), card('2', 'black', 'mult', 2)];
-    expect(stampFor(play(cards), vi)).toEqual({ text: 'x2!', color: 'yellow' });
+    expect(stampFor(play(cards), vi)).toBeNull();
   });
   it('stampFor_DrawFour', () => {
-    expect(stampFor(play([card('1', 'green', 'draw', 4)]), vi)).toEqual({ text: '+4', color: 'green' });
-    expect(stampFor(play([card('1', 'black', 'draw', 6)]), vi)).toEqual({ text: '+6', color: 'black' });
+    expect(stampFor(play([card('1', 'green', 'draw', 4)]), vi)).toBeNull();
+    expect(stampFor(play([card('1', 'black', 'draw', 6)]), vi)).toBeNull();
+  });
+  it('stampFor_DrawTen', () => {
+    expect(stampFor(play([card('1', 'red', 'draw', 10)]), vi)).toEqual({ text: '+10', color: 'red' });
   });
   it('stampFor_DrawTwo', () => {
     expect(stampFor(play([card('1', 'green', 'draw', 2)]), vi)).toBeNull();
@@ -36,7 +39,7 @@ describe('stampFor', () => {
   });
   it('stampFor_ChosenColor', () => {
     const e = play([card('1', 'black', 'wild', null)], { chosenColor: 'green' });
-    expect(stampFor(e, vi)).toEqual({ text: 'Xanh lá', color: 'green' });
+    expect(stampFor(e, vi)).toBeNull();
   });
   it('stampFor_DrawEntry', () => {
     expect(stampFor({ seq: 2, actorId: 'a', actorName: 'A', kind: 'draw', text: '', drawCount: 1 }, vi)).toBeNull();

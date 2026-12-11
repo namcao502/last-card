@@ -63,8 +63,6 @@
 @theme inline {
   /* Game table animations: active-player glow + draw-stack badge pop. */
   --animate-badge-bump: badge-bump 0.3s ease-out;
-  /* Seat callout: bump in, hold, then fade out and stay hidden (no JS timer needed). */
-  --animate-callout: callout 1.3s ease-out forwards;
   /* Slow organic drift for decorative brand blobs. */
   --animate-blob-1: blob-float-1 14s ease-in-out infinite;
   --animate-blob-2: blob-float-2 17s ease-in-out infinite;
@@ -73,13 +71,6 @@
     0% { transform: scale(1); }
     35% { transform: scale(1.28); }
     100% { transform: scale(1); }
-  }
-  @keyframes callout {
-    0% { transform: translateX(-50%) scale(0.9); opacity: 0; }
-    12% { transform: translateX(-50%) scale(1.1); opacity: 1; }
-    20% { transform: translateX(-50%) scale(1); opacity: 1; }
-    80% { opacity: 1; }
-    100% { transform: translateX(-50%) scale(1); opacity: 0; }
   }
   @keyframes blob-float-1 {
     0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); }
@@ -216,14 +207,10 @@
 [data-table-theme="neon"] { --sky1: #3a3b5e; --sky2: #2a2b47; --h1: #4b4a73; --h2: #3b3a5c; --h3: #2c2b46; --frame: #5d52a6; --frame2: #86c7d6; --felt: #22203a; --felt2: #1a182d; --ink: #fbf6ec; }
 [data-table-theme="tea"] { --sky1: #f1e6cc; --sky2: #e7d4af; --h1: #cdb88d; --h2: #ab976d; --h3: #7f8b64; --frame: #8a5a3c; --frame2: #d6a84c; --felt: #2f4636; --felt2: #24372a; --ink: #fbf6ec; }
 
-@keyframes table-cloud-drift { from { transform: translateX(-10vw); } to { transform: translateX(110vw); } }
-@keyframes mascot-bob { 50% { transform: translateX(-50%) translateY(-6px) rotate(-3deg); } }
 @keyframes mascot-cheer { 30% { transform: translateX(-50%) translateY(-22px) scale(1.15) rotate(8deg); } }
-.table-cloud { animation: table-cloud-drift 30s linear infinite; }
-.table-mascot { animation: mascot-bob 2.4s ease-in-out infinite; }
 .table-mascot-cheer { animation: mascot-cheer 0.7s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .table-cloud, .table-mascot, .table-mascot-cheer { animation: none; }
+  .table-mascot-cheer { animation: none; }
 }
 
 /* Seat hit ring (a hand grew by 2+) and the one-card-left badge pulse. */
@@ -245,14 +232,12 @@
   100% { transform: rotate(-10deg) scale(1); opacity: 0; }
 }
 .stamp-hit { animation: stamp-hit 1.2s ease-out forwards; }
-@keyframes hint-pulse { 50% { transform: scale(1.04); } }
 @keyframes my-turn-pulse { 50% { box-shadow: 0 0 0 5px var(--frame2), 0 0 30px var(--frame2); } }
 .my-turn-ring { animation: my-turn-pulse 1.4s ease-in-out infinite; }
 .draw-tag { animation: draw-tag 1s ease-in-out infinite; }
 .puff-dot { animation: puff-burst 0.5s ease-out 0.15s forwards; }
-.hint-stack { animation: hint-pulse 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .draw-tag, .hint-stack, .stamp-hit, .my-turn-ring { animation: none; }
+  .draw-tag, .stamp-hit, .my-turn-ring { animation: none; }
 }
 
 /* Victory: confetti fall and the content rising in. */

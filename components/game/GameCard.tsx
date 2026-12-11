@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { Card } from '@last-card/engine';
-import { CARD_SIZE, Glyph } from './CardBack';
+import { CARD_SIZE, CARD_SIZE_LARGE, Glyph } from './CardBack';
 import { cn } from '@/lib/utils';
 import { CardIcon, hasCardIcon } from '@/lib/card-icons';
 import { CARD_COLORS, CARD_SUITS, COLORS, TIMING } from '@/lib/constants';
@@ -36,12 +36,14 @@ interface GameCardProps {
   playable?: boolean;
   dimmed?: boolean;
   small?: boolean;
+  /** Centre-pile footprint, a size up from the hand. */
+  large?: boolean;
   onClick?: () => void;
   /** Long-press (or tap, when not selectable) opens the card's effect details. */
   onInspect?: () => void;
 }
 
-export function GameCard({ card, selected, playable, dimmed, small, onClick, onInspect }: GameCardProps) {
+export function GameCard({ card, selected, playable, dimmed, small, large, onClick, onInspect }: GameCardProps) {
   const t = useT();
   const showIcon = hasCardIcon(card);
   const value = faceText(card);
@@ -90,7 +92,7 @@ export function GameCard({ card, selected, playable, dimmed, small, onClick, onI
 
   const base = cn(
     'relative flex items-center justify-center rounded-[14px] bg-lc-ivory font-heading font-bold shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)] transition-transform duration-150 ease-out',
-    small ? 'h-14 w-10 rounded-xl text-sm' : CARD_SIZE,
+    small ? 'h-14 w-10 rounded-xl text-sm' : large ? CARD_SIZE_LARGE : CARD_SIZE,
     selected && '-translate-y-4 outline outline-2 outline-lc-yellow',
     playable && !selected && '-translate-y-2 ring-2 ring-lc-yellow/70',
   );

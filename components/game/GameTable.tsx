@@ -24,7 +24,9 @@ import { stampFor, type StampInfo } from './table/stamp';
 import { HintPill, hintText } from './table/HintPill';
 import { NoticeBanner, type ShownNotice } from './table/NoticeBanner';
 import { noticeFor, type NoticeSnapshot } from './table/notice';
-import { hintFor } from './table/hint';
+import { hintFor, pillHintFor } from './table/hint';
+
+const INFO_MS = 2600;
 
 /** Plain-text face of the top card for a sentence: the number, +N, or the card's short name. */
 function cardFace(card: Card, t: ReturnType<typeof useT>): string {
@@ -146,6 +148,16 @@ export function GameTable() {
     // Only discardTop change appends (lastTopRef guards dups); the rest are read for the fly-in origin.
   }, [pub?.discardTop, pub?.log, seats, sourceMyId]);
 
+  // One-off info line shown in the hint pill for INFO_MS, then the pill returns to the state text.
+  const [info, setInfo] = useState<{ text: string; id: number } | null>(null);
+  const infoIdRef = useRef(0);
+  const showInfo = useCallback((text: string) => setInfo({ text, id: ++infoIdRef.current }), []);
+  useEffect(() => {
+    if (!info) return;
+    const timer = setTimeout(() => setInfo((cur) => (cur?.id === info.id ? null : cur)), INFO_MS);
+    return () => clearTimeout(timer);
+  }, [info]);
+
   // Auto-draw for the active player when they have no legal move: there is nothing to
   // decide, so draw (or take the stack / accept the bomb) on their behalf after a short
   // beat. Guarded once per turn. The drawn-playable choice state is excluded.
@@ -165,12 +177,12 @@ export function GameTable() {
     if (autoDrewRef.current === key) return;
     const timer = setTimeout(() => {
       autoDrewRef.current = key;
-      toast.message(t.game.autoDrawing);
+      showInfo(t.game.autoDrawing);
       submitMove({ type: 'draw', playerId: myId })
         .catch((e) => toast.error(translateServerError(e, t) || t.errors.moveRejected));
     }, 700);
     return () => clearTimeout(timer);
-  }, [pub, meta, seats, sourceMyId, drawnPlayableCardId, hand, submitMove, t]);
+  }, [pub, meta, seats, sourceMyId, drawnPlayableCardId, hand, submitMove, t, showInfo]);
 
   // Notice banner: noticeFor() compares the previous snapshot with this one, so it fires on transitions only.
   const [notice, setNotice] = useState<ShownNotice | null>(null);
@@ -198,12 +210,13 @@ export function GameTable() {
     const found = noticeFor(noticePrevRef.current, snap, sourceMyId, t);
     noticePrevRef.current = snap;
     if (!found) return;
-    // A persistent notice (elimination) is only replaced by another persistent one.
+    // Only the elimination notice is a banner; events go to the pill, state notices already live there.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setNotice((cur) => (cur?.persistent && !found.persistent ? cur : { ...found, id: ++noticeIdRef.current }));
+    if (found.channel === 'banner') setNotice({ ...found, id: ++noticeIdRef.current });
+    if (found.channel === 'pill') showInfo(found.pillText);
     if (found.sound) playSound(found.sound);
     if (found.tone === 'turn' && typeof navigator !== 'undefined') navigator.vibrate?.(180);
-  }, [pub, meta, seats, sourceMyId, t]);
+  }, [pub, meta, seats, sourceMyId, t, showInfo]);
   const dismissNotice = useCallback((id: number) => setNotice((cur) => (cur?.id === id ? null : cur)), []);
 
   // Announce the moment a player drops to a single card (rising edge only, so re-renders don't re-fire).
@@ -213,11 +226,13 @@ export function GameTable() {
       if (s.isAudience) continue;
       const prev = handCountsRef.current[s.id];
       if (prev !== undefined && prev !== 1 && s.handCount === 1 && s.status === 'active') {
-        toast.message(t.game.lastCardLeft(s.name));
+        // Reacting to a seat change is the point of this effect.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        showInfo(t.game.lastCardLeft(s.name));
       }
       handCountsRef.current[s.id] = s.handCount;
     }
-  }, [seats, t]);
+  }, [seats, t, showInfo]);
 
   // Sounds for my own hand growing (not the initial deal / first load) and for the winner appearing.
   const handLenRef = useRef<number | null>(null);
@@ -356,12 +371,16 @@ export function GameTable() {
     )
     : null;
   const pickingColor = !!draft && (needsColor(draft.effective) || draft.lead.kind === 'recycle') && !draft.chosenColor;
-  const hint = pickingColor ? { kind: 'pickColor' as const, top: pub.discardTop } : hintFor(pub);
+  const activeSeat = seats.find((s) => s.id === pub.turnId);
+  const hint = pillHintFor(pub, {
+    myTurn,
+    active: { id: pub.turnId, name: seatName(seats, pub.turnId), photoUrl: activeSeat?.photoUrl },
+    info: info?.text ?? null,
+    pickColorTop: pickingColor ? pub.discardTop : null,
+  });
   const hintMessage = hint.kind === 'duel' && pub.duel
     ? t.game.duel(seatName(seats, pub.duel.challengerId), seatName(seats, pub.duel.opponentId), seatName(seats, pub.turnId))
-    : hint.kind === 'bomb'
-      ? `💣 ${myTurn ? t.game.bombYour : t.game.waitingFor(seatName(seats, pub.turnId))}`
-      : '';
+    : '';
   const overlay = (
     <>
       <Seats seats={seats} myId={myId} presence={presence} deadline={timerDeadline} callout={lastAction} />
@@ -392,7 +411,7 @@ export function GameTable() {
         onInspect={setInspect}
       />
       <NoticeBanner notice={notice} onDismiss={dismissNotice} />
-      <div className="pointer-events-none absolute left-1/2 top-[34%] z-40 h-0 w-0">
+      <div className="pointer-events-none absolute left-1/2 top-[37%] z-40 h-0 w-0">
         <Stamp stamp={stamp?.info ?? null} stampKey={stamp?.seq ?? 0} />
       </div>
     </>
@@ -407,11 +426,6 @@ export function GameTable() {
         <div className="min-h-0 flex-1" />
 
         <div className="shrink-0 space-y-2">
-        {!eliminated && !myTurn && (
-          <p className="text-sm opacity-80">
-            {t.game.waitingToPlayPrefix}<span className="font-semibold">{seatName(seats, pub.turnId)}</span>{t.game.waitingToPlaySuffix}
-          </p>
-        )}
         {eliminated && <p className="text-sm font-semibold text-red-300">{t.game.inAudience}</p>}
 
         {/* Hand (hidden for spectators); its bar carries the contextual actions. */}

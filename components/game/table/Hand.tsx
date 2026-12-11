@@ -4,13 +4,13 @@ import { classifySet, type Card } from '@last-card/engine';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n/context';
 import { GameCard } from '../GameCard';
-import { comboMates, comboStarters, setLegality, type ComboContext } from './combo';
+import { comboMates, setLegality, type ComboContext } from './combo';
+import { nextSelection } from './hand-select';
 import { handStep } from './layout';
 import { arcPose } from './hand-arc';
 
 const HAND_SPRING = { type: 'spring', stiffness: 500, damping: 35 } as const;
 const SIDE_GAP = 24;       // felt width the hand never uses
-const TIGHT_STEP = 46;     // below this overlap the per-card "+" would collide: use one "+ Play several" instead
 const ARC_OVERHANG = 0.75; // x cardW: both sides' tilt overhang
 const SM_QUERY = '(min-width: 640px)';
 
@@ -19,7 +19,7 @@ interface HandProps {
   cards: Card[];
   /** My turn (not paused/out): unplayable cards are greyed. */
   myTurn: boolean;
-  /** My actionable turn: taps play cards and combo mode is available. */
+  /** My actionable turn: taps play cards and a selection is available. */
   active: boolean;
   /** A play is in flight: ignore taps. */
   locked: boolean;
@@ -40,7 +40,7 @@ interface HandProps {
 
 const barButton = 'min-h-11 whitespace-nowrap rounded-full border-[3px] px-4 py-1.5 font-serif font-black shadow-[var(--paper-lift)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-ivory/70 sm:px-5';
 const frameButton = `${barButton} border-lc-ivory bg-[var(--frame2)] text-lc-ink disabled:cursor-not-allowed disabled:opacity-55`;
-const cancelButton = `${barButton} border-lc-ink bg-lc-ivory text-lc-ink`;
+const cancelButton = 'min-h-11 rounded-full px-3 font-serif text-[15px] font-bold text-lc-ivory underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-ivory/70';
 
 /** Fits the hand to the felt: measured card width and usable width, as inputs for handStep. */
 function useHandSize(rootRef: React.RefObject<HTMLDivElement | null>, hasCards: boolean) {
@@ -77,19 +77,27 @@ export function Hand(props: HandProps) {
 
   // Tilted edge cards overhang by about 0.25 * card height; keep that inside the felt.
   const step = handStep(cards.length, cardW, avail - Math.round(cardW * ARC_OVERHANG));
-  const tight = cards.length > 1 && step < TIGHT_STEP;
-  const starters = active ? comboStarters(cards, playable, comboCtx) : [];
 
   // Leaving my turn drops combo mode.
   useEffect(() => { if (!active && combo !== null) onComboChange(null); }, [active, combo, onComboChange]);
 
   const picked = combo ?? [];
-  const pool = new Set<string>(combo === null ? [] : picked.length === 0
-    ? starters
-    : picked.flatMap((id) => {
-      const card = cards.find((c) => c.id === id);
-      return card ? comboMates(cards, card, comboCtx) : [];
-    }));
+  const pool = new Set<string>(picked.flatMap((id) => {
+    const card = cards.find((c) => c.id === id);
+    return card ? comboMates(cards, card, comboCtx) : [];
+  }));
+
+  // Escape or a tap outside the hand (the bar's own buttons count as inside) cancels the selection.
+  useEffect(() => {
+    if (combo === null) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onComboChange(null); };
+    const onDown = (e: PointerEvent) => {
+      if (e.target instanceof Node && !rootRef.current?.contains(e.target)) onComboChange(null);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onDown);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onDown); };
+  }, [combo, onComboChange]);
 
   const shake = (id: string) => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -100,15 +108,14 @@ export function Hand(props: HandProps) {
 
   const onCardClick = (c: Card) => {
     if (locked || !active) return;
-    if (combo !== null) {
-      if (picked.includes(c.id)) onComboChange(picked.filter((id) => id !== c.id));
-      else if (pool.has(c.id)) onComboChange([...picked, c.id]);
-      else shake(c.id);
+    const step = nextSelection(combo, c, cards, comboCtx, playable);
+    if (step.shake) {
+      shake(c.id);
+      if (combo === null) onBlocked();
       return;
     }
-    if (playable(c)) { onPlay([c.id]); return; }
-    shake(c.id);
-    onBlocked();
+    if (step.playNow !== null) { onPlay(step.playNow); return; }
+    onComboChange(step.selection);
   };
 
   return (
@@ -117,12 +124,11 @@ export function Hand(props: HandProps) {
         cards={cards}
         comboCtx={comboCtx}
         combo={combo}
-        showMulti={combo === null && tight && starters.length !== 0}
         actions={combo === null ? actions : null}
         onComboChange={onComboChange}
         onPlay={onPlay}
       />
-      <div data-testid="hand" className="flex w-full justify-center pt-[46px] sm:pt-[50px]">
+      <div data-testid="hand" className="flex w-full justify-center pt-3">
         <div className="flex w-max shrink-0 flex-nowrap">
           {cards.length === 0 && <span className="text-sm text-muted-foreground">{t.game.noCards}</span>}
           <AnimatePresence initial={false}>
@@ -143,16 +149,6 @@ export function Hand(props: HandProps) {
                   style={{ marginLeft: i === 0 ? 0 : step - cardW, transformOrigin: '50% 100%' }}
                   className="relative has-[:focus-visible]:z-30"
                 >
-                  {combo === null && !tight && active && starters.includes(c.id) && (
-                    <button
-                      type="button"
-                      aria-label={t.game.playWithOthers}
-                      onClick={() => onComboChange([c.id])}
-                      className="absolute left-2 top-[-46px] z-10 grid h-10 w-10 place-items-center rounded-full border-[3px] border-lc-ivory bg-[var(--frame2)] font-serif text-[26px] font-black leading-none text-lc-ink shadow-[var(--paper-lift)] sm:top-[-50px] sm:h-11 sm:w-11 sm:text-[28px]"
-                    >
-                      <span aria-hidden>+</span>
-                    </button>
-                  )}
                   <div data-testid="hand-card">
                     {/* Plain div keeps the HTML5 drag-and-drop; Motion's own drag stays off. */}
                     <div
@@ -193,21 +189,19 @@ interface HandBarProps {
   cards: Card[];
   comboCtx: ComboContext;
   combo: string[] | null;
-  showMulti: boolean;
   actions: ReactNode;
   onComboChange: (ids: string[] | null) => void;
   onPlay: (ids: string[]) => void;
 }
 
 /** Row above the hand: combo controls in combo mode, otherwise the contextual actions. */
-function HandBar({ cards, comboCtx, combo, showMulti, actions, onComboChange, onPlay }: HandBarProps) {
+function HandBar({ cards, comboCtx, combo, actions, onComboChange, onPlay }: HandBarProps) {
   const t = useT();
   if (combo === null) {
-    if (!showMulti && !actions) return null;
+    if (!actions) return null;
     return (
       <div className="flex flex-wrap items-center justify-center gap-2">
         {actions}
-        {showMulti && <button type="button" className={`${frameButton} text-[17px]`} onClick={() => onComboChange([])}>{t.game.playSeveral}</button>}
       </div>
     );
   }
@@ -217,8 +211,7 @@ function HandBar({ cards, comboCtx, combo, showMulti, actions, onComboChange, on
   const sameColorPair = chosen.length === 2 && chosen.every((c) => c.kind === 'number' && c.color === chosen[0].color);
   let label: string;
   let ok = true;
-  if (chosen.length === 0) { label = t.game.chooseCards; ok = false; }
-  else if (res === null) label = t.game.playCount(1);
+  if (res === null) label = t.game.playCount(1);
   else if (res.ok) {
     const c = res.combo;
     label = c.kind === 'pair' ? t.game.playPair
@@ -231,8 +224,7 @@ function HandBar({ cards, comboCtx, combo, showMulti, actions, onComboChange, on
     const legal = setLegality(chosen, comboCtx);
     if (!legal.ok) { label = t.game.comboProblem[legal.reason]; ok = false; }
   }
-  const aria = chosen.length === 0 ? undefined
-    : label.startsWith(t.game.playCount(chosen.length)) ? label : `${t.game.playCount(chosen.length)}: ${label}`;
+  const aria = label.startsWith(t.game.playCount(chosen.length)) ? label : `${t.game.playCount(chosen.length)}: ${label}`;
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">

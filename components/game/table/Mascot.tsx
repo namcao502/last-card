@@ -6,7 +6,7 @@ interface MascotProps {
   cheerKey: number;
 }
 
-/** Cat perched on top of the arch: bobs continuously, cheers when `cheerKey` changes. */
+/** Cat perched on top of the arch: still until it cheers when `cheerKey` changes. */
 export function Mascot({ cheerKey }: MascotProps) {
   // Remount the svg on each new cheerKey so the one-shot animation restarts.
   const [cheering, setCheering] = useState(0);
@@ -22,7 +22,7 @@ export function Mascot({ cheerKey }: MascotProps) {
       onAnimationEnd={() => { if (cheering > 0) setCheering(0); }}
       className={cn(
         'absolute left-[63%] top-3 z-[5] h-[76px] w-[76px] -translate-x-1/2 drop-shadow-[0_6px_6px_rgba(50,30,20,.35)]',
-        cheering > 0 ? 'table-mascot-cheer' : 'table-mascot',
+        cheering > 0 && 'table-mascot-cheer',
       )}
     >
       <svg aria-hidden="true" viewBox="0 0 100 100" className="h-full w-full">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
@@ -34,11 +34,16 @@ export function Seats({ seats, myId, presence, deadline, callout }: SeatsProps) 
   return (
     <>
       {ordered.map((s, k) => {
-        const { left, top } = archSeatPos(k, ordered.length);
+        const wide = archSeatPos(k, ordered.length);
+        const compact = archSeatPos(k, ordered.length, true);
         const offline = !s.isBot && s.status === 'active' && presence[s.id]?.online === false;
         const ring = rings.find((r) => r.id === s.id);
         return (
-          <div key={s.id} className="absolute z-30 -translate-x-1/2 -translate-y-1/2" style={{ left: `${left}%`, top: `${top}%` }}>
+          <div
+            key={s.id}
+            className="absolute left-[var(--l)] top-[var(--t)] z-30 -translate-x-1/2 -translate-y-1/2 sm:left-[var(--wl)] sm:top-[var(--wt)]"
+            style={{ '--l': `${compact.left}%`, '--t': `${compact.top}%`, '--wl': `${wide.left}%`, '--wt': `${wide.top}%` } as CSSProperties}
+          >
             {callout && callout.seatId === s.id && <SeatCallout key={callout.seq} text={callout.text} />}
             {ring && (
               <span
@@ -75,13 +80,9 @@ function useHitRings(ordered: SeatRow[]): { id: string; key: number }[] {
   return rings;
 }
 
-/** Brief action label above a seat; remounted per action via a seq key so each move re-triggers it. */
+/** Screen-reader only: the newest action of this seat (the card flight shows it visually). */
 function SeatCallout({ text }: { text: string }) {
-  return (
-    <div className="absolute -top-10 left-1/2 z-40 -translate-x-1/2 animate-callout whitespace-nowrap rounded-full bg-lc-ink px-2 py-0.5 text-[11px] font-bold text-white shadow-lg motion-reduce:animate-none">
-      {text}
-    </div>
-  );
+  return <span role="status" className="sr-only">{text}</span>;
 }
 
 /** Offline reconnect countdown. Owns the 500ms clock so only this label re-renders. */

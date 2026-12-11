@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { motion, useAnimationControls } from 'motion/react';
 import type { Card, CardColor } from '@last-card/engine';
 import { cn } from '@/lib/utils';
 import { CARD_COLORS, CARD_SUITS, COLORS } from '@/lib/constants';
@@ -8,7 +9,7 @@ import { useT } from '@/lib/i18n/context';
 import type { Dict } from '@/lib/i18n';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { PieTimer } from './TurnTimer';
-import type { Hint } from './hint';
+import { hintKey, type Hint } from './hint';
 
 interface HintPillProps {
   hint: Hint;
@@ -42,7 +43,7 @@ function topFace(card: Card, t: Dict): ReactNode {
 }
 
 const Small = ({ children }: { children: ReactNode }) => (
-  <small className="font-sans text-[10px] font-extrabold tracking-[0.06em] text-lc-ink/60 sm:text-[11px]">{children}</small>
+  <small className="font-sans text-[10px] font-extrabold tracking-[0.06em] opacity-70 sm:text-[11px]">{children}</small>
 );
 
 /** Plain-text equivalent of the pill for screen readers (the visual pieces are aria-hidden). */
@@ -52,13 +53,36 @@ export function hintText(hint: Hint, message: string, t: Dict): string {
     case 'match': return `${t.colors[hint.color]} ${h.orBlack}`;
     case 'locked': return `${h.only} ${t.colors[hint.color]}`;
     case 'stack':
-      return `${h.stackIncoming(hint.total)} ${hint.blackOnly ? h.stackPlayBlack : h.stackPlay} ${h.stackOrDraw(hint.total)}`;
-    case 'until': return `${h.drawUntil} ${t.colors[hint.color]}`;
-    case 'duel':
-    case 'bomb': return message;
+      return `${h.stackHit(hint.total)} ${hint.blackOnly ? h.stackBlockBlack : h.stackBlock} +${hint.minValue} ${h.stackOrDraw(hint.total)}`;
+    case 'until': return `${h.drawUntil} ${t.colors[hint.color]} ${h.untilDodge}`;
+    case 'bomb': return `${h.bomb} ${h.bombOptions}`;
+    case 'duel': return message;
     case 'pickColor': return t.game.chooseColor;
+    case 'waiting': return h.waiting(hint.who.name);
+    case 'info': return hint.text;
   }
 }
+
+/** Red = something is being done to me; dim = someone else's turn; ink = a one-off message. */
+type Tone = 'normal' | 'red' | 'dim' | 'ink';
+
+function toneOf(hint: Hint): Tone {
+  switch (hint.kind) {
+    case 'stack':
+    case 'bomb':
+    case 'until': return 'red';
+    case 'waiting': return 'dim';
+    case 'info': return 'ink';
+    default: return 'normal';
+  }
+}
+
+const TONE_CLASS: Record<Tone, string> = {
+  normal: 'border-[var(--frame2)] bg-lc-ivory text-lc-ink shadow-[var(--paper-lift)]',
+  red: 'border-lc-red bg-[#fde9e6] text-[#8c1f26] shadow-[var(--paper-lift)]',
+  dim: 'border-black/15 bg-lc-ivory text-lc-ink opacity-75 shadow-[var(--paper-lift)]',
+  ink: 'border-lc-ink bg-lc-ink text-lc-ivory shadow-[var(--paper-lift)]',
+};
 
 function HintBody({ hint, message }: { hint: Hint; message: string }) {
   const t = useT();
@@ -78,16 +102,27 @@ function HintBody({ hint, message }: { hint: Hint; message: string }) {
     case 'stack':
       return (
         <>
-          <Small>{h.stackIncoming(hint.total)}</Small>
-          <Small>{hint.blackOnly ? h.stackPlayBlack : h.stackPlay}</Small>
+          <span>{h.stackHit(hint.total)}</span>
+          <Small>{hint.blackOnly ? h.stackBlockBlack : h.stackBlock}</Small>
+          <Chip color="black">+≥{hint.minValue}</Chip>
           <Small>{h.stackOrDraw(hint.total)}</Small>
         </>
       );
     case 'until':
-      return <><Small>{h.drawUntil}</Small><Chip color={hint.color}>{CARD_SUITS[hint.color]}</Chip></>;
-    case 'duel':
+      return <><span>{h.drawUntil}</span><Chip color={hint.color}>{CARD_SUITS[hint.color]}</Chip><Small>{h.untilDodge}</Small></>;
     case 'bomb':
+      return <><span>{h.bomb}</span><Small>·</Small><span>{h.bombOptions}</span></>;
+    case 'duel':
       return <span className="text-base sm:text-xl">{message}</span>;
+    case 'waiting':
+      return (
+        <>
+          <PlayerAvatar id={hint.who.id} name={hint.who.name} photoUrl={hint.who.photoUrl} className="h-[22px] w-[22px] shrink-0 ring-2 ring-[var(--frame2)]" />
+          <span className="font-sans text-xs font-semibold sm:text-[13px]">{h.waiting(hint.who.name)}</span>
+        </>
+      );
+    case 'info':
+      return <span className="font-sans text-sm font-semibold sm:text-base">{hint.text}</span>;
     case 'pickColor':
       return (
         <>
@@ -102,6 +137,16 @@ function HintBody({ hint, message }: { hint: Hint; message: string }) {
 /** What the player must do now, as a rounded pill at the foot of the stage. */
 export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillProps) {
   const t = useT();
+  const tone = toneOf(hint);
+  // Small bounce when the state changes; MotionConfig reducedMotion="user" drops it for those users.
+  const bounce = useAnimationControls();
+  const key = hintKey(hint);
+  const lastKey = useRef(key);
+  useEffect(() => {
+    if (lastKey.current === key) return;
+    lastKey.current = key;
+    void bounce.start({ scale: [0.92, 1], transition: { duration: 0.25, ease: 'easeOut' } });
+  }, [key, bounce]);
   return (
     <div className="flex shrink-0 items-center justify-center gap-2">
       {avatar && (
@@ -117,18 +162,20 @@ export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillPr
           <PieTimer deadline={deadline} />
         </span>
       )}
-      <div
+      <motion.div
         data-testid="hint-pill"
+        data-tone={tone}
         aria-live="polite"
+        animate={bounce}
         className={cn(
-          'flex min-w-0 max-w-full items-center gap-1.5 rounded-3xl border-[3px] bg-lc-ivory px-3 py-1 font-serif text-base font-black text-lc-ink shadow-[var(--paper-lift)] sm:gap-2.5 sm:rounded-full sm:px-[18px] sm:py-1.5 sm:text-xl',
-          hint.kind === 'stack' ? 'hint-stack border-lc-red' : 'border-[var(--frame2)]',
+          'flex min-w-0 max-w-full items-center gap-1.5 rounded-3xl border-[3px] px-3 py-1 font-serif text-base font-black transition-[opacity,background-color,border-color] sm:gap-2.5 sm:rounded-full sm:px-[18px] sm:py-1.5 sm:text-xl',
+          TONE_CLASS[tone],
         )}
         style={{ backgroundImage: 'var(--paper-grain)' }}
       >
         <span className="sr-only">{hintText(hint, message, t)}</span>
         <span aria-hidden className="flex flex-wrap items-center justify-center gap-x-1.5 sm:gap-x-2.5"><HintBody hint={hint} message={message} /></span>
-      </div>
+      </motion.div>
     </div>
   );
 }

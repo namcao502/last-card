@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { SeasonLayer } from '@/components/season/SeasonLayer';
 import { Mascot } from './Mascot';
 
 interface StageProps {
@@ -11,10 +10,10 @@ interface StageProps {
   children: ReactNode;
 }
 
-const CLOUDS: readonly { w: number; top: string; duration: string; delay: string }[] = [
-  { w: 120, top: '14%', duration: '70s', delay: '0s' },
-  { w: 80, top: '24%', duration: '55s', delay: '-20s' },
-  { w: 150, top: '8%', duration: '90s', delay: '-50s' },
+const CLOUDS: readonly { w: number; top: string; left: string }[] = [
+  { w: 120, top: '14%', left: '8%' },
+  { w: 80, top: '24%', left: '78%' },
+  { w: 150, top: '8%', left: '40%' },
 ];
 
 const HILL_SHADOW = 'drop-shadow(0 -2px 0 rgba(255,255,255,.35)) drop-shadow(0 6px 8px rgba(50,30,20,.18))';
@@ -39,13 +38,11 @@ export function Stage({ accent, cheerKey, overlay, children }: StageProps) {
         {CLOUDS.map((c) => (
           <span
             key={c.top}
-            className="table-cloud absolute h-[26px] rounded-full bg-lc-ivory opacity-85 before:absolute before:-top-3.5 before:left-[22%] before:h-[30px] before:w-[44%] before:rounded-full before:bg-lc-ivory before:content-['']"
-            style={{ width: c.w, top: c.top, boxShadow: 'var(--paper-lift)', animationDuration: c.duration, animationDelay: c.delay }}
+            className="absolute h-[26px] rounded-full bg-lc-ivory opacity-85 before:absolute before:-top-3.5 before:left-[22%] before:h-[30px] before:w-[44%] before:rounded-full before:bg-lc-ivory before:content-['']"
+            style={{ width: c.w, top: c.top, left: c.left, boxShadow: 'var(--paper-lift)' }}
           />
         ))}
       </div>
-      {/* Above sky + hills, below the arch and felt: particles never cover cards. */}
-      <SeasonLayer contained />
       <div className="absolute bottom-0 left-1/2 h-[min(92dvh,760px)] w-[min(980px,100vw)] -translate-x-1/2">
         <div
           aria-hidden

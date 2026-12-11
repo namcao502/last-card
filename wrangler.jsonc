@@ -8,8 +8,8 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // Only the API reaches the Worker; every other path is served (or SPA-fallbacked) as a static asset.
-    "run_worker_first": ["/api/*"]
+    // Only the API and the proxied Firebase Auth helpers (worker/src/auth-proxy.ts) reach the Worker; every other path is served (or SPA-fallbacked) as a static asset.
+    "run_worker_first": ["/api/*", "/__/auth/*", "/__/firebase/*"]
   },
   "durable_objects": {
     "bindings": [

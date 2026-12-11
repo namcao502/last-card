@@ -8,9 +8,8 @@ nothing here has been measured on a live deployment yet.
 - [x] **Fix the HIGH items in `docs/audit-2026-12-10.md` first**: unvalidated `submitMove` input
       (invalid color, duplicate card ids) and the guessable shuffle seed. Both allow cheating.
 
-- [ ] **App Check (optional).** The client can attach a reCAPTCHA App Check token (`VITE_FIREBASE_APPCHECK_KEY`), but the
-      Worker does not verify it; abuse protection is the per-account rate limits. Decide whether to add a
-      Cloudflare-side check (e.g. WAF rate-limiting rules) before launch.
+- [ ] **Edge abuse protection (optional).** Abuse protection today is the per-account rate limits in
+      the Worker. Decide whether to add Cloudflare WAF rate-limiting rules on `/api/*` before launch.
 - [x] **Rate-limit chat.** Done: one message per second per sender (`worker/src/chat.ts`).
 - [x] **Chat moderation:** done - block (per device), report (room storage + Worker log line), host mute (`chatMuted`) - all in the room Durable Object.
 - [x] **Rate-limit actions** (room create, join, move) per account in the DOs (`worker/src/ratelimit.ts`).

@@ -3,6 +3,7 @@ import { DEFAULT_CONFIG, ruleConfigSchema, type RuleConfig } from '@last-card/en
 import { createRoomRequestSchema, type CreateRoomResponse, type ErrorResponse, type LobbiesResponse, type ServerErrorCode } from '@last-card/protocol';
 import { HttpError, requireHuman } from './auth';
 import { DIRECTORY_NAME } from './directory';
+import { authProxyTarget, proxyAuth } from './auth-proxy';
 
 export { DirectoryDO } from './directory';
 export { RoomDO } from './room';
@@ -59,6 +60,8 @@ async function route(request: Request, env: Env): Promise<Response> {
 
 export default {
   async fetch(request, env): Promise<Response> {
+    const authTarget = authProxyTarget(request.url, env.FIREBASE_PROJECT_ID);
+    if (authTarget) return proxyAuth(request, authTarget);
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {

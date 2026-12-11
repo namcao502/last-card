@@ -5,7 +5,7 @@ import { useT } from '@/lib/i18n/context';
 import { GameCard } from '../GameCard';
 import { CardBack } from '../CardBack';
 import { Puff } from './Effects';
-import { scatter } from './helpers';
+import { pilePose } from './helpers';
 
 const PILE_SPRING = { type: 'spring', stiffness: 260, damping: 26 } as const;
 const FLY_TILT_DEG = -18;
@@ -16,7 +16,13 @@ export interface PileEntry {
   fromX: number;
   fromY: number;
   fromMe: boolean;
+  /** Cards played together share a group; the newest group fans out. */
+  group: string;
 }
+
+const PILE_SPREAD_WIDE = 38;
+const PILE_SPREAD_NARROW = 28;
+const WIDE_QUERY = '(min-width: 640px)';
 
 interface TrayProps {
   pile: PileEntry[];                      // oldest first, newest on top
@@ -38,6 +44,7 @@ interface TrayProps {
 export function Tray(props: TrayProps) {
   const { pile, drawCount, pendingTotal, direction, canDraw, showDrawTag, dropActive, shake, puffKey, onDraw, onDropCard, onInspect } = props;
   const t = useT();
+  const poses = pilePose(pile, window.matchMedia(WIDE_QUERY).matches ? PILE_SPREAD_WIDE : PILE_SPREAD_NARROW);
   return (
     <div data-testid="tray" className="absolute left-1/2 top-[34%] z-20 -translate-x-1/2 -translate-y-1/2">
       <motion.div
@@ -78,7 +85,7 @@ export function Tray(props: TrayProps) {
           {pile.map((entry, i) => {
             const c = entry.card;
             const isTop = i === pile.length - 1;
-            const { rot, dx, dy } = scatter(c.id);
+            const pose = poses[i];
             return (
               <motion.span
                 key={c.id}
@@ -86,7 +93,7 @@ export function Tray(props: TrayProps) {
                 className="absolute inset-0 block"
                 style={{ zIndex: i }}
                 initial={isTop && !entry.fromMe ? { x: entry.fromX, y: entry.fromY, rotate: FLY_TILT_DEG, opacity: 0 } : false}
-                animate={{ x: dx, y: dy, rotate: rot, opacity: 1 }}
+                animate={{ ...pose, opacity: 1 }}
                 transition={PILE_SPRING}
               >
                 {isTop ? <GameCard card={c} onInspect={() => onInspect(c)} /> : <GameCard card={c} />}

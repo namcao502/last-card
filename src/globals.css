@@ -246,11 +246,13 @@
 }
 .stamp-hit { animation: stamp-hit 1.2s ease-out forwards; }
 @keyframes hint-pulse { 50% { transform: scale(1.04); } }
+@keyframes my-turn-pulse { 50% { box-shadow: 0 0 0 5px var(--frame2), 0 0 30px var(--frame2); } }
+.my-turn-ring { animation: my-turn-pulse 1.4s ease-in-out infinite; }
 .draw-tag { animation: draw-tag 1s ease-in-out infinite; }
 .puff-dot { animation: puff-burst 0.5s ease-out 0.15s forwards; }
 .hint-stack { animation: hint-pulse 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .draw-tag, .hint-stack, .stamp-hit { animation: none; }
+  .draw-tag, .hint-stack, .stamp-hit, .my-turn-ring { animation: none; }
 }
 
 /* Victory: confetti fall and the content rising in. */

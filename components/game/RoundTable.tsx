@@ -139,6 +139,9 @@ function SeatChip({ seat, isMe, offline, lastSeen }: SeatChipProps) {
   const out = seat.status === 'out';
   return (
     <div
+      role="group"
+      aria-label={`${seat.name}${isMe ? ` ${t.game.you}` : ''}`}
+      aria-current={seat.turn ? 'true' : undefined}
       className={cn(
         'relative w-[92px] rounded-lg border bg-card/95 px-2 py-1.5 text-center shadow-md backdrop-blur-sm',
         seat.turn && 'border-lc-yellow turn-glow',
@@ -155,6 +158,7 @@ function SeatChip({ seat, isMe, offline, lastSeen }: SeatChipProps) {
         {!out && seat.status === 'active' && seat.handCount === 1 && ` • ${t.game.oneLeft}`}
       </div>
       {offline && <ReconnectCountdown lastSeen={lastSeen} />}
+      {seat.turn && !out && <span className="sr-only">{isMe ? t.game.yourTurn : t.game.waitingFor(seat.name)}</span>}
     </div>
   );
 }

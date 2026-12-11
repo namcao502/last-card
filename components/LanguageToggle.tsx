@@ -5,15 +5,16 @@ import { useLocale } from '@/lib/i18n/context';
  *  Locale is server-resolved, so this is hydration-safe without a mount guard. */
 export function LanguageToggle({ className }: { className?: string }) {
   const [locale, setLocale] = useLocale();
+  const next = locale === 'en' ? 'VI' : 'EN';
   return (
     <Button
       variant="ghost"
       size="sm"
-      aria-label="Switch language"
+      aria-label={`Switch language to ${next}`}
       className={className}
       onClick={() => setLocale(locale === 'en' ? 'vi' : 'en')}
     >
-      {locale === 'en' ? 'VI' : 'EN'}
+      {next}
     </Button>
   );
 }

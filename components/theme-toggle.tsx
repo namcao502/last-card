@@ -19,7 +19,7 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="sm"
-      aria-label="Toggle theme"
+      aria-label={mounted ? `Toggle theme to ${isDark ? 'Light' : 'Dark'}` : 'Toggle theme to Dark'}
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
     >
       {mounted ? (isDark ? 'Light' : 'Dark') : <span className="opacity-0">Dark</span>}

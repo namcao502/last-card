@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import type { Card } from '@last-card/engine';
+import { Glyph } from './CardBack';
 import { cn } from '@/lib/utils';
 import { cardInfo } from '@/lib/card-info';
 import { CardIcon, hasCardIcon } from '@/lib/card-icons';
@@ -49,20 +50,20 @@ export function GameCard({ card, selected, playable, dimmed, small, onClick, onI
   const corner = !small && hasCorners(card) ? value : '';
 
   const content = (
-    <>
+    <span aria-hidden className="contents">
       {/* Inner bevel: top highlight + bottom shade for depth (sits under the face). */}
       <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_2px_1px_rgba(255,255,255,0.4),inset_0_-7px_10px_rgba(0,0,0,0.18)]" />
       {corner && (
         <>
-          <span className="absolute left-1.5 top-1 text-xs font-black leading-none">{corner}</span>
-          <span className="absolute bottom-1 right-1.5 rotate-180 text-xs font-black leading-none">{corner}</span>
+          <span className="absolute left-1.5 top-1 text-xs font-black leading-none"><Glyph text={corner} /></span>
+          <span className="absolute bottom-1 right-1.5 rotate-180 text-xs font-black leading-none"><Glyph text={corner} /></span>
         </>
       )}
       <span className="flex flex-col items-center justify-center gap-0.5 leading-none">
         {showIcon ? (
           <CardIcon card={card} className={small ? 'h-5 w-5' : 'h-9 w-9'} />
         ) : (
-          <span className={small ? 'text-lg' : 'text-3xl'}>{value}</span>
+          <Glyph text={value} className={small ? 'text-lg' : 'text-3xl'} />
         )}
         {!small && showIcon && info.short && (
           <span className="px-0.5 text-center text-[9px] font-bold uppercase tracking-tight opacity-90">{info.short}</span>
@@ -70,7 +71,7 @@ export function GameCard({ card, selected, playable, dimmed, small, onClick, onI
       </span>
       {/* Darken with an overlay, not opacity: overlapped hand cards must not show through each other. */}
       {dimmed && <span data-testid="card-dim" className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black/50" />}
-    </>
+    </span>
   );
 
   const base = cn(
@@ -107,8 +108,10 @@ export function GameCard({ card, selected, playable, dimmed, small, onClick, onI
         onPointerLeave={endPress}
         onContextMenu={(e) => { if (onInspect) { e.preventDefault(); onInspect(); } }}
         aria-label={cardLabel(card, t)}
+        aria-pressed={!!selected}
+        aria-disabled={dimmed ? true : undefined}
         data-dimmed={dimmed || undefined}
-        className={cn(base, 'cursor-pointer focus-visible:ring-2 focus-visible:ring-lc-yellow', !selected && 'hover:-translate-y-3')}
+        className={cn(base, 'cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-yellow', !selected && 'hover:-translate-y-3')}
         style={style}
       >
         {content}

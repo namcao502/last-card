@@ -586,7 +586,7 @@ export function GameTable() {
 
       {/* Card inspect */}
       {inspect && (
-        <Overlay onClose={() => setInspect(null)}>
+        <Overlay onClose={() => setInspect(null)} label={cardInfo(inspect, t).name}>
           <div className="max-w-xs rounded-xl border bg-card p-5 text-center">
             <div className="mb-3 flex justify-center"><GameCard card={inspect} /></div>
             <h3 className="font-bold">{cardInfo(inspect, t).name}</h3>
@@ -598,7 +598,7 @@ export function GameTable() {
 
       {/* Eye peek modal */}
       {peek && (
-        <Overlay onClose={dismiss}>
+        <Overlay onClose={dismiss} label={t.game.handOf(seatName(seats, peek.targetId))}>
           <Picker title={t.game.handOf(seatName(seats, peek.targetId))}>
             <div className="flex max-w-md flex-wrap gap-2">
               {peek.cards.map((c) => <GameCard key={c.id} card={c} small />)}

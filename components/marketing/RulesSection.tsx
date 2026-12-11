@@ -67,17 +67,17 @@ export function RulesReference() {
       {sections.map((s) => (
         <div key={s.title}>
           <h3 className="text-lg font-bold">{s.title}</h3>
-          <dl className="mt-3 space-y-3">
+          <ul className="mt-3 space-y-3">
             {s.items.map((item) => (
-              <div key={item.name} className="flex flex-col gap-3 rounded-lg border bg-card p-3 sm:flex-row sm:items-center">
+              <li key={item.name} className="flex flex-col gap-3 rounded-lg border bg-card p-3 sm:flex-row sm:items-center">
                 <RuleCards cards={item.cards} />
                 <div className="min-w-0">
-                  <dt className="font-semibold">{item.name}</dt>
-                  <dd className="text-sm text-muted-foreground">{item.desc}</dd>
+                  <p className="font-semibold">{item.name}</p>
+                  <p className="text-sm text-muted-foreground">{item.desc}</p>
                 </div>
-              </div>
+              </li>
             ))}
-          </dl>
+          </ul>
         </div>
       ))}
     </div>

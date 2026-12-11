@@ -29,7 +29,7 @@ export function SiteHeader() {
       )}
     >
       <Link to="/" className="flex items-center gap-2 font-heading text-xl font-extrabold tracking-wide">
-        <span className="inline-flex h-8 items-center justify-center rounded-md border-2 border-white bg-lc-red px-1.5 text-xs font-black text-white">LC</span>
+        <span className="inline-flex h-8 items-center justify-center rounded-md border-2 border-white bg-[#d62839] px-1.5 text-xs font-black text-white">LC</span>
         LAST CARD
       </Link>
       <nav className="flex items-center gap-3 text-sm font-semibold text-muted-foreground sm:gap-5">

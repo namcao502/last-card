@@ -1,10 +1,25 @@
 
+import { useEffect } from "react"
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
+
+  // Sonner makes each toast tabbable and then pulls focus back to the previous element when Tab
+  // leaves it, which traps keyboard users. Toasts are informational, so take them out of the tab order.
+  useEffect(() => {
+    const untab = () => {
+      document.querySelectorAll<HTMLElement>("[data-sonner-toast]").forEach((el) => {
+        if (el.tabIndex !== -1) el.tabIndex = -1
+      })
+    }
+    untab()
+    const observer = new MutationObserver(untab)
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <Sonner

@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { needsColor, isTargeted, type Card, type Move } from '@last-card/engine';
 import { Button } from '@/components/ui/button';
-import { GameCard } from '../GameCard';
+import { GameCard, cardLabel } from '../GameCard';
 import { useT } from '@/lib/i18n/context';
 import { Overlay, Picker } from './primitives';
 import { WILD_COLORS, colorHex, type PlayDraft } from './helpers';
@@ -32,9 +32,18 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
   const colorRequired = needsColor(draft.effective) || draft.lead.kind === 'recycle';
   const colorReady = !colorRequired || !!draft.chosenColor;
 
+  const showColor = colorRequired && !draft.chosenColor;
+  const showTarget = colorReady && isTargeted(draft.effective) && !draft.targetId;
+  const showGift = draft.effective.kind === 'gift' && !!draft.targetId;
+  const step = showColor ? 'color' : showTarget ? 'target' : showGift ? 'gift' : 'minus';
+  const label = showColor ? t.game.chooseColor
+    : showTarget ? t.game.choosePlayer
+    : showGift ? t.game.chooseGift
+    : t.game.dumpColor(t.colors[draft.effective.color]);
+
   return (
-    <Overlay onClose={() => setDraft(null)}>
-      {colorRequired && !draft.chosenColor && (
+    <Overlay onClose={() => setDraft(null)} label={label} step={step}>
+      {showColor && (
         <Picker title={t.game.chooseColor}>
           <div className="grid grid-cols-2 gap-3">
             {WILD_COLORS.map((c) => (
@@ -52,18 +61,18 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
           </div>
         </Picker>
       )}
-      {colorReady && isTargeted(draft.effective) && !draft.targetId && (
+      {showTarget && (
         <Picker title={t.game.choosePlayer}>
           {activeOpponents.map((o) => (
             <Button key={o.id} size="lg" variant="outline" onClick={() => finalizeDraft({ targetId: o.id })}>{o.name}</Button>
           ))}
         </Picker>
       )}
-      {draft.effective.kind === 'gift' && draft.targetId && (
+      {showGift && (
         <Picker title={t.game.chooseGift}>
           <div className="flex flex-wrap gap-2">
             {hand.filter((c) => !draft.cardIds.includes(c.id)).map((c) => (
-              <button key={c.id} onClick={() => submit({ type: 'play', playerId: myId, cardIds: draft.cardIds, targetId: draft.targetId, giftCardId: c.id })}>
+              <button key={c.id} type="button" aria-label={cardLabel(c, t)} className="rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-yellow" onClick={() => submit({ type: 'play', playerId: myId, cardIds: draft.cardIds, targetId: draft.targetId, giftCardId: c.id })}>
                 <GameCard card={c} />
               </button>
             ))}
@@ -78,7 +87,10 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
               return (
                 <button
                   key={c.id}
+                  type="button"
+                  aria-label={cardLabel(c, t)}
                   aria-pressed={picked}
+                  className="rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-yellow"
                   onClick={() => setDraft((d) => {
                     if (!d) return d;
                     const cur = d.minusDiscardIds ?? [];

@@ -229,3 +229,14 @@
 @media (prefers-reduced-motion: reduce) {
   .seat-ring, .seat-pop { animation: none; }
 }
+
+/* Tray: bouncing DRAW! tag, discard puff particles and the pulsing stack pill. */
+@keyframes draw-tag { 50% { transform: translateX(-50%) translateY(-4px); } }
+@keyframes puff-burst { to { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; } }
+@keyframes hint-pulse { 50% { transform: scale(1.04); } }
+.draw-tag { animation: draw-tag 1s ease-in-out infinite; }
+.puff-dot { animation: puff-burst 0.5s ease-out 0.15s forwards; }
+.hint-stack { animation: hint-pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .draw-tag, .hint-stack { animation: none; }
+}

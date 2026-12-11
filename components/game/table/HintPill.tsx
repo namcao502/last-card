@@ -1,0 +1,117 @@
+import type { ReactNode } from 'react';
+import type { Card, CardColor } from '@last-card/engine';
+import { cn } from '@/lib/utils';
+import { CARD_COLORS, CARD_SUITS, COLORS } from '@/lib/constants';
+import { CardIcon, hasCardIcon } from '@/lib/card-icons';
+import { cardInfo } from '@/lib/card-info';
+import { useT } from '@/lib/i18n/context';
+import type { Dict } from '@/lib/i18n';
+import { PieTimer } from './TurnTimer';
+import type { Hint } from './hint';
+
+interface HintPillProps {
+  hint: Hint;
+  /** Ready-made text for the duel / bomb hints (they name seats, so the caller builds it). */
+  message: string;
+  avatar: string | null;
+  /** Turn deadline while it is my actionable turn, else null (no pie). */
+  deadline: number | null;
+}
+
+function Chip({ color, children }: { color: CardColor; children: ReactNode }) {
+  return (
+    <span
+      className="inline-grid h-6 min-w-6 place-items-center rounded-lg border-2 border-white px-1 text-sm font-black sm:h-[30px] sm:min-w-[30px] sm:text-base"
+      style={{ backgroundColor: CARD_COLORS[color], color: color === 'yellow' ? COLORS.ink : COLORS.white }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Value or icon of the top card for its chip. */
+function topFace(card: Card, t: Dict): ReactNode {
+  if (card.kind === 'number') return card.value;
+  if ((card.kind === 'draw' || card.kind === 'reverseDraw') && card.value !== undefined) return `+${card.value}`;
+  if (hasCardIcon(card)) return <CardIcon card={card} className="h-4 w-4" />;
+  const info = cardInfo(card, t);
+  return info.short || info.name;
+}
+
+const Small = ({ children }: { children: ReactNode }) => (
+  <small className="text-[10px] font-extrabold tracking-[0.06em] opacity-80 sm:text-[11px]">{children}</small>
+);
+
+/** Plain-text equivalent of the pill for screen readers (the visual pieces are aria-hidden). */
+function hintText(hint: Hint, message: string, t: Dict): string {
+  const h = t.game.hint;
+  switch (hint.kind) {
+    case 'match': return `${t.colors[hint.color]} ${h.orBlack}`;
+    case 'locked': return `${h.only} ${t.colors[hint.color]}`;
+    case 'stack':
+      return `${h.stackIncoming(hint.total)} ${hint.blackOnly ? h.stackPlayBlack : h.stackPlay} ${h.stackOrDraw(hint.total)}`;
+    case 'until': return `${h.drawUntil} ${t.colors[hint.color]}`;
+    case 'duel':
+    case 'bomb': return message;
+    case 'pickColor': return t.game.chooseColor;
+  }
+}
+
+function HintBody({ hint, message }: { hint: Hint; message: string }) {
+  const t = useT();
+  const h = t.game.hint;
+  switch (hint.kind) {
+    case 'match':
+      return (
+        <>
+          <Chip color={hint.top.color}>{topFace(hint.top, t)}</Chip>
+          <Small>{h.or}</Small>
+          <Chip color={hint.color}>{CARD_SUITS[hint.color]}</Chip>
+          <Small>{h.orBlack}</Small>
+        </>
+      );
+    case 'locked':
+      return <><Small>{h.only}</Small><Chip color={hint.color}>{CARD_SUITS[hint.color]}</Chip></>;
+    case 'stack':
+      return (
+        <>
+          <Small>{h.stackIncoming(hint.total)}</Small>
+          <Small>{hint.blackOnly ? h.stackPlayBlack : h.stackPlay}</Small>
+          <Small>{h.stackOrDraw(hint.total)}</Small>
+        </>
+      );
+    case 'until':
+      return <><Small>{h.drawUntil}</Small><Chip color={hint.color}>{CARD_SUITS[hint.color]}</Chip></>;
+    case 'duel':
+    case 'bomb':
+      return <span className="text-xs sm:text-sm">{message}</span>;
+    case 'pickColor':
+      return <Small>{t.game.chooseColor}</Small>;
+  }
+}
+
+/** What the player must do now, as a rounded pill at the foot of the stage. */
+export function HintPill({ hint, message, avatar, deadline }: HintPillProps) {
+  const t = useT();
+  return (
+    <div className="flex shrink-0 items-center justify-center gap-2">
+      {avatar && (
+        <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border-[3px] border-[var(--frame2)] bg-white text-lg">
+          <span aria-hidden>{avatar}</span>
+          <PieTimer deadline={deadline} />
+        </span>
+      )}
+      <div
+        data-testid="hint-pill"
+        aria-live="polite"
+        className={cn(
+          'flex min-w-0 max-w-full items-center gap-1.5 rounded-3xl border-[3px] sm:rounded-full bg-[var(--pill)] px-3 py-1 font-black text-[var(--ink)] sm:gap-2.5 sm:px-[18px] sm:py-1.5',
+          hint.kind === 'stack' ? 'hint-stack border-lc-red' : 'border-[var(--frame2)]',
+        )}
+      >
+        <span className="sr-only">{hintText(hint, message, t)}</span>
+        <span aria-hidden className="flex flex-wrap items-center justify-center gap-x-1.5 sm:gap-x-2.5"><HintBody hint={hint} message={message} /></span>
+      </div>
+    </div>
+  );
+}

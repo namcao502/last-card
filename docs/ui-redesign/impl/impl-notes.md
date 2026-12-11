@@ -21,3 +21,8 @@
 - **Quyết định:** `Stage` thêm prop `overlay` (vẽ trong khung nỉ) để ghế/khay dùng % của nỉ. Điểm xuất phát lá bay của đối thủ tính từ `archSeatPos` với kích thước nỉ ước lượng 640x480. Badge số lá có `aria-label` "N cards"; bỏ chữ "N cards"/"one left" hiển thị.
 - **Lệch:** hàng trạng thái tạm thêm `mt-24`, trên desktop chạm lá chồng đánh - task 5 xoá hàng này.
 - Verify: typecheck, lint, test:web 61/61, test:e2e 41/41 PASS.
+
+## Task 5: Tray and hint pill
+- **Lệch:** ô mô tả lá đang chọn thu thành một dòng (tên + hiệu ứng) để nút Play không đè Bot 1; task 6 xoá hẳn. Chữ "bật lại hoặc bốc" của bốc-tới-màu (`drawUntilBounce`) không còn hiện; viên gợi ý ghi "BỐC TỚI [màu]", nút bốc-tới-màu vẫn ở thanh hành động.
+- **Quyết định:** số lá còn trong bộ là viên nhỏ trên chồng bốc; ↻/↺ ở góc dưới phải khay. Puff không chạy cho lá đầu tiên lúc vào bàn. Viên gợi ý xuống 2 dòng trên màn hẹp khi bị cộng dồn. Nhãn BỐC! hiện cả trong duel khi tới lượt mình (theo đúng điều kiện plan).
+- Verify: typecheck, lint, test:web 61/61, test:e2e 41/41 PASS.

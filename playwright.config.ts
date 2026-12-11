@@ -16,7 +16,12 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL, trace: 'on-first-retry' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', testIgnore: ['**/gameplay.spec.ts', '**/online.spec.ts', '**/mobile.spec.ts'], use: { ...devices['Desktop Chrome'] } },
+    // Device emulation (viewport, touch, UA) only; real iOS/Android hardware can still differ.
+    { name: 'mobile-webkit', testMatch: '**/mobile.spec.ts', use: { ...devices['iPhone 13'] } },
+    { name: 'mobile-chromium', testMatch: '**/mobile.spec.ts', use: { ...devices['Pixel 7'] } },
+  ],
   webServer: {
     command: `npx vite --port ${PORT}`,
     url: baseURL,

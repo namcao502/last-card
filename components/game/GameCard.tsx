@@ -1,10 +1,9 @@
 import { useRef } from 'react';
 import type { Card } from '@last-card/engine';
-import { Glyph } from './CardBack';
+import { CARD_SIZE, Glyph } from './CardBack';
 import { cn } from '@/lib/utils';
-import { cardInfo } from '@/lib/card-info';
 import { CardIcon, hasCardIcon } from '@/lib/card-icons';
-import { CARD_COLORS, COLORS, TIMING } from '@/lib/constants';
+import { CARD_COLORS, CARD_SUITS, COLORS, TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
 import type { Dict } from '@/lib/i18n';
 
@@ -44,39 +43,39 @@ interface GameCardProps {
 
 export function GameCard({ card, selected, playable, dimmed, small, onClick, onInspect }: GameCardProps) {
   const t = useT();
-  const info = cardInfo(card, t);
   const showIcon = hasCardIcon(card);
   const value = faceText(card);
   const corner = !small && hasCorners(card) ? value : '';
 
+  const suit = CARD_SUITS[card.color];
+  const cornerMark = (
+    <span className="flex flex-col items-center text-[15px] font-black leading-[1.05]">
+      {corner && <Glyph text={corner} />}
+      <Glyph text={suit} />
+    </span>
+  );
+
   const content = (
     <span aria-hidden className="contents">
-      {/* Inner bevel: top highlight + bottom shade for depth (sits under the face). */}
-      <span className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_2px_1px_rgba(255,255,255,0.4),inset_0_-7px_10px_rgba(0,0,0,0.18)]" />
-      {corner && (
+      {!small && (
         <>
-          <span className="absolute left-1.5 top-1 text-xs font-black leading-none"><Glyph text={corner} /></span>
-          <span className="absolute bottom-1 right-1.5 rotate-180 text-xs font-black leading-none"><Glyph text={corner} /></span>
+          <span className="absolute left-1.5 top-1">{cornerMark}</span>
+          <span className="absolute bottom-1 right-1.5 rotate-180">{cornerMark}</span>
         </>
       )}
-      <span className="flex flex-col items-center justify-center gap-0.5 leading-none">
+      <span className="flex flex-col items-center justify-center leading-none [text-shadow:0_3px_0_rgba(0,0,0,0.15)]">
         {showIcon ? (
-          <CardIcon card={card} className={small ? 'h-5 w-5' : 'h-9 w-9'} />
+          <CardIcon card={card} className={small ? 'h-5 w-5' : 'h-12 w-12 sm:h-14 sm:w-14'} />
         ) : (
-          <Glyph text={value} className={small ? 'text-lg' : 'text-3xl'} />
-        )}
-        {!small && showIcon && info.short && (
-          <span className="px-0.5 text-center text-[9px] font-bold uppercase tracking-tight opacity-90">{info.short}</span>
+          <Glyph text={value} className={small ? 'text-lg' : 'text-4xl font-black sm:text-5xl'} />
         )}
       </span>
-      {/* Darken with an overlay, not opacity: overlapped hand cards must not show through each other. */}
-      {dimmed && <span data-testid="card-dim" className="pointer-events-none absolute inset-0 rounded-[inherit] bg-black/50" />}
     </span>
   );
 
   const base = cn(
-    'relative flex items-center justify-center rounded-xl border-4 border-white font-extrabold text-white shadow-lg transition-transform duration-150 ease-out',
-    small ? 'h-14 w-10 text-sm' : 'h-28 w-20',
+    'relative flex items-center justify-center rounded-2xl border-[5px] border-white font-extrabold text-white shadow-lg transition-transform duration-150 ease-out',
+    small ? 'h-14 w-10 rounded-xl border-4 text-sm' : CARD_SIZE,
     selected && '-translate-y-4 outline outline-2 outline-lc-yellow',
     playable && !selected && '-translate-y-2 ring-2 ring-lc-yellow/70',
   );
@@ -84,8 +83,9 @@ export function GameCard({ card, selected, playable, dimmed, small, onClick, onI
   const fill = CARD_COLORS[card.color];
   const style = {
     backgroundColor: fill,
-    backgroundImage: `linear-gradient(150deg, color-mix(in oklab, ${fill}, white 14%), ${fill} 52%, color-mix(in oklab, ${fill}, black 20%))`,
     color: card.color === 'yellow' ? COLORS.ink : COLORS.white,
+    // A filter (not opacity): overlapped hand cards must not show through each other.
+    filter: dimmed ? 'grayscale(.85) brightness(1.05)' : undefined,
   };
 
   // Long-press to inspect, without interfering with tap-to-select.

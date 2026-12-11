@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { createRoom, createRoomWithBot, joinRoom, signIn, startGame } from './helpers/emulator';
+import { clickCard } from './helpers/card-point';
 
 // Online (Worker + Auth emulator backed) specs: optimistic play vs the server, and room chat between two people.
 // Runs only under playwright.emulator.config.ts (`npm run test:e2e:gameplay`).
@@ -33,8 +34,7 @@ async function waitForPlayableNumber(page: Page): Promise<void> {
 }
 
 async function playNumberCard(page: Page): Promise<void> {
-  // Overlapped hand: tap the card's visible strip, not its centre (the next card covers that).
-  await playableNumber(page).first().click({ position: { x: 10, y: 40 } });
+  await clickCard(playableNumber(page).first());
 }
 
 async function startWithBot(page: Page): Promise<void> {

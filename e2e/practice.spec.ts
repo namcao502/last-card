@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { clickCard } from './helpers/card-point';
 
 // Practice mode (local engine + bots, no backend). A fixed seed makes the deal reproducible:
 // seed e2e-4 with 1 bot deals 'you' the first turn, 7 cards, exactly one playable (a plain number).
@@ -87,12 +88,12 @@ test('combo mode: enter, pick a mate, the play button follows, Cancel exits', as
   // "+" pre-picks its own card; "+ Play several" starts empty.
   if (await play.textContent() === 'Choose the cards to play') {
     await expect(play).toBeDisabled();
-    await playableCard(page).first().click({ position: { x: 10, y: 40 } });
+    await clickCard(playableCard(page).first());
   }
   await expect(play).toHaveAccessibleName(/^play 1 card/i);
   await expect(play).toBeEnabled();
   // Add the first glowing mate (not picked, not dimmed).
-  await page.locator('[data-testid="hand-card"] button[aria-pressed="false"]:not([data-dimmed])').first().click({ position: { x: 10, y: 40 } });
+  await clickCard(page.locator('[data-testid="hand-card"] button[aria-pressed="false"]:not([data-dimmed])').first());
   await expect(play).toHaveAccessibleName(/^play 2 cards/i);
 
   await page.getByRole('button', { name: 'Cancel' }).click();

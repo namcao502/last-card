@@ -6,13 +6,15 @@
 > snippets mirror the engine source - keep them in sync when the engine changes.
 
 ## Scope (confirmed)
-- Last Card **replaces** the classic game. Infra (Next.js, Firebase, Auth, RTDB, Cloud Functions
-  shell, lobby, theme) carries over; the rule engine, card model, move model and game-table UI are rebuilt.
+- Last Card **replaces** the classic game. Infra is a Vite SPA plus a Cloudflare Worker with one Durable
+  Object (DO) per room; the room DO is server-authoritative and Firebase is used for Auth only. The rule
+  engine (`packages/engine`) is shared source consumed by both the SPA and the Worker.
 - **All** mechanic groups in scope: multi-card plays, extended draw math, targeted cards, special modes.
 - **Shield/Counter:** "on your turn" model only (no out-of-turn reaction window).
 - **Jungle rule:** dropped (server rejects illegal moves, so there is nothing to penalize).
-- **Eye/peek:** server-mediated one-time reveal (never via RTDB read rules - preserves hand privacy).
-- Authority, security rules, RTDB layout, transactions, bots remain as in the validated plan.
+- **Eye/peek:** the room DO sends a one-time `peek` message to the peeker only (hands never leave the DO
+  except each player's own hand in their `state` push - preserves hand privacy).
+- Authority: every move is re-validated by `isMoveLegal` inside the room DO; bots and timers run from DO alarms.
 
 ---
 
@@ -59,6 +61,20 @@ the player to choose the new active color when playing it (same as `wild`). The 
 `color` in {red,green,blue,yellow} for colored or `'black'` for black draws. A black draw requires
 `chosenColor`; that color becomes the active color when the card is played (and persists after the
 draw stack resolves).
+
+---
+
+## Playable on a normal turn
+
+Mirrors `isPlayable` (rules.ts); the first card of a play is tested against the top discard:
+- Same color as `currentColor`, or a number on a number with the same value, or a non-number colored kind
+  on the same kind (e.g. a Skip on a Skip of another color).
+- A black card plays on anything, even when the color is locked - except `bomb`, which needs a number on top.
+- `mult` (x2), `div` (/2), `shield` and `counter` are never a normal lead: x2 and /2 only answer a draw stack,
+  shield/counter use their own moves and need a stack (or a bomb) on you.
+- `colorLocked` (after a run / consecutive pairs): only `currentColor` or a black card.
+- `goAgain` (after play-again): `currentColor`, a black card, or another `playAgain`
+  (`isMoveLegal` reject `mustContinueColor`).
 
 ---
 
@@ -150,8 +166,9 @@ export type Move =
 ranks each twice, same color (6-6-7-7-8-8, or 6-6-7-7-8-8-9-9). The first card of the set must be
 legally playable on the current top; the rest must
 form the valid pattern. Runs and 3-consecutive-pairs **lock the color** (`colorLocked=true`): the next
-player must play `currentColor` (or a black card). Numbers do not wrap (9 is the top; no 9-0-1). Pairs
-alone do not lock color.
+player must play `currentColor` (or a black card). Numbers do not wrap (10 is the top; no 10-0-1). Pairs
+alone do not lock color. While a pending stack is on you, the only multi-card play is the x2 set
+`[draw, x2]`; pairs and runs are rejected (`isMoveLegal` 'stackPlayOnly').
 
 **RD4 - x2 (only onto a draw stack; two forms).** `mult` (x2) is **never** legal with no pending stack -
 it always responds to a stack that is on you. Two forms: (a) **`[draw, x2]`** (a 2-card play) where the
@@ -172,10 +189,11 @@ top +draw is black, only black +draws may extend it.
 **RD7 - Shield / Counter (on your turn).** Playable only when a `pending` stack is on you (your turn):
 `shield` moves the whole `pending` to the next player (you draw nothing, turn passes to them with the
 stack); `counter` moves it back to the previous player. They cannot start a stack and cannot be played
-with no pending.
+with no pending, nor as your last card (`lastCardShield`). Both are black, so the stack becomes
+`source:'blackDraw'` (only black draws may extend it); x2 alone does the same.
 
 **RD8 - playAgain.** Keeps the turn with the same player (`goAgain=true`) and sets `currentColor` to
-the card's color; their next play must match that color or be another `playAgain`.
+the card's color; their next play must match that color, be a black card, or be another `playAgain`.
 
 **RD9 - skip.** Advances the turn by 2 (next player loses their turn).
 
@@ -197,8 +215,10 @@ after the bomber, gets a mini-turn to choose **Accept** (draw 4), **Shield**, or
 Counter spares that player their 4 and makes the **bomber draw 4** (the shield/counter card is consumed).
 Multiple responders stack: the bomber draws **4 per responder who shields/counters** (3 counters ->
 bomber draws 12). After all have responded, the bomber draws the accumulated total, `currentColor` is set
-to the bomber's chosen color, and play resumes from the player after the bomber. This is a sequential
-sub-phase (no timer); each responder acts "on their turn" within the phase, so it fits the chosen model.
+to the bomber's chosen color, and play resumes from the player after the bomber. A responder may not
+shield/counter with their last card (`lastCardShield`) and must accept. This is a sequential sub-phase
+and it IS timed: each responder has the normal 30s turn deadline (`bombResponse` is in `ACTIONABLE`,
+`activeId` is the head of the queue), and a timeout applies the safe default `draw` = accept (draw 4).
 State: `bombResponse: { bomberId; pending: string[]; bomberDraw: number; endColor: CardColor } | null`.
 
 **RD13 - reverseDraw (+4/+10).** Flips `direction`, then opens a `pending` draw stack of `value` aimed
@@ -216,20 +236,22 @@ recycles - so recycle-on-recycle copies what the lower recycle pointed at and ca
 `applyRecycle` (no infinite recursion). Illegal only when there is no real card to copy (e.g. the lone
 opening deal card).
 
-**RD15 - eye.** Server-mediated: the server returns a one-time snapshot of `targetId`'s hand to the
-caller only (callable return value / short-lived owner-only node), never a persistent readable path.
-Illegal while a `pending` stack exists. Turn passes.
+**RD15 - eye.** Server-mediated: the room DO sends a one-time `peek` message with a snapshot of
+`targetId`'s hand to the peeker only; it is never part of the broadcast state. Illegal while a `pending`
+stack exists (`stackPlayOnly`). Turn passes.
 
 **RD16 - swap / steal / gift.** `swap` exchanges full hands with `targetId`. `steal` takes one
 server-chosen random card from `targetId`. `gift` moves `giftCardId` from the caller to `targetId`.
-All pass the turn after resolving; illegal while a `pending` stack exists.
+All pass the turn after resolving; illegal while a `pending` stack exists (`stackPlayOnly`: only a draw,
+x2 or /2 is allowed on a stack). A gift cannot be the play that empties your hand (`cannotFinishGift`).
 
 **RD17 - drawUntilColor.** Opens a defendable `pendingUntil = { color }` threat and passes to the next
 player instead of resolving immediately. That player may bounce it by playing their own `drawUntilColor`
 (new color) or a `recycle` that copies it (new color), re-aiming `pendingUntil` at the following player;
 the threat chains until someone accepts. Accepting (a `draw` move, or a timeout/disconnect default) makes
-the player draw until `chosenColor`, then they lose their turn. RD19 forbids bouncing with a last (black)
-card. Illegal while a `pending` stack exists.
+the player draw until `chosenColor`, then they lose their turn. While the threat is on you, only
+drawUntilColor / recycle / draw are legal (`untilResponseOnly`). RD19 forbids bouncing with a last (black)
+card. Playing it while a `pending` stack exists is illegal (`stackPlayOnly`).
 
 **RD18 - Win condition.** First player to empty their hand wins (single round). You cannot "go out" if
 you are instead forced to resolve a pending draw. The win condition is fixed - there is no points-target
@@ -245,7 +267,7 @@ applies to the last card of the set. (Implemented in `isMoveLegal`, not as a sil
 removed from the turn rotation, becoming an audience member. Rules:
 - Eliminated players are **skipped** by turn advancement and the duel pointer.
 - They **cannot be targeted** by duel / eye / swap / steal / gift, and are not hit by the bomb.
-- They keep RTDB room membership (can watch + chat) but hold no seat in turn order; their hand is moot.
+- They stay in the room as audience (can watch + chat) but hold no seat in turn order; their hand is moot.
 - The game ends (`gameOver`) when only **one active player remains** (that player wins), in addition to
   the normal firstToEmpty win.
 - The check runs after every draw resolution (a single +14 stack can push a hand past 30). `MAX_HAND = 30`.
@@ -262,10 +284,23 @@ always defined, and an opening card's effect is never applied.
 
 ---
 
+## Turn timer and disconnects
+
+From `worker/src/game.ts` (the room DO drives these from one alarm):
+- `TURN_MS = 30_000`: whoever must act (turn holder, duel active player, or bomb responder) has 30s; at the
+  deadline an online human gets the safe default `draw` (`timeoutStep`) - draws the stack, accepts the
+  bomb/until threat, or draws one card. `pause` freezes the deadline; `resume` stamps a fresh one.
+- Bots move after `BOT_DELAY_MS = 900`.
+- An offline human on turn: after `OFFLINE_GRACE_MS = 2_000` the turn is skipped (`skipTurn`; a forced stack,
+  bomb or duel is auto-resolved); once offline for `DISCONNECT_MS = 30_000` they are forfeited
+  (`forfeit`) and become audience (`status:'out'`).
+
+---
+
 ## RuleConfig (Infinity)
 
 The "full rule builder" is mostly **deck composition** plus a few settings (most Infinity mechanics are
-core, not toggles). Default deck counts (tunable; validated to fit one deck):
+core, not toggles). Default deck counts (`DEFAULT_DECK`, total 180; tunable; validated to fit one deck):
 
 | Card | Count | | Card | Count |
 |------|-------|-|------|-------|
@@ -290,6 +325,6 @@ including that the deck is large enough to deal every player (`startingHandSize 
 - **Bomb counter (RD12) IS in scope** via the sequential `bombResponse` phase (each hit player responds
   in seat order; shield/counter bounces 4 to the bomber). A fully general timed out-of-turn reaction
   window for OTHER cards remains out of the first cut.
-- **Eye/steal/swap/gift** must all run through Cloud Functions (server picks randomness, server reveals
-  Eye) - never trust the client and never expose hidden cards via RTDB.
+- **Eye/steal/swap/gift** randomness and reveal happen in the room DO (it picks the stolen card and sends
+  the `peek` to the peeker only) - never trust the client and never put other players' hands in a broadcast.
 - Deck counts (RD/table above) are guesses; expect to tune for balance after playtests.

@@ -3,192 +3,231 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Last Card - mockup trang chào mừng</title>
+<title>Last Card - mockup trang chào mừng (giấy)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;1,8..60,400&display=swap" rel="stylesheet">
 <style>
+  /* Paper tokens, same palette as the Workday app: ivory page, near-black ink, warm hairlines. */
+  :root {
+    --paper: #faf9f5; --paper-card: #fdfcf9; --paper-sunk: #f5f4ee; --paper-fill: #f0eee6;
+    --line: #e8e6dc; --line-strong: #d1cfc5; --ink: #141413; --ink-muted: #57564f;
+    --accent: #b8323a; --accent-ink: #fff;
+    --raised: inset 0 0 0 1px var(--line-strong), 0 6px 18px -6px rgba(60,50,30,.16);
+    /* Card inks: printed colours on card stock, not neon fills. */
+    --r: #c0353c; --y: #b8862a; --g: #2f7a4a; --b: #2c5a99; --k: #141413;
+    --serif: "Source Serif 4", Cambria, serif; --sans: "Inter", system-ui, sans-serif;
+  }
+  :root[data-mode="dark"] {
+    --paper: #1f1e1d; --paper-card: #262624; --paper-sunk: #222120; --paper-fill: #30302e;
+    --line: #3a3936; --line-strong: #4a4945; --ink: #faf9f5; --ink-muted: #afaca4;
+    --accent: #e0686d; --accent-ink: #1f1e1d; --k: #d9d6cc;
+    --raised: inset 0 0 0 1px var(--line-strong), 0 8px 22px -6px rgba(0,0,0,.5);
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Nunito", "Segoe UI", system-ui, sans-serif; color: #fff; background: linear-gradient(180deg, var(--bg1), var(--bg2) 45%, var(--bg3)); min-height: 100vh; }
-  body[data-theme="sunset"] { --bg1: #ffb38a; --bg2: #ff7f7f; --bg3: #6a5ca8; --frame: #e2525c; --frame2: #f4c430; --felt: #3b2433; --felt2: #24161f; --ink: #2a1d2a; --panel: rgba(36,22,31,.82); }
-  body[data-theme="neon"] { --bg1: #1b1640; --bg2: #120f2b; --bg3: #07061a; --frame: #7b2ff7; --frame2: #22d3ee; --felt: #14122e; --felt2: #0b0a1c; --ink: #07061a; --panel: rgba(20,18,46,.85); }
-  body[data-theme="tea"] { --bg1: #f3e9d2; --bg2: #e9d4b0; --bg3: #c9a57a; --frame: #8b5a3c; --frame2: #e0b354; --felt: #24402f; --felt2: #15261c; --ink: #2a1d12; --panel: rgba(21,38,28,.86); }
-  :root { --r: #e63946; --y: #f4c430; --g: #2a9d4a; --b: #2b6cb0; --k: #15161c; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); }
   a { color: inherit; }
-  .wrap { width: min(1120px, 100% - 32px); margin: 0 auto; }
+  .wrap { width: min(1080px, 100% - 40px); margin: 0 auto; }
+  h1, h2, h3.serif { font-family: var(--serif); font-weight: 500; letter-spacing: -.02em; }
+  .muted { color: var(--ink-muted); }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
 
-  /* Demo toolbar (mockup only) */
-  .toolbar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 50; display: flex; gap: 6px; background: rgba(0,0,0,.55); padding: 6px 8px; border-radius: 12px; font-size: 12px; }
-  .toolbar button { border: 0; border-radius: 8px; padding: 5px 9px; font: inherit; font-weight: 800; cursor: pointer; }
-  .toolbar button.on { background: var(--frame2); }
+  /* Buttons: one filled accent, the rest paper with a hairline. */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 8px; border: 0; font: 500 15px var(--sans); text-decoration: none; cursor: pointer; background: var(--paper-card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .btn:hover { background: var(--paper-fill); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: none; height: 48px; padding: 0 24px; font-size: 16px; }
+  .btn.primary:hover { filter: brightness(.94); }
+  .btn.sm { height: 36px; padding: 0 14px; font-size: 14px; }
 
   /* Header */
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; }
-  .logo { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 20px; letter-spacing: .04em; text-decoration: none; }
-  .logo i { width: 34px; height: 34px; border-radius: 9px; background: var(--frame2); color: var(--ink); display: grid; place-items: center; font-style: normal; font-size: 13px; border: 3px solid #fff; }
-  nav { display: flex; align-items: center; gap: 18px; font-weight: 800; font-size: 14px; }
-  nav a { text-decoration: none; opacity: .9; }
-  .pill-btn { border: 3px solid #fff; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 900; cursor: pointer; background: rgba(0,0,0,.35); color: #fff; }
+  header { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+  .word { font-family: var(--serif); font-size: 22px; font-weight: 500; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+  .word i { width: 22px; height: 30px; border-radius: 4px; background: var(--paper-card); box-shadow: inset 0 0 0 1px var(--line-strong); transform: rotate(-8deg); display: grid; place-items: center; font: 600 12px var(--serif); font-style: normal; color: var(--r); }
+  nav { display: flex; align-items: center; gap: 22px; font-size: 14px; }
+  nav a { text-decoration: none; color: var(--ink-muted); }
+  nav a:hover { color: var(--ink); }
 
-  /* Hero: one arch stage, everything centred */
-  .hero { position: relative; margin-top: 18px; padding: 64px 24px 0; border-radius: 48% 48% 28px 28px / 26% 26% 28px 28px; background: var(--frame); box-shadow: 0 0 0 6px var(--frame2), 0 30px 60px rgba(0,0,0,.35); overflow: hidden; }
-  .hero .felt { position: relative; border-radius: 46% 46% 20px 20px / 24% 24% 20px 20px; background: radial-gradient(ellipse at 50% 30%, var(--felt), var(--felt2) 75%); padding: 70px 20px 0; text-align: center; box-shadow: inset 0 10px 40px rgba(0,0,0,.5); }
-  .mascot { position: absolute; left: 50%; top: -6px; width: 86px; transform: translateX(-50%); animation: bob 2.4s ease-in-out infinite; }
-  @keyframes bob { 50% { transform: translateX(-50%) translateY(-6px) rotate(-3deg); } }
-  h1 { margin: 0; font-size: clamp(40px, 7vw, 76px); line-height: 1; font-weight: 900; letter-spacing: -.02em; }
-  h1 span { color: var(--frame2); }
-  .sub { max-width: 560px; margin: 14px auto 0; font-size: 18px; line-height: 1.5; opacity: .9; }
-  .cta { margin-top: 26px; display: inline-flex; align-items: center; gap: 10px; background: var(--frame2); color: var(--ink); border: 4px solid #fff; border-radius: 999px; padding: 14px 34px; font-size: 22px; font-weight: 900; text-decoration: none; box-shadow: 0 6px 0 rgba(0,0,0,.25); transition: transform .15s; }
-  .cta:hover { transform: translateY(-2px); }
-  .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); justify-content: center; gap: 10px; margin-top: 14px; }
-  .row3 a, .join { display: flex; align-items: center; justify-content: center; gap: 6px; height: 48px; border-radius: 14px; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.25); font-weight: 800; text-decoration: none; }
-  .join { padding: 0 6px 0 12px; }
-  .join input { width: 70px; background: transparent; border: 0; color: #fff; font: inherit; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; outline: none; }
-  .join button { border: 0; border-radius: 10px; background: var(--frame2); color: var(--ink); font-weight: 900; padding: 6px 10px; cursor: pointer; }
+  /* Hero: text left, a spread of paper cards right */
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; padding: 56px 0 64px; }
+  .eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+  h1 { font-size: clamp(42px, 6vw, 68px); line-height: 1.04; margin: 14px 0 18px; }
+  h1 em { font-style: italic; color: var(--accent); }
+  .lede { font-size: 18px; color: var(--ink-muted); max-width: 470px; margin: 0 0 28px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .join { margin-top: 18px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-muted); }
+  .join input { width: 92px; height: 36px; border-radius: 8px; border: 0; box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--paper-card); color: var(--ink); font: 600 15px var(--sans); letter-spacing: .25em; text-transform: uppercase; text-align: center; }
+  .join input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-  /* Fanned hand at the bottom of the arch */
-  .fan { position: relative; height: 170px; margin-top: 30px; }
-  .card { position: absolute; bottom: -40px; left: 50%; width: 96px; height: 136px; margin-left: -48px; border-radius: 16px; border: 5px solid #fff; background: var(--c); color: #fff; display: grid; place-items: center; font-size: 44px; font-weight: 900; box-shadow: 0 10px 18px rgba(0,0,0,.3); transform-origin: 50% 140%; transition: transform .2s; }
-  .card small { position: absolute; top: 6px; left: 8px; font-size: 14px; line-height: 1.05; text-align: center; }
-  .card.y { color: #3a2600; }
-  .fan:hover .card { transform: rotate(var(--a)) translateY(-10px); }
-  .card { transform: rotate(var(--a)); }
+  /* Paper playing cards: card stock, printed ink, a thin inner frame */
+  .table { position: relative; height: 380px; }
+  .pc { position: absolute; width: 132px; height: 186px; border-radius: 10px; background: var(--paper-card); box-shadow: var(--raised); color: var(--c); transition: transform .25s; }
+  .pc::before { content: ""; position: absolute; inset: 8px; border: 1.5px solid var(--c); border-radius: 6px; opacity: .55; }
+  .pc .ix { position: absolute; top: 12px; left: 14px; font: 600 18px/1 var(--serif); text-align: center; }
+  .pc .ix small { display: block; font-size: 14px; }
+  .pc .ix.br { top: auto; left: auto; bottom: 12px; right: 14px; transform: rotate(180deg); }
+  .pc .face { position: absolute; inset: 0; display: grid; place-items: center; font: 500 52px var(--serif); }
+  .pc.solid { background: var(--c); color: var(--paper); }
+  .pc.solid::before { border-color: var(--paper); }
+  .table:hover .pc { transform: rotate(var(--a)) translate(var(--dx, 0), -6px); }
+  .pc { transform: rotate(var(--a)); }
 
-  /* Sections: every row is equal columns so the page reads balanced */
-  section { margin-top: 72px; }
-  h2 { margin: 0 0 6px; font-size: clamp(28px, 4vw, 40px); font-weight: 900; text-align: center; }
-  .lead { text-align: center; opacity: .85; margin: 0 auto 26px; max-width: 560px; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  .tile { background: var(--panel); border: 2px solid rgba(255,255,255,.12); border-radius: 22px; padding: 22px; backdrop-filter: blur(6px); }
-  .tile h3 { margin: 12px 0 6px; font-size: 19px; font-weight: 900; }
-  .tile p { margin: 0; opacity: .85; line-height: 1.5; font-size: 15px; }
-  .num { width: 40px; height: 40px; border-radius: 50%; background: var(--frame2); color: var(--ink); display: grid; place-items: center; font-weight: 900; font-size: 20px; border: 3px solid #fff; }
-  .hint { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; border: 3px solid var(--frame2); border-radius: 999px; padding: 4px 12px; font-weight: 900; font-size: 13px; background: rgba(0,0,0,.3); }
-  .chip { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 7px; background: var(--c); border: 2px solid #fff; font-size: 13px; }
-  .special { display: flex; gap: 14px; align-items: flex-start; }
-  .mini { flex: none; width: 54px; height: 76px; border-radius: 10px; border: 4px solid #fff; background: var(--c); display: grid; place-items: center; font-weight: 900; font-size: 20px; box-shadow: 0 4px 10px rgba(0,0,0,.3); }
-  .special h3 { margin: 2px 0 4px; font-size: 16px; }
-  .special p { font-size: 14px; }
-  .center { text-align: center; margin-top: 20px; }
-  .ghost { display: inline-block; border: 3px solid #fff; border-radius: 999px; padding: 10px 22px; font-weight: 900; text-decoration: none; background: rgba(0,0,0,.25); }
-  .icon { font-size: 30px; }
-  .band { margin-top: 72px; text-align: center; padding: 40px 20px; border-radius: 28px; background: var(--frame); box-shadow: 0 0 0 6px var(--frame2); }
-  .band h2 { margin-bottom: 4px; }
-  footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 28px 0 70px; font-size: 14px; opacity: .85; }
-  footer nav { gap: 16px; font-size: 14px; }
-  @media (max-width: 760px) {
+  /* Sections */
+  section { padding: 64px 0; }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+  h2 { font-size: clamp(28px, 3.4vw, 38px); margin: 0; }
+  .sec-head p { margin: 0; color: var(--ink-muted); max-width: 420px; }
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .cols3 > div { padding: 4px 28px 0; border-left: 1px solid var(--line); }
+  .cols3 > div:first-child { padding-left: 0; border-left: 0; }
+  .step-n { font: italic 400 40px/1 var(--serif); color: var(--accent); }
+  .cols3 h3 { font: 500 20px var(--serif); margin: 14px 0 6px; }
+  .cols3 p { margin: 0; color: var(--ink-muted); }
+  .hint { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 4px 10px; border-radius: 6px; background: var(--paper-sunk); box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; color: var(--ink-muted); }
+  .hint b { color: var(--r); font-family: var(--serif); }
+
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .sp { display: flex; gap: 14px; padding: 16px; border-radius: 8px; background: var(--paper-card); box-shadow: inset 0 0 0 1px var(--line); }
+  .mini { flex: none; width: 46px; height: 64px; border-radius: 6px; position: relative; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--c); display: grid; place-items: center; font: 500 20px var(--serif); }
+  .mini::before { content: ""; position: absolute; inset: 4px; border: 1px solid var(--c); border-radius: 3px; opacity: .5; }
+  .sp h3 { font: 600 15px var(--sans); margin: 2px 0 3px; }
+  .sp p { margin: 0; font-size: 14px; color: var(--ink-muted); line-height: 1.45; }
+  .more { display: inline-block; margin-top: 18px; font-size: 15px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+  .why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .why > div { padding: 22px; border-radius: 8px; background: var(--paper-sunk); box-shadow: inset 0 0 0 1px var(--line); }
+  .why h3 { font: 500 19px var(--serif); margin: 0 0 6px; }
+  .why p { margin: 0; color: var(--ink-muted); font-size: 15px; }
+
+  .closing { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 32px 36px; border-radius: 10px; background: var(--paper-card); box-shadow: var(--raised); margin: 8px 0 64px; }
+  .closing h2 { font-size: 30px; }
+  .closing p { margin: 4px 0 0; color: var(--ink-muted); }
+  footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 22px 0 80px; font-size: 13px; color: var(--ink-muted); }
+  footer nav { gap: 18px; font-size: 13px; }
+
+  /* Demo toolbar (mockup only) */
+  .toolbar { position: fixed; right: 14px; bottom: 14px; z-index: 50; display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--paper-card); box-shadow: var(--raised); }
+  .toolbar button { border: 0; border-radius: 6px; padding: 5px 10px; font: 500 12px var(--sans); background: transparent; color: var(--ink); cursor: pointer; }
+  .toolbar button.on { background: var(--paper-fill); }
+
+  @media (max-width: 860px) {
     nav .hide-m { display: none; }
-    .row3 { grid-template-columns: 1fr; max-width: 320px; margin-left: auto; margin-right: auto; }
-    .grid3 { grid-template-columns: 1fr; }
+    .hero { grid-template-columns: 1fr; padding-top: 28px; gap: 8px; }
+    .table { height: 250px; order: -1; }
+    .pc { width: 100px; height: 140px; }
+    .pc .face { font-size: 40px; }
+    .sec-head { flex-direction: column; gap: 6px; }
+    .cols3 { grid-template-columns: 1fr; gap: 26px; }
+    .cols3 > div, .cols3 > div:first-child { padding: 0 0 0 18px; border-left: 1px solid var(--line); }
     .grid4 { grid-template-columns: 1fr 1fr; }
-    .hero { padding-top: 54px; border-radius: 46% 46% 24px 24px / 14% 14% 24px 24px; }
-    .hero .felt { border-radius: 44% 44% 18px 18px / 12% 12% 18px 18px; }
-    .card { width: 74px; height: 106px; margin-left: -37px; font-size: 34px; }
-    .fan { height: 130px; }
+    .why { grid-template-columns: 1fr; }
+    .closing { flex-direction: column; align-items: flex-start; padding: 26px; }
+    section { padding: 48px 0; }
   }
-  @media (max-width: 440px) {
-    .grid4 { gap: 10px; }
-    .grid4 .tile { padding: 14px; }
-    .special { flex-direction: column; align-items: center; text-align: center; gap: 8px; }
-    .mini { width: 44px; height: 62px; font-size: 17px; }
-    .special p { font-size: 13px; }
+  @media (max-width: 480px) {
+    .grid4 { gap: 8px; }
+    .sp { flex-direction: column; gap: 10px; padding: 14px; }
+    .actions .btn.primary { width: 100%; }
+    .actions .btn:not(.primary) { flex: 1; }
   }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
-<body data-theme="sunset">
-<div class="toolbar"><button data-t="sunset" class="on">Hoàng hôn</button><button data-t="neon">Neon đêm</button><button data-t="tea">Quán trà</button></div>
+<body>
+<div class="toolbar"><button data-m="light" class="on">Sáng</button><button data-m="dark">Tối</button></div>
 <div class="wrap">
   <header>
-    <a class="logo" href="#"><i>LC</i>LAST CARD</a>
+    <a class="word" href="#"><i>7</i>Last Card</a>
     <nav>
       <a class="hide-m" href="#how">Cách chơi</a>
       <a class="hide-m" href="#cards">Lá đặc biệt</a>
       <a class="hide-m" href="#">Luật nhà</a>
       <a href="#">EN</a>
-      <button class="pill-btn">Đăng nhập Google</button>
+      <button class="btn sm">Đăng nhập Google</button>
     </nav>
   </header>
+  <hr>
 
   <div class="hero">
-    <div class="felt">
-      <svg class="mascot" viewBox="0 0 100 100" aria-hidden="true">
-        <path d="M22 44 L28 14 L44 34 Z M78 44 L72 14 L56 34 Z" fill="var(--frame2)" stroke="#2a1d2a" stroke-width="3" stroke-linejoin="round"/>
-        <ellipse cx="50" cy="56" rx="32" ry="28" fill="var(--frame2)" stroke="#2a1d2a" stroke-width="3"/>
-        <circle cx="39" cy="53" r="5" fill="#2a1d2a"/><circle cx="61" cy="53" r="5" fill="#2a1d2a"/>
-        <path d="M42 68 Q50 76 58 68" fill="none" stroke="#2a1d2a" stroke-width="4" stroke-linecap="round"/>
-        <rect x="68" y="62" width="20" height="28" rx="4" fill="#fff" stroke="#2a1d2a" stroke-width="3" transform="rotate(18 78 76)"/>
-      </svg>
-      <h1>Hết bài trước,<br><span>là thắng.</span></h1>
-      <p class="sub">Bài lá kiểu UNO cho 2-10 người, có cộng dồn, đấu tay đôi, bom, đổi bài. Mở phòng trong vài giây, gửi mã cho bạn bè là chơi.</p>
-      <a class="cta" href="#">▶ Chơi ngay với bot</a>
-      <div class="row3">
-        <a href="#">＋ Tạo phòng</a>
-        <label class="join">Mã <input maxlength="4" placeholder="ABCD" aria-label="Mã phòng"><button>Vào</button></label>
-        <a href="#">☰ Xem phòng mở</a>
+    <div>
+      <div class="eyebrow">Bài lá nhiều người · 2-10 người chơi</div>
+      <h1>Hết bài trước,<br><em>là thắng.</em></h1>
+      <p class="lede">Kiểu UNO, thêm cộng dồn, đấu tay đôi, bom và đổi bài. Mở phòng trong vài giây, gửi mã cho bạn bè là chơi.</p>
+      <div class="actions">
+        <a class="btn primary" href="#">Chơi ngay với bot</a>
+        <a class="btn" href="#">Tạo phòng</a>
+        <a class="btn" href="#">Xem phòng mở</a>
       </div>
-      <div class="fan" id="fan"></div>
+      <label class="join">Có mã phòng? <input maxlength="4" placeholder="ABCD" aria-label="Mã phòng"><button class="btn sm">Vào</button></label>
     </div>
+    <div class="table" id="spread" aria-hidden="true"></div>
   </div>
+  <hr>
 
   <section id="how">
-    <h2>Chơi thế nào?</h2>
-    <p class="lead">Ba bước, không cần đọc luật trước - bàn chơi luôn gợi ý lá nào đánh được.</p>
-    <div class="grid3">
-      <div class="tile"><div class="num">1</div><h3>Vào bàn</h3><p>Chơi ngay với bot, hoặc tạo phòng riêng và gửi mã 4 ký tự cho bạn bè.</p></div>
-      <div class="tile"><div class="num">2</div><h3>Đánh lá hợp</h3><p>Cùng màu hoặc cùng số với lá trên cùng. Bấm một lần là đánh; ghép đôi, sảnh để đánh nhiều lá.</p>
-        <span class="hint"><span class="chip" style="--c:var(--r)">7</span> HOẶC <span class="chip" style="--c:var(--r)">♥</span> HOẶC LÁ ĐEN</span></div>
-      <div class="tile"><div class="num">3</div><h3>Hết bài là thắng</h3><p>Người đầu tiên đánh hết bài thắng ván. Lưu ý: không được kết thúc bằng lá đen.</p></div>
+    <div class="sec-head"><h2>Chơi thế nào</h2><p>Không cần đọc luật trước: bàn chơi luôn chỉ ra lá nào đánh được.</p></div>
+    <div class="cols3">
+      <div><div class="step-n">01</div><h3>Vào bàn</h3><p>Chơi ngay với bot, hoặc tạo phòng riêng và gửi mã 4 ký tự cho bạn bè.</p></div>
+      <div><div class="step-n">02</div><h3>Đánh lá hợp</h3><p>Cùng màu hoặc cùng số với lá trên cùng. Bấm một lần là đánh; ghép đôi, sảnh để đánh nhiều lá.</p>
+        <span class="hint">Lượt bạn: <b>7</b> hoặc <b>♥</b> hoặc lá đen</span></div>
+      <div><div class="step-n">03</div><h3>Hết bài là thắng</h3><p>Người đầu tiên đánh hết bài thắng ván. Riêng lá đen không được là lá cuối.</p></div>
     </div>
   </section>
+  <hr>
 
   <section id="cards">
-    <h2>Lá đặc biệt</h2>
-    <p class="lead">Những lá có thể lật ngược cả ván trong một lượt.</p>
+    <div class="sec-head"><h2>Lá đặc biệt</h2><p>Những lá có thể lật ngược cả ván trong một lượt.</p></div>
     <div class="grid4" id="specials"></div>
-    <div class="center"><a class="ghost" href="#">Xem đủ luật nhà →</a></div>
+    <a class="more" href="#">Xem đủ luật nhà</a>
   </section>
+  <hr>
 
   <section>
-    <h2>Vì sao Last Card?</h2>
-    <p class="lead">Nhẹ, nhanh, chơi ngay trên trình duyệt - máy tính hay điện thoại.</p>
-    <div class="grid3">
-      <div class="tile"><div class="icon">🎛️</div><h3>Bộ bài tuỳ chỉnh</h3><p>Chủ phòng chỉnh số lượng từng loại lá: nhiều bom hơn, ít đổi bài hơn, tuỳ nhóm.</p></div>
-      <div class="tile"><div class="icon">⚡</div><h3>Thời gian thực</h3><p>Mọi nước đi được máy chủ kiểm tra, bài trên tay luôn bí mật. Rớt mạng vẫn vào lại đúng ghế.</p></div>
-      <div class="tile"><div class="icon">💬</div><h3>Chat, bot, 3 chủ đề</h3><p>Trò chuyện trong phòng, bot lấp ghế trống, đổi giao diện Hoàng hôn / Neon / Quán trà.</p></div>
+    <div class="sec-head"><h2>Vì sao Last Card</h2><p>Nhẹ, nhanh, chơi ngay trên trình duyệt, máy tính hay điện thoại.</p></div>
+    <div class="why">
+      <div><h3>Bộ bài tuỳ chỉnh</h3><p>Chủ phòng chỉnh số lượng từng loại lá: nhiều bom hơn, ít đổi bài hơn, tuỳ nhóm.</p></div>
+      <div><h3>Thời gian thực</h3><p>Mọi nước đi được máy chủ kiểm tra, bài trên tay luôn bí mật. Rớt mạng vẫn vào lại đúng ghế.</p></div>
+      <div><h3>Chat và bot</h3><p>Trò chuyện trong phòng, bot lấp ghế trống, ba chủ đề cho bàn chơi.</p></div>
     </div>
   </section>
 
-  <div class="band">
-    <h2>Sẵn sàng chưa?</h2>
-    <p class="lead" style="margin-bottom:18px">Một ván mất khoảng 5 phút.</p>
-    <a class="cta" href="#" style="margin-top:0">▶ Chơi ngay</a>
+  <div class="closing">
+    <div><h2>Một ván chừng năm phút.</h2><p>Không cần cài đặt. Chơi với bot không cần đăng nhập.</p></div>
+    <a class="btn primary" href="#">Chơi ngay</a>
   </div>
-
+  <hr>
   <footer>
-    <span>© Last Card · chạy trên Cloudflare</span>
+    <span>© 2026 Last Card</span>
     <nav><a href="#">Quyền riêng tư</a><a href="#">Điều khoản</a></nav>
   </footer>
 </div>
 <script>
 const SUIT = { r: '♥', y: '♦', g: '♣', b: '♠', k: '★' };
-const fanCards = [['r','7'],['g','+2'],['b','5'],['y','9'],['k','💣'],['r','x2'],['g','⟲']];
-document.getElementById('fan').innerHTML = fanCards.map(([c, v], i) => {
-  const a = (i - (fanCards.length - 1) / 2) * 9;
-  return `<div class="card ${c === 'y' ? 'y' : ''}" style="--c:var(--${c});--a:${a}deg"><small>${SUIT[c]}</small>${v}</div>`;
-}).join('');
+// [ink, value, solid, rotation deg, left %, top px]
+const spread = [
+  ['b', '5', false, -14, 6, 70], ['g', '+2', false, -5, 24, 30], ['k', '+4', true, 4, 44, 14],
+  ['r', '7', false, 12, 62, 46], ['y', '9', false, 20, 76, 110],
+];
+document.getElementById('spread').innerHTML = spread.map(([c, v, solid, a, x, y]) =>
+  `<div class="pc ${solid ? 'solid' : ''}" style="--c:var(--${c});--a:${a}deg;left:${x}%;top:${y}px">
+    <span class="ix">${v}<small>${SUIT[c]}</small></span><span class="face">${v}</span><span class="ix br">${v}<small>${SUIT[c]}</small></span></div>`).join('');
+const ICON = {
+  shield: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg>',
+  duel: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l12 12M19 5L7 17M15 19l4-4M9 19l-4-4M4 20l2-2M20 20l-2-2"/></svg>',
+  bomb: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="14" r="6.5" fill="currentColor"/><path d="M14.5 9.5C16 7 17.5 6 19 6"/><path d="M20.5 3v1.5M22 5.5h-1.5"/></svg>',
+};
 const specials = [
-  ['k', '+4', 'Cộng dồn', 'Người kế phải đánh lá cộng lớn hơn hoặc bốc hết cả chồng.'],
-  ['r', 'x2', 'Nhân đôi', 'Đánh kèm lá cộng để nhân đôi chồng phạt.'],
-  ['k', '🛡️', 'Khiên', 'Đẩy cả chồng phạt sang người kế.'],
+  ['k', '+4', 'Cộng dồn', 'Người kế phải đánh lá cộng lớn hơn, hoặc bốc hết cả chồng.'],
+  ['r', '×2', 'Nhân đôi', 'Đánh kèm lá cộng để nhân đôi chồng phạt.'],
+  ['k', ICON.shield, 'Khiên', 'Đẩy cả chồng phạt sang người kế.'],
   ['k', '↩', 'Phản', 'Bật cả chồng phạt về người vừa đánh.'],
-  ['b', '⚔️', 'Đấu tay đôi', 'Thách một người 1v1 tới khi một bên phải bốc.'],
-  ['k', '💣', 'Bom', 'Mọi người khác bốc 4, trừ ai có khiên hoặc phản.'],
+  ['b', ICON.duel, 'Đấu tay đôi', 'Thách một người 1v1, tới khi một bên phải bốc.'],
+  ['k', ICON.bomb, 'Bom', 'Mọi người khác bốc 4, trừ ai có khiên hoặc phản.'],
   ['g', '⇄', 'Đổi bài', 'Đổi cả tay bài với người bạn chọn.'],
-  ['y', '⟲', 'Tái chế', 'Sao chép hiệu ứng lá nằm ngay dưới.'],
+  ['y', '⟲', 'Tái chế', 'Lặp lại hiệu ứng của lá nằm ngay dưới.'],
 ];
 document.getElementById('specials').innerHTML = specials.map(([c, g, n, e]) =>
-  `<div class="tile special"><div class="mini" style="--c:var(--${c});${c === 'y' ? 'color:#3a2600' : ''}">${g}</div><div><h3>${n}</h3><p>${e}</p></div></div>`).join('');
+  `<div class="sp"><div class="mini" style="--c:var(--${c})">${g}</div><div><h3>${n}</h3><p>${e}</p></div></div>`).join('');
 document.querySelectorAll('.toolbar button').forEach((b) => b.onclick = () => {
-  document.body.dataset.theme = b.dataset.t;
+  document.documentElement.dataset.mode = b.dataset.m;
   document.querySelectorAll('.toolbar button').forEach((x) => x.classList.toggle('on', x === b));
 });
 </script>

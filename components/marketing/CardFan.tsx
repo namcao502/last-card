@@ -19,7 +19,7 @@ const FAN: { card: Card; rot: number; x: number }[] = [
 
 export function CardFan() {
   return (
-    <div aria-hidden className="relative flex h-[300px] items-center justify-center">
+    <div aria-hidden className="relative flex h-[300px] scale-[0.75] items-center justify-center sm:scale-100">
       {FAN.map(({ card: c, rot, x }, i) => (
         <div
           key={c.id}

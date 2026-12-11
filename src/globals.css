@@ -220,3 +220,12 @@
 @media (prefers-reduced-motion: reduce) {
   .table-cloud, .table-mascot, .table-mascot-cheer { animation: none; }
 }
+
+/* Seat hit ring (a hand grew by 2+) and the one-card-left badge pulse. */
+@keyframes seat-ring { to { transform: scale(2.4); opacity: 0; } }
+@keyframes seat-pop { 50% { transform: scale(1.2); } }
+.seat-ring { animation: seat-ring 0.9s ease-out forwards; }
+.seat-pop { animation: seat-pop 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .seat-ring, .seat-pop { animation: none; }
+}

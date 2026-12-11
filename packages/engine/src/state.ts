@@ -27,6 +27,7 @@ export interface LogEntry {
   cards?: Card[];         // cards played (kind 'play')
   drawCount?: number;     // cards drawn (kind 'draw')
   stackId?: number;       // present -> part of a draw-stack chain (grouped in the UI)
+  targetId?: string;      // the seat a targeted effect (swap / steal / gift / eye) was aimed at
   detail?: boolean;       // an indented consequence sub-line (no actor name / glyphs in the UI)
   chosenColor?: CardColor; // a color the play set/chose -> UI shows a color chip
 }

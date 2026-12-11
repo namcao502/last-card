@@ -10,7 +10,8 @@ export type EffectFn = (s: GameState, actor: PlayerState, lead: Card, move: Extr
  *  recycle is wired in moves.ts because it re-enters applyEffect. */
 export const EFFECTS: Partial<Record<CardKind, EffectFn>> = {
   skip: (s, actor) => {
-    logDetail(s, actor, `skips ${s.players[nextActiveIndex(s, s.turnIndex, 1)].name}`);
+    const skipped = s.players[nextActiveIndex(s, s.turnIndex, 1)];
+    logDetail(s, actor, `skips ${skipped.name}`, { targetId: skipped.id });
     advance(s, 2);
   },
   playAgain: (s, actor) => { s.goAgain = true; logDetail(s, actor, 'plays again'); }, // same player continues (no advance)
@@ -67,7 +68,7 @@ export const EFFECTS: Partial<Record<CardKind, EffectFn>> = {
   swap: (s, actor, _lead, move) => {
     const t = s.players.find(p => p.id === move.targetId)!;
     [actor.hand, t.hand] = [t.hand, actor.hand];
-    logDetail(s, actor, `swapped hands with ${t.name}`);
+    logDetail(s, actor, `swapped hands with ${t.name}`, { targetId: t.id });
     advance(s, 1);
   },
   steal: (s, actor, _lead, move) => {
@@ -76,9 +77,9 @@ export const EFFECTS: Partial<Record<CardKind, EffectFn>> = {
       const j = Math.floor(createRng(s.seed + ':' + s.discardPile.length)() * t.hand.length);
       actor.hand.push(t.hand.splice(j, 1)[0]);
       eliminateIfOverloaded(s, actor);
-      logDetail(s, actor, `took a random card from ${t.name}`);
+      logDetail(s, actor, `took a random card from ${t.name}`, { targetId: t.id });
     } else {
-      logDetail(s, actor, `tried to steal from ${t.name} (no cards)`);
+      logDetail(s, actor, `tried to steal from ${t.name} (no cards)`, { targetId: t.id });
     }
     advance(s, 1);
   },
@@ -86,9 +87,9 @@ export const EFFECTS: Partial<Record<CardKind, EffectFn>> = {
     const t = s.players.find(p => p.id === move.targetId)!;
     const gi = actor.hand.findIndex(c => c.id === move.giftCardId);
     if (gi >= 0) { t.hand.push(actor.hand.splice(gi, 1)[0]); eliminateIfOverloaded(s, t); }
-    logDetail(s, actor, `gave a card to ${t.name}`);
+    logDetail(s, actor, `gave a card to ${t.name}`, { targetId: t.id });
     advance(s, 1);
   },
-  eye: (s, actor, _lead, move) => { logDetail(s, actor, `peeked at ${seatName(s, move.targetId)}'s hand`); advance(s, 1); },
+  eye: (s, actor, _lead, move) => { logDetail(s, actor, `peeked at ${seatName(s, move.targetId)}'s hand`, { targetId: move.targetId }); advance(s, 1); },
   wild: s => { advance(s, 1); },                           // color already on the play line's chip
 };

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { LayoutGroup, MotionConfig, useAnimationControls } from 'motion/react';
@@ -21,8 +21,19 @@ import { Hand } from './table/Hand';
 import { Tray, type PileEntry } from './table/Tray';
 import { Confetti, Stamp } from './table/Effects';
 import { stampFor, type StampInfo } from './table/stamp';
-import { HintPill } from './table/HintPill';
+import { HintPill, hintText } from './table/HintPill';
+import { NoticeBanner, type ShownNotice } from './table/NoticeBanner';
+import { noticeFor, type NoticeSnapshot } from './table/notice';
 import { hintFor } from './table/hint';
+
+/** Plain-text face of the top card for a sentence: the number, +N, or the card's short name. */
+function cardFace(card: Card, t: ReturnType<typeof useT>): string {
+  if (card.kind === 'number' || ((card.kind === 'draw' || card.kind === 'reverseDraw') && card.value !== null)) {
+    return card.kind === 'number' ? String(card.value) : `+${card.value}`;
+  }
+  const info = cardInfo(card, t);
+  return info.short || info.name;
+}
 import { Stage } from './table/Stage';
 import { CornerControls } from './table/CornerControls';
 import { TableDrawer } from './table/TableDrawer';
@@ -161,24 +172,39 @@ export function GameTable() {
     return () => clearTimeout(timer);
   }, [pub, meta, seats, sourceMyId, drawnPlayableCardId, hand, submitMove, t]);
 
-  // Alert the player the moment it becomes their turn (rising edge only, so re-renders during
-  // the turn don't re-fire). A toast catches the eye even if they looked away; a short vibrate
-  // nudges on mobile. The persistent banner + seat glow keep reminding for the rest of the turn.
-  const turnAlertRef = useRef(false);
+  // Notice banner: noticeFor() compares the previous snapshot with this one, so it fires on transitions only.
+  const [notice, setNotice] = useState<ShownNotice | null>(null);
+  const noticePrevRef = useRef<NoticeSnapshot | null>(null);
+  const noticeIdRef = useRef(0);
   useEffect(() => {
-    const id = sourceMyId;
-    const mySeat = seats.find((s) => s.id === id);
-    const myActionableTurn =
-      !!pub && !!meta && !meta.paused && pub.turnId === id
-      && !mySeat?.isAudience && mySeat?.status !== 'out'
-      && ACTIONABLE_PHASES.includes(pub.phase);
-    if (myActionableTurn && !turnAlertRef.current) {
-      toast.success(t.game.yourTurn, { duration: 2500 });
-      playSound('turn');
-      if (typeof navigator !== 'undefined') navigator.vibrate?.(180);
-    }
-    turnAlertRef.current = myActionableTurn;
+    if (!pub || !meta) return;
+    const hint = hintFor(pub);
+    const turnBody = hint.kind === 'bomb' ? t.game.bombYour
+      : hint.kind === 'duel' && pub.duel
+        ? t.game.duel(seatName(seats, pub.duel.challengerId), seatName(seats, pub.duel.opponentId), seatName(seats, pub.turnId))
+        : hint.kind === 'match'
+          ? t.game.notice.turnMatch(cardFace(hint.top, t), t.colors[hint.color])
+          : hint.kind === 'locked' ? t.game.notice.turnLocked(t.colors[hint.color])
+          : hintText(hint, '', t);
+    const log = (Array.isArray(pub.log) ? pub.log : Object.values(pub.log ?? {})) as LogEntry[];
+    const snap: NoticeSnapshot = {
+      phase: pub.phase, paused: meta.paused === true, turnId: pub.turnId,
+      pendingTotal: pub.pending?.total ?? 0, pendingUntilColor: pub.pendingUntil?.color ?? null,
+      duel: pub.duel ? { challengerId: pub.duel.challengerId, opponentId: pub.duel.opponentId } : null,
+      bombPending: pub.bombResponse?.pending ?? [], turnBody,
+      seats: seats.map((s) => ({ id: s.id, name: s.name, status: s.status, isAudience: s.isAudience === true })),
+      log: log.filter((x): x is LogEntry => !!x),
+    };
+    const found = noticeFor(noticePrevRef.current, snap, sourceMyId, t);
+    noticePrevRef.current = snap;
+    if (!found) return;
+    // A persistent notice (elimination) is only replaced by another persistent one.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNotice((cur) => (cur?.persistent && !found.persistent ? cur : { ...found, id: ++noticeIdRef.current }));
+    if (found.sound) playSound(found.sound);
+    if (found.tone === 'turn' && typeof navigator !== 'undefined') navigator.vibrate?.(180);
   }, [pub, meta, seats, sourceMyId, t]);
+  const dismissNotice = useCallback((id: number) => setNotice((cur) => (cur?.id === id ? null : cur)), []);
 
   // Announce the moment a player drops to a single card (rising edge only, so re-renders don't re-fire).
   const handCountsRef = useRef<Record<string, number>>({});
@@ -336,9 +362,6 @@ export function GameTable() {
     : hint.kind === 'bomb'
       ? `💣 ${myTurn ? t.game.bombYour : t.game.waitingFor(seatName(seats, pub.turnId))}`
       : '';
-  // Screen-reader cue: announce when it becomes the player's turn (the moment they must act).
-  const liveMessage = !eliminated && myTurn && ACTIONABLE_PHASES.includes(pub.phase) ? t.game.yourTurn : '';
-
   const overlay = (
     <>
       <Seats seats={seats} myId={myId} presence={presence} deadline={timerDeadline} callout={lastAction} />
@@ -368,6 +391,7 @@ export function GameTable() {
         }}
         onInspect={setInspect}
       />
+      <NoticeBanner notice={notice} onDismiss={dismissNotice} />
       <div className="pointer-events-none absolute left-1/2 top-[34%] z-40 h-0 w-0">
         <Stamp stamp={stamp?.info ?? null} stampKey={stamp?.seq ?? 0} />
       </div>
@@ -379,8 +403,6 @@ export function GameTable() {
     <LayoutGroup>
     <div data-table-theme={theme} className="relative h-dvh overflow-hidden">
     <Stage accent={colorHex(pub.currentColor)} cheerKey={cheerKey + (winnerId ? 1 : 0)} overlay={overlay}>
-        <div aria-live="polite" aria-atomic="true" className="sr-only">{liveMessage}</div>
-
         {/* Spacer: the seats and tray are drawn in the overlay above. */}
         <div className="min-h-0 flex-1" />
 

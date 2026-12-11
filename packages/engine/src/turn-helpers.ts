@@ -12,7 +12,7 @@ export function pushLog(s: GameState, e: Omit<LogEntry, 'seq'>): void {
 }
 
 /** Push an indented consequence sub-line (rendered under the main action, without actor/glyphs). */
-export function logDetail(s: GameState, actor: PlayerState, text: string, opts?: { chosenColor?: CardColor; stackId?: number }): void {
+export function logDetail(s: GameState, actor: PlayerState, text: string, opts?: { chosenColor?: CardColor; stackId?: number; targetId?: string }): void {
   pushLog(s, { actorId: actor.id, actorName: actor.name, kind: 'system', text, detail: true, ...opts });
 }
 

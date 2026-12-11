@@ -46,7 +46,7 @@ const Small = ({ children }: { children: ReactNode }) => (
 );
 
 /** Plain-text equivalent of the pill for screen readers (the visual pieces are aria-hidden). */
-function hintText(hint: Hint, message: string, t: Dict): string {
+export function hintText(hint: Hint, message: string, t: Dict): string {
   const h = t.game.hint;
   switch (hint.kind) {
     case 'match': return `${t.colors[hint.color]} ${h.orBlack}`;

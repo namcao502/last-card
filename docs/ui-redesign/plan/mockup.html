@@ -252,7 +252,7 @@ $('hand').addEventListener('click', (e) => {
   const h = e.target.closest('.h'); if (!h) return;
   const i = Number(h.dataset.i);
   if (!playable(hand[i])) { h.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 220); return; }
-  if (selected === i) playMine(i); else { selected = i; renderHand(); }
+  playMine(i);
 });
 $('picker').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;

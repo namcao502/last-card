@@ -5,7 +5,6 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 // Seed a11y-14 (1 bot): my turn first and one of the two playable cards is a Wild (colour choice).
 const NUMBER_SEED_URL = '/practice?seed=e2e-4&bots=1';
 const WILD_SEED_URL = '/practice?seed=a11y-14&bots=1';
-const PLAY_BUTTON = /^play \d+ card/i;
 
 const handCards = (page: Page): Locator => page.getByTestId('hand-card');
 const drawPile = (page: Page): Locator => page.getByRole('button', { name: /^draw/ });
@@ -67,21 +66,15 @@ test.describe('axe scans', () => {
 });
 
 test.describe('keyboard-only practice', () => {
-  test('select a card, tab to Play, play it; the hand count drops', async ({ page }) => {
+  test('tab to a playable card and Enter plays it; the hand count drops', async ({ page }) => {
     await startPractice(page, NUMBER_SEED_URL);
     const card = page.locator('[data-testid="hand-card"] button:not([aria-disabled="true"])').first();
     await tabTo(page, card);
-    await expect(card).toHaveAttribute('aria-pressed', 'false');
-    await page.keyboard.press('Enter');
-    await expect(card).toHaveAttribute('aria-pressed', 'true');
-
-    const play = page.getByRole('button', { name: PLAY_BUTTON });
-    await tabTo(page, play);
     await page.keyboard.press('Enter');
     await expect(handCards(page)).toHaveCount(6);
   });
 
-  test('an unplayable card is aria-disabled but still focusable, and Space selects a playable one', async ({ page }) => {
+  test('an unplayable card is aria-disabled but still focusable, and Space plays a playable one', async ({ page }) => {
     await startPractice(page, NUMBER_SEED_URL);
     const blocked = page.locator('[data-testid="hand-card"] button[aria-disabled="true"]').first();
     await expect(blocked).toBeVisible();
@@ -90,15 +83,13 @@ test.describe('keyboard-only practice', () => {
     const ok = page.locator('[data-testid="hand-card"] button:not([aria-disabled="true"])').first();
     await tabTo(page, ok);
     await page.keyboard.press('Space');
-    await expect(ok).toHaveAttribute('aria-pressed', 'true');
+    await expect(handCards(page)).toHaveCount(6);
   });
 
   test('a Wild opens the colour overlay: pick a colour with the keyboard', async ({ page }) => {
     await startPractice(page, WILD_SEED_URL);
     const wild = page.getByRole('button', { name: 'Wild', exact: true });
     await tabTo(page, wild);
-    await page.keyboard.press('Enter');
-    await tabTo(page, page.getByRole('button', { name: PLAY_BUTTON }));
     await page.keyboard.press('Enter');
 
     const dialog = page.getByRole('dialog');
@@ -118,8 +109,6 @@ test.describe('keyboard-only practice', () => {
     const wild = page.getByRole('button', { name: 'Wild', exact: true });
     await tabTo(page, wild);
     await page.keyboard.press('Enter');
-    await tabTo(page, page.getByRole('button', { name: PLAY_BUTTON }));
-    await page.keyboard.press('Enter');
 
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
@@ -130,7 +119,7 @@ test.describe('keyboard-only practice', () => {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(handCards(page)).toHaveCount(7);
-    // Focus lands where it was: the Play button that opened the overlay.
-    await expect(page.getByRole('button', { name: PLAY_BUTTON })).toBeFocused();
+    // Focus lands where it was: the Wild card that opened the overlay.
+    await expect(wild).toBeFocused();
   });
 });

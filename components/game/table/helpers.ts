@@ -1,4 +1,4 @@
-import { canStackDraw, isPlayable, classifySet, CARD_TRAITS, type Card, type CardColor } from '@last-card/engine';
+import { canStackDraw, isPlayable, CARD_TRAITS, type Card, type CardColor } from '@last-card/engine';
 import type { PublicState } from '@/lib/hooks/useRoom';
 import { CARD_COLORS } from '@/lib/constants';
 
@@ -47,11 +47,4 @@ export function scatter(id: string): { rot: number; dx: number; dy: number } {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
   return { rot: ((h >>> 0) % 13) - 6, dx: ((h >>> 4) % 7) - 3, dy: ((h >>> 8) % 7) - 3 };
-}
-/** The card whose effect to describe under the hand: the lone selection, or the lead of a combo. */
-export function describedCard(cards: Card[]): Card | null {
-  if (cards.length === 0) return null;
-  if (cards.length === 1) return cards[0];
-  const res = classifySet(cards);
-  return res.ok ? res.combo.lead : cards[cards.length - 1];
 }

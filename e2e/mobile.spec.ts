@@ -66,19 +66,22 @@ test.describe('practice table', () => {
     await expectTargetSize(page.getByRole('button', { name: /^Turn sound/ }));
     await expectTargetSize(page.getByRole('button', { name: /^Switch language/ }));
     await expectTargetSize(page.getByRole('link', { name: 'Exit' }));
-    await playableCard(page).first().tap();
-    await expectTargetSize(page.getByRole('button', { name: /^play \d+ card/i }));
     await expectNoHorizontalScroll(page);
     await screenshot(page, 'practice', info.project.name);
   });
 
-  test('a tap selects a card and Play removes it from the hand', async ({ page }) => {
+  test('one tap on a playable card plays it', async ({ page }) => {
     await startPractice(page);
-    const card = playableCard(page).first();
-    await card.tap();
-    await expect(card).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: /^play \d+ card/i }).tap();
+    await playableCard(page).first().tap();
     await expect(handCards(page)).toHaveCount(6, { timeout: 10_000 });
+  });
+
+  test('the hand fits the width without scrolling sideways', async ({ page }) => {
+    await startPractice(page);
+    const { scrollWidth, clientWidth } = await page.getByTestId('hand').evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    const box = await handCards(page).last().boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   });
 
   test('a touch long-press on a hand card opens the inspect dialog', async ({ page }) => {

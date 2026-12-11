@@ -5,6 +5,8 @@ interface StageProps {
   /** Hex of the current colour: tints the felt's inner ring. */
   accent: string;
   cheerKey: number;
+  /** Absolutely positioned pieces (seats, piles) placed in percent of the felt box. */
+  overlay?: ReactNode;
   children: ReactNode;
 }
 
@@ -15,7 +17,7 @@ const CLOUDS: readonly { w: number; h: number; top: string; duration: string; de
 ];
 
 /** Themed backdrop + arched frame + felt. Children sit on the felt and may scroll inside it. */
-export function Stage({ accent, cheerKey, children }: StageProps) {
+export function Stage({ accent, cheerKey, overlay, children }: StageProps) {
   return (
     <div
       className="absolute inset-0 text-[color:var(--ink)]"
@@ -51,6 +53,7 @@ export function Stage({ accent, cheerKey, children }: StageProps) {
             className="pointer-events-none absolute inset-0 rounded-[inherit] transition-[box-shadow] duration-[400ms]"
             style={{ boxShadow: 'inset 0 0 0 4px color-mix(in oklab, var(--accent), transparent 40%)' }}
           />
+          {overlay}
           {/* Interim: later tasks replace this column with seats, piles and hand. */}
           <div className="absolute inset-0 flex flex-col overflow-hidden rounded-[inherit] px-3 pb-2 pt-8 sm:px-6">
             <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2">{children}</div>

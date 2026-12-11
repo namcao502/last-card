@@ -10,7 +10,6 @@ import { GameCard, cardLabel } from './GameCard';
 import { CardBack } from './CardBack';
 import { cardInfo } from '@/lib/card-info';
 import { GameLog } from './GameLog';
-import { RoundTable } from './RoundTable';
 import { RoundEndDialog } from './RoundEndDialog';
 import { useT } from '@/lib/i18n/context';
 import { ServerError, translateServerError } from '@/lib/server-errors';
@@ -18,7 +17,8 @@ import { playSound } from '@/lib/sound';
 import { Overlay, Picker, PlaySelectedButton } from './table/primitives';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
 import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending-play';
-import { TurnTimerPill } from './table/TurnTimer';
+import { Seats, opponentOrder } from './table/Seats';
+import { archSeatPos } from './table/layout';
 import { Stage } from './table/Stage';
 import { CornerControls } from './table/CornerControls';
 import { TableDrawer } from './table/TableDrawer';
@@ -74,7 +74,7 @@ export function GameTable() {
     lastTopRef.current = top.id;
     if (hadTop) playSound('play');
     // Fly the new top card in from the SEAT of whoever produced it (the last play/shield/counter),
-    // mapped onto the same ring RoundTable lays out (me at the bottom). Falls back to bottom.
+    // mapped onto the opponent arch (me: from below).
     const myUid = sourceMyId;
     const log = (Array.isArray(pub?.log) ? pub?.log : Object.values(pub?.log ?? {})) as LogEntry[];
     let actorId = myUid;
@@ -82,15 +82,12 @@ export function GameTable() {
       const e = log[i];
       if (e && (e.kind === 'play' || e.kind === 'shield' || e.kind === 'counter') && e.actorId) { actorId = e.actorId; break; }
     }
-    const parts = seats.filter((s) => !s.isAudience);
-    const n = Math.max(1, parts.length);
-    const mi = parts.findIndex((s) => s.id === myUid);
-    const ordered = mi >= 0 ? [...parts.slice(mi), ...parts.slice(0, mi)] : parts;
-    const k = ordered.findIndex((s) => s.id === actorId);
-    const a = ((k >= 0 ? k : 0) / n) * 2 * Math.PI;   // 0 = bottom (me), matching seatPos in RoundTable
-    const D = 230;                                     // px the card travels in from the seat direction
-    const fromX = -Math.sin(a) * D;
-    const fromY = Math.cos(a) * D;
+    const opponents = opponentOrder(seats, myUid);
+    const k = opponents.findIndex((s) => s.id === actorId);
+    const from = archSeatPos(Math.max(0, k), opponents.length);
+    const SPAN = { x: 640, y: 480 };                    // rough felt size in px for the fly-in offset
+    const fromX = k >= 0 ? ((from.left - 50) / 100) * SPAN.x : 0;
+    const fromY = k >= 0 ? ((from.top - 34) / 100) * SPAN.y : 230;   // me / unknown: from below
     const fromMe = actorId === myUid;
     setPile((prev) => (prev.some((c) => c.card.id === top.id) ? prev : [...prev, { card: top, fromX, fromY, fromMe }].slice(-DISCARD_PILE_MAX)));
     // Only discardTop change appends (lastTopRef guards dups); the rest are read for the fly-in origin.
@@ -189,7 +186,7 @@ export function GameTable() {
   const isHost = meta.hostId === myId;
   const canPause = ACTIONABLE_PHASES.includes(meta.phase);
 
-  // Newest meaningful action by another player, derived from the log (no state). RoundTable pops it
+  // Newest meaningful action by another player, derived from the log (no state). Seats pops it
   // briefly over that seat, keyed by `seq` so each new action re-triggers the badge.
   const logArr = (Array.isArray(pub.log) ? pub.log : Object.values(pub.log ?? {})) as LogEntry[];
   const e = logArr.findLast((x) => x && !x.detail && x.actorId);
@@ -309,43 +306,19 @@ export function GameTable() {
   // Screen-reader cue: announce when it becomes the player's turn (the moment they must act).
   const liveMessage = !eliminated && myTurn && ACTIONABLE_PHASES.includes(pub.phase) ? t.game.yourTurn : '';
 
-  return (
-    <MotionConfig reducedMotion="user">
-    <LayoutGroup>
-    <div data-table-theme={theme} className="relative h-dvh overflow-hidden">
-    <Stage accent={colorHex(pub.currentColor)} cheerKey={cheerKey}>
-        <div aria-live="polite" aria-atomic="true" className="sr-only">{liveMessage}</div>
-        {mode === 'online'
-          ? <Suspense fallback={null}><ConnectionBanner eliminated={!!eliminated} /></Suspense>
-          : eliminated && <div className="rounded-lg bg-muted px-4 py-2 text-center text-sm font-semibold">{t.game.audienceBanner}</div>}
-        <RoundEndDialog key={meta.phase === 'gameOver' ? 'over' : 'live'} meta={meta} seats={seats} winnerId={pub.winnerId} />
-
-        {/* Interim status row (colour, timer, direction); later tasks fold it into the new pieces. */}
-        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 text-sm">
-          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-white/30 bg-black/30 px-3 py-1 font-bold">
-            <span className="opacity-80">{t.game.current}:</span>
-            <span className="inline-block h-4 w-4 rounded-full border border-black/20" style={{ backgroundColor: colorHex(pub.currentColor) }} aria-hidden />
-            <span className="font-black">{t.colors[pub.currentColor]}</span>
-          </span>
-          {pub.colorLocked && <span className="rounded bg-black/30 px-2 py-0.5 text-xs">{t.game.colorLocked}</span>}
-          <TurnTimerPill deadline={timerDeadline} />
-          <span aria-label={pub.direction === 1 ? 'clockwise' : 'counter-clockwise'}>{pub.direction === 1 ? '↻' : '↺'}</span>
+  const overlay = (
+    <>
+      <Seats seats={seats} myId={myId} presence={presence} deadline={timerDeadline} callout={lastAction} />
+      {seats.some((s) => s.isAudience) && (
+        <div className="absolute left-3 top-3 z-30 flex max-w-[40%] flex-wrap items-center gap-1 text-[11px] sm:left-6">
+          <span className="font-semibold">{t.game.spectatorsLabel}</span>
+          {seats.filter((s) => s.isAudience).map((s) => (
+            <span key={s.id} className="rounded-full border border-white/40 bg-[var(--pill)] px-2 py-0.5">{s.name}</span>
+          ))}
         </div>
-
-        {/* Upper area scrolls on its own so the action bar and hand stay in view. */}
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden">
-        {/* Spectators */}
-        {seats.some((s) => s.isAudience) && (
-          <div className="flex flex-wrap items-center gap-2 text-xs opacity-80">
-            <span className="font-semibold">{t.game.spectatorsLabel}</span>
-            {seats.filter((s) => s.isAudience).map((s) => (
-              <span key={s.id} className="rounded-full border px-2 py-0.5">{s.name}</span>
-            ))}
-          </div>
-        )}
-
-        {/* Center: round table with draw pile + fanned discard pile in the middle */}
-        <RoundTable seats={seats} myId={myId} direction={pub.direction} presence={presence} accent={colorHex(pub.currentColor)} callout={lastAction}>
+      )}
+      {/* Centre piles tray; the next task restyles it. */}
+      <div className="absolute left-1/2 top-[34%] z-20 -translate-x-1/2 -translate-y-1/2">
           <motion.div
             animate={pileShake}
             className={cn(
@@ -406,7 +379,35 @@ export function GameTable() {
               </div>
             )}
           </motion.div>
-        </RoundTable>
+      </div>
+    </>
+  );
+
+  return (
+    <MotionConfig reducedMotion="user">
+    <LayoutGroup>
+    <div data-table-theme={theme} className="relative h-dvh overflow-hidden">
+    <Stage accent={colorHex(pub.currentColor)} cheerKey={cheerKey} overlay={overlay}>
+        <div aria-live="polite" aria-atomic="true" className="sr-only">{liveMessage}</div>
+        {mode === 'online'
+          ? <Suspense fallback={null}><ConnectionBanner eliminated={!!eliminated} /></Suspense>
+          : eliminated && <div className="rounded-lg bg-muted px-4 py-2 text-center text-sm font-semibold">{t.game.audienceBanner}</div>}
+        <RoundEndDialog key={meta.phase === 'gameOver' ? 'over' : 'live'} meta={meta} seats={seats} winnerId={pub.winnerId} />
+
+        {/* Interim status row (colour, timer, direction); later tasks fold it into the new pieces. */}
+        <div className="mt-24 flex shrink-0 flex-wrap items-center justify-center gap-2 text-sm sm:mt-24">
+          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-white/30 bg-black/30 px-3 py-1 font-bold">
+            <span className="opacity-80">{t.game.current}:</span>
+            <span className="inline-block h-4 w-4 rounded-full border border-black/20" style={{ backgroundColor: colorHex(pub.currentColor) }} aria-hidden />
+            <span className="font-black">{t.colors[pub.currentColor]}</span>
+          </span>
+          {pub.colorLocked && <span className="rounded bg-black/30 px-2 py-0.5 text-xs">{t.game.colorLocked}</span>}
+          <span aria-label={pub.direction === 1 ? 'clockwise' : 'counter-clockwise'}>{pub.direction === 1 ? '↻' : '↺'}</span>
+        </div>
+
+        {/* Upper area scrolls on its own so the action bar and hand stay in view. */}
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden">
+
 
         {/* Duel banner */}
         {pub.phase === 'duel' && pub.duel && (

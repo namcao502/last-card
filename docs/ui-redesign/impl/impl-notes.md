@@ -16,3 +16,8 @@
 - **Lệch:** test practice về lá mờ giờ kiểm `data-dimmed` + filter `grayscale` (bỏ assert "không có brightness").
 - **Còn lại (task 8):** góc dưới phải xoay 180° làm "6" đọc thành "9" - cần gạch dưới 6/9.
 - Verify: typecheck, lint, test:web 61/61, test:e2e 41/41 PASS.
+
+## Task 4: Seats around the arch
+- **Quyết định:** `Stage` thêm prop `overlay` (vẽ trong khung nỉ) để ghế/khay dùng % của nỉ. Điểm xuất phát lá bay của đối thủ tính từ `archSeatPos` với kích thước nỉ ước lượng 640x480. Badge số lá có `aria-label` "N cards"; bỏ chữ "N cards"/"one left" hiển thị.
+- **Lệch:** hàng trạng thái tạm thêm `mt-24`, trên desktop chạm lá chồng đánh - task 5 xoá hàng này.
+- Verify: typecheck, lint, test:web 61/61, test:e2e 41/41 PASS.

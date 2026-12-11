@@ -6,7 +6,7 @@ describe('POST /api/rooms', () => {
   it('returns 401 JSON without a token', async () => {
     const res = await api('/api/rooms', { method: 'POST' });
     expect(res.status).toBe(401);
-    expect(await res.json()).toEqual({ error: 'Sign in first' });
+    expect(await res.json()).toEqual({ error: 'Sign in first', code: 'signInFirst' });
   });
   it('returns 403 for an anonymous account', async () => {
     const res = await api('/api/rooms', { method: 'POST', token: emulatorToken({ sub: 'anon', provider: 'anonymous' }) });
@@ -26,7 +26,7 @@ describe('POST /api/rooms', () => {
     for (let i = 0; i < 5; i++) expect((await createRoom('spammer')).status).toBe(200);
     const res = await createRoom('spammer');
     expect(res.status).toBe(429);
-    expect(await res.json()).toEqual({ error: 'Too many requests - slow down' });
+    expect(await res.json()).toEqual({ error: 'Too many requests - slow down', code: 'rateLimited' });
   });
 });
 
@@ -51,6 +51,6 @@ describe('router', () => {
   it('returns 404 JSON for an unknown /api path', async () => {
     const res = await api('/api/nope');
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: 'Not found' });
+    expect(await res.json()).toEqual({ error: 'Not found', code: 'notFound' });
   });
 });

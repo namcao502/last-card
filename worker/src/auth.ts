@@ -1,11 +1,12 @@
 // Firebase ID token verification (requireHuman semantics: signed-in, non-anonymous).
+import type { ServerErrorCode } from '@last-card/protocol';
 import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from 'jose';
 
 const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 
 /** A failed request with its HTTP status; the router turns it into `{ error }` JSON. */
 export class HttpError extends Error {
-  constructor(readonly status: number, message: string) {
+  constructor(readonly status: number, message: string, readonly code: ServerErrorCode) {
     super(message);
   }
 }
@@ -37,18 +38,18 @@ async function readPayload(token: string, env: AuthEnv, keys: JWTVerifyGetKey | 
     });
     return payload;
   } catch {
-    throw new HttpError(401, 'Sign in first');
+    throw new HttpError(401, 'Sign in first', 'signInFirst');
   }
 }
 
 /** Verify a Firebase ID token and return the caller. 401 bad token, 403 anonymous (unless allowed). */
 export async function verifyIdToken(token: string, env: AuthEnv, opts: AuthOptions = {}): Promise<AuthUser> {
-  if (!token) throw new HttpError(401, 'Sign in first');
+  if (!token) throw new HttpError(401, 'Sign in first', 'signInFirst');
   const payload = await readPayload(token, env, opts.keys);
-  if (typeof payload.sub !== 'string' || payload.sub === '') throw new HttpError(401, 'Sign in first');
+  if (typeof payload.sub !== 'string' || payload.sub === '') throw new HttpError(401, 'Sign in first', 'signInFirst');
   const firebase = payload.firebase as { sign_in_provider?: unknown } | undefined;
   const provider = typeof firebase?.sign_in_provider === 'string' ? firebase.sign_in_provider : null;
-  if (provider === 'anonymous' && !opts.allowAnonymous) throw new HttpError(403, 'Sign in with Google to play');
+  if (provider === 'anonymous' && !opts.allowAnonymous) throw new HttpError(403, 'Sign in with Google to play', 'signInGoogle');
   return { uid: payload.sub, provider };
 }
 

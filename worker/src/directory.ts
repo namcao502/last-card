@@ -1,6 +1,6 @@
 // Singleton directory: allocates room codes and keeps the public lobby list.
 import { DurableObject } from 'cloudflare:workers';
-import type { LobbyRoom } from '@last-card/protocol';
+import type { LobbyRoom, ServerErrorCode } from '@last-card/protocol';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
 
 /** The one DirectoryDO instance's name. */
@@ -13,7 +13,7 @@ function genCode(): string {
   return Array.from({ length: 4 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join('');
 }
 
-export type AllocateResult = { ok: true; code: string } | { ok: false; status: number; error: string };
+export type AllocateResult = { ok: true; code: string } | { ok: false; status: number; error: string; code: ServerErrorCode };
 
 export class DirectoryDO extends DurableObject<Env> {
   private readonly sql: SqlStorage;
@@ -29,7 +29,7 @@ export class DirectoryDO extends DurableObject<Env> {
   /** Rate-limit the creator (createRoom window) and reserve an unused code. One DO serializes the check-then-insert. */
   allocateCode(uid: string): AllocateResult {
     const now = Date.now();
-    if (!consumeRate(this.sql, uid, 'createRoom', now)) return { ok: false, status: 429, error: 'Too many requests - slow down' };
+    if (!consumeRate(this.sql, uid, 'createRoom', now)) return { ok: false, status: 429, error: 'Too many requests - slow down', code: 'rateLimited' };
     for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
       const code = genCode();
       const taken = this.sql.exec('SELECT 1 FROM room_code WHERE code = ?', code).toArray().length !== 0;
@@ -37,7 +37,7 @@ export class DirectoryDO extends DurableObject<Env> {
       this.sql.exec('INSERT INTO room_code (code, created_at) VALUES (?, ?)', code, now);
       return { ok: true, code };
     }
-    return { ok: false, status: 503, error: 'Could not allocate a room code' };
+    return { ok: false, status: 503, error: 'Could not allocate a room code', code: 'roomCodeUnavailable' };
   }
 
   /** Free a deleted room's code and drop its lobby entry. */

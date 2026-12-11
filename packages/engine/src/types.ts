@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { CardColor } from './cards';
+import type { Rejection } from './reasons';
 
 export type Move =
   | { type: 'play'; playerId: string; cardIds: string[];
@@ -9,7 +10,7 @@ export type Move =
   | { type: 'shield'; playerId: string }
   | { type: 'counter'; playerId: string };
 
-export type LegalityResult = { ok: true } | { ok: false; reason: string };
+export type LegalityResult = { ok: true } | Rejection;
 
 // Shape check for a Move arriving from an untrusted client (the submitMove callable).
 // A chosen color is never black: black is not a color a player can name.

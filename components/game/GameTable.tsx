@@ -13,6 +13,7 @@ import { GameLog } from './GameLog';
 import { RoundTable } from './RoundTable';
 import { RoundEndDialog } from './RoundEndDialog';
 import { useT } from '@/lib/i18n/context';
+import { ServerError, translateServerError } from '@/lib/server-errors';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { SoundToggle } from './SoundToggle';
 import { playSound } from '@/lib/sound';
@@ -110,7 +111,7 @@ export function GameTable() {
       autoDrewRef.current = key;
       toast.message(t.game.autoDrawing);
       submitMove({ type: 'draw', playerId: myId })
-        .catch((e) => toast.error((e as { message?: string })?.message ?? t.errors.moveRejected));
+        .catch((e) => toast.error(translateServerError(e, t) || t.errors.moveRejected));
     }, 700);
     return () => clearTimeout(timer);
   }, [pub, meta, seats, sourceMyId, drawnPlayableCardId, hand, submitMove, t]);
@@ -195,7 +196,7 @@ export function GameTable() {
   const togglePause = async (pause: boolean) => {
     setPauseBusy(true);
     try { await setPaused?.(pause); }
-    catch (e) { toast.error((e as { message?: string })?.message ?? t.errors.pauseError); }
+    catch (e) { toast.error(translateServerError(e, t) || t.errors.pauseError); }
     finally { setPauseBusy(false); }
   };
 
@@ -210,7 +211,7 @@ export function GameTable() {
     try { await submitMove(move); }
     catch (e) {
       setPendingPlay(null);
-      toast.error((e as { message?: string })?.message ?? t.errors.moveRejected);
+      toast.error(translateServerError(e, t) || t.errors.moveRejected);
     }
   };
 
@@ -247,7 +248,7 @@ export function GameTable() {
     if (only?.kind === 'shield') { submit({ type: 'shield', playerId: myId }); return; }
     if (only?.kind === 'counter') { submit({ type: 'counter', playerId: myId }); return; }
     const res = classifySet(cards);
-    if (!res.ok) { toast.error(res.reason); return; }
+    if (!res.ok) { toast.error(translateServerError(new ServerError(res.reason, res.code, res.details), t)); return; }
     const lead = res.combo.lead;
     const effective = effectiveOf(lead);   // for a recycle, the card it copies (may need color/target/gift/minus)
     const isRecycle = lead.kind === 'recycle';   // a recycle always lets you choose the active color

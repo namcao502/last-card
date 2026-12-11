@@ -1,4 +1,5 @@
 import type { Card } from './cards';
+import { reject, type Rejection } from './reasons';
 
 export type ComboKind = 'single' | 'x2' | 'pair' | 'run' | 'pairsRun';
 export interface Combo {
@@ -8,12 +9,12 @@ export interface Combo {
   locksColor: boolean; isX2: boolean;
   draw?: Card; mult?: Card;         // set for x2
 }
-export type ComboResult = { ok: true; combo: Combo } | { ok: false; reason: string };
+export type ComboResult = { ok: true; combo: Combo } | Rejection;
 
 const consecutive = (asc: number[]) => asc.every((v, i) => i === 0 || v === asc[i - 1] + 1);
 
 export function classifySet(cards: Card[]): ComboResult {
-  if (cards.length === 0) return { ok: false, reason: 'No cards' };
+  if (cards.length === 0) return reject('noCards', 'No cards');
   if (cards.length === 1) {
     const c = cards[0];
     return { ok: true, combo: { kind: 'single', cards, lead: c, finalTop: c, locksColor: false, isX2: false } };
@@ -26,7 +27,7 @@ export function classifySet(cards: Card[]): ComboResult {
     const [a, b] = cards;
     if (a.kind === 'number' && b.kind === 'number' && a.color !== 'black' && a.color === b.color && a.value === b.value)
       return { ok: true, combo: { kind: 'pair', cards, lead: a, finalTop: b, locksColor: false, isX2: false } };
-    return { ok: false, reason: 'Two cards must be a matching pair or draw+x2' };
+    return reject('badPairOrX2', 'Two cards must be a matching pair or draw+x2');
   }
   // 3+ numbers, same non-black color
   if (cards.every(c => c.kind === 'number' && c.color !== 'black' && c.color === cards[0].color)) {
@@ -41,7 +42,7 @@ export function classifySet(cards: Card[]): ComboResult {
       if (eachTwice && consecutive(ranks))
         return { ok: true, combo: { kind: 'pairsRun', cards: sorted, lead: sorted[0], finalTop: sorted[sorted.length - 1], locksColor: true, isX2: false } };
     }
-    return { ok: false, reason: 'Not a valid run or consecutive pairs (3+ pairs)' };
+    return reject('badRun', 'Not a valid run or consecutive pairs (3+ pairs)');
   }
-  return { ok: false, reason: 'Invalid multi-card set' };
+  return reject('badSet', 'Invalid multi-card set');
 }

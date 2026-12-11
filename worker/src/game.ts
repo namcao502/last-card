@@ -3,7 +3,7 @@ import {
   activeId, applyMove, botChooseMove, createGame, forfeit, isMoveLegal, parseMove, redactFor, skipTurn, topCard,
   type GameState, type Move,
 } from '@last-card/engine';
-import type { Peek, PublicState } from '@last-card/protocol';
+import type { Peek, PublicState, WorkerErrorCode } from '@last-card/protocol';
 import { ActionError } from './action-error';
 import type { RoomStore } from './room-store';
 
@@ -29,22 +29,22 @@ export function publicState(game: GameState, turnDeadline: number | null): Publi
   };
 }
 
-function hostMeta(store: RoomStore, uid: string, denied: string) {
+function hostMeta(store: RoomStore, uid: string, denied: string, deniedCode: WorkerErrorCode) {
   const meta = store.meta();
-  if (!meta) throw new ActionError('Room not found');
-  if (meta.hostId !== uid) throw new ActionError(denied);
+  if (!meta) throw new ActionError('Room not found', 'roomNotFound');
+  if (meta.hostId !== uid) throw new ActionError(denied, deniedCode);
   return meta;
 }
 
 /** Deal the non-audience seats in seat order with a secret seed (a guessable one reveals the deck). */
 export function startGame(store: RoomStore, uid: string, seed: string, now: number): void {
-  const meta = hostMeta(store, uid, 'Only the host may start');
-  if (meta.phase !== 'lobby') throw new ActionError('Game already started');
+  const meta = hostMeta(store, uid, 'Only the host may start', 'onlyHostStart');
+  if (meta.phase !== 'lobby') throw new ActionError('Game already started', 'gameAlreadyStarted');
   const ordered = Object.entries(store.seats())
     .map(([id, s]) => ({ id, ...s }))
     .filter((s) => !s.isAudience)
     .sort((a, b) => a.seatIndex - b.seatIndex);
-  if (ordered.length < 2) throw new ActionError('Need at least 2 players');
+  if (ordered.length < 2) throw new ActionError('Need at least 2 players', 'needTwoPlayers');
   // A pause left over from a game that ended while paused must not block the new one.
   store.putMeta({ ...meta, paused: false });
   store.putGame(createGame(ordered.map((s) => ({ id: s.id, name: s.name, isBot: s.isBot })), meta.config, seed));
@@ -56,13 +56,13 @@ export function startGame(store: RoomStore, uid: string, seed: string, now: numb
 /** Validate and apply a client move. Returns the Eye reveal for the mover, if any. */
 export function submitMove(store: RoomStore, uid: string, raw: unknown): Peek | null {
   const move = parseMove(raw);
-  if (!move) throw new ActionError('Malformed move');
-  if (move.playerId !== uid) throw new ActionError('You may only move for yourself');
-  if (store.meta()?.paused === true) throw new ActionError('Game is paused');
+  if (!move) throw new ActionError('Malformed move', 'malformedMove');
+  if (move.playerId !== uid) throw new ActionError('You may only move for yourself', 'moveForSelfOnly');
+  if (store.meta()?.paused === true) throw new ActionError('Game is paused', 'gamePaused');
   const game = store.game();
-  if (!game) throw new ActionError('Move rejected');
+  if (!game) throw new ActionError('Move rejected', 'moveRejected');
   const legal = isMoveLegal(game, move);
-  if (!legal.ok) throw new ActionError(legal.reason);
+  if (!legal.ok) throw new ActionError(legal.reason, legal.code, legal.details);
   let eyeTarget: string | null = null;
   if (move.type === 'play') {
     const me = game.players.find((p) => p.id === move.playerId);
@@ -77,15 +77,15 @@ export function submitMove(store: RoomStore, uid: string, raw: unknown): Peek | 
 }
 
 export function pauseGame(store: RoomStore, uid: string): void {
-  const meta = hostMeta(store, uid, 'Only the host may pause');
-  if (!ACTIONABLE.has(meta.phase)) throw new ActionError('No game in progress');
+  const meta = hostMeta(store, uid, 'Only the host may pause', 'onlyHostPause');
+  if (!ACTIONABLE.has(meta.phase)) throw new ActionError('No game in progress', 'noGameInProgress');
   store.putMeta({ ...meta, paused: true });
   store.markGameDirty(); // re-plan: a paused room has no deadline and no timers
 }
 
 /** False when not paused (no-op). Re-planning restamps a fresh deadline and re-arms the driver. */
 export function resumeGame(store: RoomStore, uid: string): boolean {
-  const meta = hostMeta(store, uid, 'Only the host may resume');
+  const meta = hostMeta(store, uid, 'Only the host may resume', 'onlyHostResume');
   if (meta.paused !== true) return false;
   store.putMeta({ ...meta, paused: false });
   store.markGameDirty();

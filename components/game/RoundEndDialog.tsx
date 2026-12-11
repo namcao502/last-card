@@ -4,6 +4,7 @@ import type { RoomMeta, SeatRow } from '@/lib/hooks/useRoom';
 import { useGameSource } from './source/GameSource';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
+import { translateServerError } from '@/lib/server-errors';
 
 interface RoundEndDialogProps {
   meta: RoomMeta;
@@ -25,7 +26,7 @@ export function RoundEndDialog({ meta, seats, winnerId }: RoundEndDialogProps) {
     try {
       await roundEnd.onPrimary();
     } catch (e) {
-      toast.error((e as { message?: string })?.message ?? t.roundEnd.returnError);
+      toast.error(translateServerError(e, t) || t.roundEnd.returnError);
       setBusy(false);
     }
   };

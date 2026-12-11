@@ -1,6 +1,6 @@
 // Worker entry: /api/* router; every other path is served from ./dist by the assets binding.
 import { DEFAULT_CONFIG, ruleConfigSchema, type RuleConfig } from '@last-card/engine';
-import { createRoomRequestSchema, type CreateRoomResponse, type ErrorResponse, type LobbiesResponse } from '@last-card/protocol';
+import { createRoomRequestSchema, type CreateRoomResponse, type ErrorResponse, type LobbiesResponse, type ServerErrorCode } from '@last-card/protocol';
 import { HttpError, requireHuman } from './auth';
 import { DIRECTORY_NAME } from './directory';
 
@@ -9,16 +9,16 @@ export { RoomDO } from './room';
 
 const ROOM_WS_PATH = /^\/api\/rooms\/([A-Za-z0-9]{4})\/ws$/;
 
-function errorJson(status: number, error: string): Response {
-  return Response.json({ error } satisfies ErrorResponse, { status });
+function errorJson(status: number, error: string, code: ServerErrorCode): Response {
+  return Response.json({ error, code } satisfies ErrorResponse, { status });
 }
 
 async function readJsonObject(request: Request): Promise<Record<string, unknown>> {
   const text = await request.text();
   if (text.trim() === '') return {};
   let body: unknown;
-  try { body = JSON.parse(text); } catch { throw new HttpError(400, 'Invalid JSON body'); }
-  if (body === null || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'Body must be a JSON object');
+  try { body = JSON.parse(text); } catch { throw new HttpError(400, 'Invalid JSON body', 'invalidJson'); }
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'Body must be a JSON object', 'bodyNotObject');
   return body as Record<string, unknown>;
 }
 
@@ -26,7 +26,7 @@ async function readJsonObject(request: Request): Promise<Record<string, unknown>
 async function createRoom(request: Request, env: Env): Promise<Response> {
   const uid = await requireHuman(request, env);
   const parsedBody = createRoomRequestSchema.safeParse(await readJsonObject(request));
-  if (!parsedBody.success) throw new HttpError(400, 'Invalid input');
+  if (!parsedBody.success) throw new HttpError(400, 'Invalid input', 'invalidInput');
   const body = parsedBody.data;
   const name = String(body.name ?? 'Player').slice(0, 20);
   const isPublic = body.isPublic !== false; // default public; only an explicit false makes it private
@@ -35,9 +35,9 @@ async function createRoom(request: Request, env: Env): Promise<Response> {
 
   const directory = env.DIRECTORY.getByName(DIRECTORY_NAME);
   const alloc = await directory.allocateCode(uid);
-  if (!alloc.ok) throw new HttpError(alloc.status, alloc.error);
+  if (!alloc.ok) throw new HttpError(alloc.status, alloc.error, alloc.code);
   const created = await env.ROOM.getByName(alloc.code).init({ code: alloc.code, hostId: uid, hostName: name, config, isPublic });
-  if (!created) throw new HttpError(503, 'Could not allocate a room code');
+  if (!created) throw new HttpError(503, 'Could not allocate a room code', 'roomCodeUnavailable');
   return Response.json({ code: alloc.code } satisfies CreateRoomResponse);
 }
 
@@ -54,7 +54,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (pathname === '/api/lobbies' && request.method === 'GET') return listLobbies(request, env);
   const ws = ROOM_WS_PATH.exec(pathname);
   if (ws && request.method === 'GET') return env.ROOM.getByName(ws[1].toUpperCase()).fetch(request);
-  return errorJson(404, 'Not found');
+  return errorJson(404, 'Not found', 'notFound');
 }
 
 export default {
@@ -64,9 +64,9 @@ export default {
     try {
       return await route(request, env);
     } catch (err) {
-      if (err instanceof HttpError) return errorJson(err.status, err.message);
+      if (err instanceof HttpError) return errorJson(err.status, err.message, err.code);
       console.error('Unhandled API error', err);
-      return errorJson(500, 'Internal error');
+      return errorJson(500, 'Internal error', 'internalError');
     }
   },
 } satisfies ExportedHandler<Env>;

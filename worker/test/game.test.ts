@@ -63,6 +63,7 @@ describe('move', () => {
     expect(await guest.act('move', { move: { type: 'fly', playerId: 'mvp' } })).toMatchObject({ ok: false, error: 'Malformed move' });
     const outOfTurn = await guest.act('move', { move: { type: 'draw', playerId: 'mvp' } });
     expect(outOfTurn.ok).toBe(false);
+    expect(outOfTurn).toMatchObject({ ok: false, code: 'notYourTurn' });
     expect(outOfTurn.error).toBeTruthy();
     expect(await host.act('move', { move: { type: 'draw', playerId: 'mvh' } })).toMatchObject({ ok: true });
     const state = await host.waitState((s) => s.seats[0].handCount === 8);

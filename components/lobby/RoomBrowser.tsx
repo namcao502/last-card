@@ -6,6 +6,7 @@ import { useLobbies } from '@/lib/hooks/useLobbies';
 import { callJoinRoom, callDeleteRoom } from '@/lib/functions';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
+import { translateServerError } from '@/lib/server-errors';
 
 export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
   const remove = async (code: string) => {
     setBusy(code);
     try { await callDeleteRoom({ roomId: code }); setConfirmDelete(null); }
-    catch (e) { toast.error((e as { message?: string })?.message ?? t.errors.generic); }
+    catch (e) { toast.error(translateServerError(e, t) || t.errors.generic); }
     finally { setBusy(''); }
   };
 

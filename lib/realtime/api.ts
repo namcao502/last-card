@@ -1,4 +1,4 @@
-import type { CreateRoomRequest, CreateRoomResponse, LobbiesResponse } from '@last-card/protocol';
+import type { CreateRoomRequest, CreateRoomResponse, ErrorResponse, LobbiesResponse } from '@last-card/protocol';
 import { auth } from '../firebase/auth';
 import { RealtimeError } from './client';
 
@@ -17,8 +17,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: { ...init.headers, Authorization: `Bearer ${token}` },
   });
   if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new RealtimeError(body?.error ?? res.statusText, STATUS_CODES[res.status]);
+    const body = (await res.json().catch(() => null)) as Partial<ErrorResponse> | null;
+    throw new RealtimeError(body?.error ?? res.statusText, STATUS_CODES[res.status], body?.code, body?.details);
   }
   return (await res.json()) as T;
 }

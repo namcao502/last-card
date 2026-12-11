@@ -27,7 +27,7 @@ export type ActionOutcome = 'changed' | 'unchanged' | 'deleted';
 
 function requireMeta(room: RoomHost): RoomRecord {
   const meta = room.meta();
-  if (!meta) throw new ActionError('Room not found');
+  if (!meta) throw new ActionError('Room not found', 'roomNotFound');
   return meta;
 }
 
@@ -45,7 +45,7 @@ function claimSeatIndex(room: RoomHost): number {
 function claimPlayerEntry(room: RoomHost, uid: string): void {
   const participants = room.participants();
   const n = participants[uid]?.playerEntries ?? 0;
-  if (n >= 2) throw new ActionError('Re-join limit reached');
+  if (n >= 2) throw new ActionError('Re-join limit reached', 'rejoinLimit');
   room.putParticipants({ ...participants, [uid]: { playerEntries: n + 1 } });
 }
 
@@ -60,7 +60,7 @@ function join(room: RoomHost, uid: string, args: { name?: string; role?: 'player
 
   if (args.role === 'audience') {
     // A spectator already in the room may re-enter; only a new one is rejected once the room is full of watchers.
-    if (!existing?.isAudience && audienceSeatCount(seats) >= MAX_AUDIENCE) throw new ActionError('Spectator limit reached');
+    if (!existing?.isAudience && audienceSeatCount(seats) >= MAX_AUDIENCE) throw new ActionError('Spectator limit reached', 'spectatorLimit');
     const seatIndex = existing?.seatIndex ?? claimSeatIndex(room);
     room.putMembers({ ...room.members(), [uid]: true });
     room.putSeats({ ...room.seats(), [uid]: seatFor(true, seatIndex) });
@@ -68,7 +68,7 @@ function join(room: RoomHost, uid: string, args: { name?: string; role?: 'player
   }
 
   if (existing && !existing.isAudience && existing.status === 'active') return 'unchanged'; // already in play
-  if ((!existing || existing.isAudience) && playerSeatCount(seats) >= meta.maxPlayers) throw new ActionError('Room is full');
+  if ((!existing || existing.isAudience) && playerSeatCount(seats) >= meta.maxPlayers) throw new ActionError('Room is full', 'roomFull');
   claimPlayerEntry(room, uid);
   const seatIndex = existing?.seatIndex ?? claimSeatIndex(room);
   room.putMembers({ ...room.members(), [uid]: true });
@@ -80,9 +80,9 @@ function join(room: RoomHost, uid: string, args: { name?: string; role?: 'player
 
 function addBot(room: RoomHost, uid: string): ActionOutcome {
   const meta = requireMeta(room);
-  if (meta.hostId !== uid) throw new ActionError('Only the host may add bots');
-  if (meta.phase !== 'lobby') throw new ActionError('Game already started');
-  if (playerSeatCount(room.seats()) >= meta.maxPlayers) throw new ActionError('Room is full');
+  if (meta.hostId !== uid) throw new ActionError('Only the host may add bots', 'onlyHostAddBots');
+  if (meta.phase !== 'lobby') throw new ActionError('Game already started', 'gameAlreadyStarted');
+  if (playerSeatCount(room.seats()) >= meta.maxPlayers) throw new ActionError('Room is full', 'roomFull');
   const seatIndex = claimSeatIndex(room);
   room.putSeats({
     ...room.seats(),
@@ -96,10 +96,10 @@ function addBot(room: RoomHost, uid: string): ActionOutcome {
 
 function removeBot(room: RoomHost, uid: string, botId: string): ActionOutcome {
   const meta = requireMeta(room);
-  if (meta.hostId !== uid) throw new ActionError('Only the host may remove bots');
-  if (meta.phase !== 'lobby') throw new ActionError('Game already started');
+  if (meta.hostId !== uid) throw new ActionError('Only the host may remove bots', 'onlyHostRemoveBots');
+  if (meta.phase !== 'lobby') throw new ActionError('Game already started', 'gameAlreadyStarted');
   const { [botId]: seat, ...rest } = room.seats();
-  if (!seat?.isBot) throw new ActionError('No such bot');
+  if (!seat?.isBot) throw new ActionError('No such bot', 'noSuchBot');
   room.putSeats(rest);
   return 'changed';
 }
@@ -108,7 +108,7 @@ function removeBot(room: RoomHost, uid: string, botId: string): ActionOutcome {
 function becomeAudience(room: RoomHost, uid: string): ActionOutcome {
   const meta = requireMeta(room);
   const seat = room.seats()[uid];
-  if (!seat) throw new ActionError('You are not in this room');
+  if (!seat) throw new ActionError('You are not in this room', 'notInRoom');
   // An active player forfeits out of the live game first so the turn moves on.
   if (LIVE_PHASES.has(meta.phase) && seat.status === 'active' && !seat.isAudience) room.applyGame((s) => forfeit(s, uid));
   const current = room.seats()[uid];
@@ -118,8 +118,8 @@ function becomeAudience(room: RoomHost, uid: string): ActionOutcome {
 
 function returnToLobby(room: RoomHost, uid: string): ActionOutcome {
   const meta = requireMeta(room);
-  if (meta.phase !== 'gameOver') throw new ActionError('Game is not finished');
-  if (!room.members()[uid]) throw new ActionError('You are not in this room');
+  if (meta.phase !== 'gameOver') throw new ActionError('Game is not finished', 'gameNotFinished');
+  if (!room.members()[uid]) throw new ActionError('You are not in this room', 'notInRoom');
   const seats = Object.fromEntries(Object.entries(room.seats()).map(([id, seat]) =>
     [id, { ...seat, handCount: 0, turn: false, status: seat.isAudience ? 'out' : 'active' } satisfies SeatRecord]));
   room.putSeats(seats);
@@ -132,7 +132,7 @@ function returnToLobby(room: RoomHost, uid: string): ActionOutcome {
 function deleteRoom(room: RoomHost, uid: string): ActionOutcome {
   const meta = room.meta();
   if (!meta) return 'unchanged';
-  if (meta.hostId !== uid) throw new ActionError('Only the host may delete the room');
+  if (meta.hostId !== uid) throw new ActionError('Only the host may delete the room', 'onlyHostDelete');
   return 'deleted';
 }
 

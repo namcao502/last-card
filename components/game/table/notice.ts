@@ -4,12 +4,21 @@ import type { SoundName } from '@/lib/sound';
 
 export type NoticeTone = 'turn' | 'danger' | 'info';
 
+/**
+ * Where a notice shows: the big banner (elimination only), the hint pill's transient line
+ * (`pillText`), or nowhere (state notices the pill already shows; only the sound/vibration fire).
+ */
+export type NoticeChannel = 'banner' | 'pill' | 'none';
+
 export interface Notice {
   /** Stable case name; the caller pairs it with a counter so a repeat still remounts. */
   kind: string;
   tone: NoticeTone;
+  channel: NoticeChannel;
   title: string;
   body: string;
+  /** One-line text for the pill when channel is 'pill', else ''. */
+  pillText: string;
   /** Stays until dismissed (elimination). */
   persistent: boolean;
   /** Screen readers interrupt for it (elimination). */
@@ -48,7 +57,12 @@ function myActionable(s: NoticeSnapshot, myId: string): boolean {
 }
 
 function make(kind: string, tone: NoticeTone, title: string, body: string, extra: Partial<Notice> = {}): Notice {
-  return { kind, tone, title, body, persistent: false, assertive: false, sound: null, ...extra };
+  return { kind, tone, channel: 'none', title, body, pillText: '', persistent: false, assertive: false, sound: null, ...extra };
+}
+
+/** An event line for the pill's transient text. */
+function pillNotice(kind: string, title: string, body: string, pillText: string): Notice {
+  return make(kind, 'info', title, body, { channel: 'pill', pillText });
 }
 
 /** Log lines written since `prev`, oldest first. */
@@ -62,16 +76,21 @@ function doneToMe(entries: LogEntry[], myId: string, t: Dict): Notice | null {
   const n = t.game.notice;
   for (let i = entries.length - 1; i >= 0; i--) {
     const e = entries[i];
-    if (e.kind === 'skip' && e.actorId === myId) return make('skipped', 'info', n.skippedTitle, n.skippedPlain);
+    if (e.kind === 'skip' && e.actorId === myId) return pillNotice('skipped', n.skippedTitle, n.skippedPlain, n.skippedTitle);
     if (!e.detail || e.targetId !== myId || e.actorId === myId) continue;
     const who = e.actorName;
-    if (e.text.startsWith('skips ')) return make('skipped', 'info', n.skippedTitle, n.skippedBy(who));
-    if (e.text.startsWith('swapped hands')) return make('swapped', 'info', n.swapTitle, n.swapBody(who));
-    if (e.text.startsWith('took a random card')) return make('stolen', 'info', n.stealTitle, n.stealBody(who));
-    if (e.text.startsWith('gave a card')) return make('gifted', 'info', n.giftTitle, n.giftBody(who));
-    if (e.text.startsWith('peeked at')) return make('peeked', 'info', n.eyeTitle, n.eyeBody(who));
+    if (e.text.startsWith('skips ')) return pillNotice('skipped', n.skippedTitle, n.skippedBy(who), n.skippedBy(who));
+    if (e.text.startsWith('swapped hands')) return pillNotice('swapped', n.swapTitle, n.swapBody(who), n.swapBody(who));
+    if (e.text.startsWith('took a random card')) return pillNotice('stolen', n.stealTitle, n.stealBody(who), n.stealBody(who));
+    if (e.text.startsWith('gave a card')) return pillNotice('gifted', n.giftTitle, n.giftBody(who), n.giftBody(who));
+    if (e.text.startsWith('peeked at')) return pillNotice('peeked', n.eyeTitle, n.eyeBody(who), n.eyeBody(who));
   }
   return null;
+}
+
+function otherOutNotice(name: string, t: Dict): Notice {
+  const n = t.game.notice;
+  return pillNotice('otherOut', n.otherOutTitle(name), n.otherOutBody, n.otherOutTitle(name));
 }
 
 /** The notice to show for the change prev -> next, or null. Fires on transitions only. */
@@ -87,13 +106,13 @@ export function noticeFor(prev: NoticeSnapshot | null, next: NoticeSnapshot, myI
   const eliminatedNow = prev !== null && !me.isAudience && !wasOut &&
     (me.status === 'out' || entries.some((e) => e.kind === 'eliminate' && e.actorId === myId));
   if (eliminatedNow) {
-    return make('eliminated', 'danger', n.eliminatedTitle, n.eliminatedBody, { persistent: true, assertive: true });
+    return make('eliminated', 'danger', n.eliminatedTitle, n.eliminatedBody, { channel: 'banner', persistent: true, assertive: true });
   }
 
   // 8. Another player went out (spectators and eliminated players see only this).
   const otherOut = entries.findLast((e) => e.kind === 'eliminate' && e.actorId !== myId);
   if (!isActive(next, myId)) {
-    return prev !== null && otherOut ? make('otherOut', 'info', n.otherOutTitle(otherOut.actorName), n.otherOutBody) : null;
+    return prev !== null && otherOut ? otherOutNotice(otherOut.actorName, t) : null;
   }
 
   if (prev !== null) {
@@ -121,7 +140,7 @@ export function noticeFor(prev: NoticeSnapshot | null, next: NoticeSnapshot, myI
     // 7. Something was done to me.
     const done = doneToMe(entries, myId, t);
     if (done) return done;
-    if (otherOut) return make('otherOut', 'info', n.otherOutTitle(otherOut.actorName), n.otherOutBody);
+    if (otherOut) return otherOutNotice(otherOut.actorName, t);
   }
 
   // 9. My turn just began (also on the very first snapshot).

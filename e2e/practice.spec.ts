@@ -43,6 +43,17 @@ test('playing a card removes it from the hand at once and puts it on the discard
   await expect(handCards(page)).toHaveCount(6, { timeout: 850 });
 });
 
+test('the hint pill is the one status line: normal on my turn, dim while a bot plays', async ({ page }) => {
+  await startPractice(page);
+  const pill = page.getByTestId('hint-pill');
+  await expect(pill).toHaveAttribute('data-tone', 'normal');
+  await playTheOnlyPlayableCard(page);
+  await expect(pill).toHaveAttribute('data-tone', 'dim');
+  await expect(pill).toContainText(/playing\.\.\./);
+  await expect(page.getByText(/Waiting for .* to play/)).toHaveCount(0);
+  await expect(page.getByTestId('notice-banner')).toHaveCount(0);
+});
+
 test('the hand is a single row that fits a narrow screen without scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startPractice(page);
@@ -68,32 +79,33 @@ test('tapping an unplayable card shows the not-playable toast and keeps the hand
   await expect(handCards(page)).toHaveCount(7);
 });
 
-// Seed combo-3 (1 bot): my turn first, and the hand holds a pair (two Blue 10s).
-test('combo mode: enter, pick a mate, the play button follows, Cancel exits', async ({ page }) => {
-  await page.goto('/practice?seed=combo-3&bots=1&speed=fast');
+// Seed pair-139 (1 bot): my turn first, and the hand holds a playable pair (two Green 9s).
+const greenNine = (page: Page): Locator => page.locator('[data-testid="hand-card"] button[aria-label="Green 9"]');
+
+test('multi-card play: tap a lead, tap its mate, the button reads Play pair and plays both', async ({ page }) => {
+  await page.goto('/practice?seed=pair-139&bots=1&speed=fast');
   await expect(handCards(page)).toHaveCount(7);
   await expect(drawPile(page)).toBeEnabled();
 
-  const plus = page.getByRole('button', { name: 'Play with other cards' }).first();
-  const several = page.getByRole('button', { name: '+ Play several' });
-  if (await plus.count() !== 0) await plus.click();
-  else if (await several.count() !== 0) await several.click();
-  else test.skip(true, 'dealt hand has no combo starter');
-
-  const play = page.getByRole('button', { name: /^play \d+ card|^Choose the cards to play/i });
-  // "+" pre-picks its own card; "+ Play several" starts empty.
-  if (await play.textContent() === 'Choose the cards to play') {
-    await expect(play).toBeDisabled();
-    await clickCard(playableCard(page).first());
-  }
+  await clickCard(greenNine(page).first());
+  const play = page.getByRole('button', { name: /^play \d+ card/i });
   await expect(play).toHaveAccessibleName(/^play 1 card/i);
-  await expect(play).toBeEnabled();
-  // Add the first glowing mate (not picked, not dimmed).
-  await clickCard(page.locator('[data-testid="hand-card"] button[aria-pressed="false"]:not([data-dimmed])').first());
-  await expect(play).toHaveAccessibleName(/^play 2 cards/i);
+  await clickCard(greenNine(page).last());
+  await expect(play).toHaveAccessibleName(/play pair/i);
+  await expect(handCards(page)).toHaveCount(7);
 
-  await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+  await play.click();
+  await expect(handCards(page)).toHaveCount(5, { timeout: 1000 });
+});
+
+test('multi-card play: tapping the lead again cancels the selection', async ({ page }) => {
+  await page.goto('/practice?seed=pair-139&bots=1&speed=fast');
+  await expect(handCards(page)).toHaveCount(7);
+  await clickCard(greenNine(page).first());
+  const play = page.getByRole('button', { name: /^play \d+ card/i });
+  await expect(play).toBeVisible();
+  await clickCard(greenNine(page).first());
+  await expect(play).toHaveCount(0);
   await expect(handCards(page)).toHaveCount(7);
 });
 

@@ -10,11 +10,8 @@ export function stampFor(entry: LogEntry, t: Dict): StampInfo | null {
   const lead = cards[0];
   if (lead.kind === 'bomb') return { text: t.stamp.bomb, color: 'black' };
   if (cards.length >= 3) return { text: t.stamp.run, color: lead.color };
-  if (cards.length === 2 && lead.value !== null && lead.value === cards[1].value) {
-    return { text: t.stamp.pair, color: lead.color };
-  }
-  if (cards.some((c) => c.kind === 'mult')) return { text: 'x2!', color: lead.color };
-  if (lead.kind === 'draw' && lead.value !== null && lead.value >= 4) return { text: `+${lead.value}`, color: lead.color };
-  if (entry.chosenColor) return { text: t.colors[entry.chosenColor], color: entry.chosenColor };
+  if (cards.length === 2 && lead.value !== null && lead.value === cards[1].value) return null;
+  if (lead.kind === 'draw' && lead.value !== null && lead.value >= 10) return { text: `+${lead.value}`, color: lead.color };
+  if (lead.kind === 'reverseDraw' && lead.value === 10) return { text: '+10', color: lead.color };
   return null;
 }

@@ -98,6 +98,30 @@ describe('noticeFor', () => {
     expect(noticeFor(base({ seats }), base({ seats, turnId: ME, log }), ME, vi)?.title).toBe('Cy bị loại');
     expect(noticeFor(base({ seats }), base({ seats, turnId: ME }), ME, vi)).toBeNull();
   });
+  it('channel_OnlyEliminationUsesTheBanner', () => {
+    expect(noticeFor(base(), base({ seats: withMeOut() }), ME, vi)?.channel).toBe('banner');
+    const state = [
+      noticeFor(base(), base({ phase: 'bombResponse', turnId: ME, bombPending: [ME] }), ME, vi),
+      noticeFor(base(), base({ phase: 'duel', turnId: ME, duel: { challengerId: 'bob', opponentId: ME } }), ME, vi),
+      noticeFor(base({ pendingTotal: 2 }), base({ turnId: ME, pendingTotal: 4 }), ME, vi),
+      noticeFor(base(), base({ turnId: ME, pendingUntilColor: 'red' }), ME, vi),
+      noticeFor(base(), base({ turnId: ME }), ME, vi),
+    ];
+    // State notices live in the pill already: no banner, no transient text.
+    for (const n of state) expect(n).toMatchObject({ channel: 'none', pillText: '' });
+  });
+  it('channel_TurnKeepsItsSound', () => {
+    expect(noticeFor(base(), base({ turnId: ME }), ME, vi)).toMatchObject({ channel: 'none', sound: 'turn' });
+  });
+  it('channel_EventsBecomePillText', () => {
+    const run = (text: string) => noticeFor(base(), base({ log: [entry(5, { detail: true, text, targetId: ME })] }), ME, vi);
+    expect(run('swapped hands with Tai')).toMatchObject({ channel: 'pill', pillText: 'Bob đổi bài với bạn.' });
+    expect(run('skips Tai')).toMatchObject({ channel: 'pill', pillText: 'Bob cho bạn qua lượt.' });
+    const skipped = noticeFor(base(), base({ log: [entry(6, { kind: 'skip', actorId: ME, actorName: 'Tai' })] }), ME, vi);
+    expect(skipped).toMatchObject({ channel: 'pill', pillText: 'Bạn mất lượt' });
+    const out = [entry(7, { kind: 'eliminate', actorId: 'cy', actorName: 'Cy' })];
+    expect(noticeFor(base(), base({ log: out }), ME, vi)).toMatchObject({ channel: 'pill', pillText: 'Cy bị loại' });
+  });
   it('afterMyElimination_NoTurnNotice', () => {
     const prev = base({ seats: withMeOut() });
     expect(noticeFor(prev, base({ seats: withMeOut(), turnId: ME }), ME, vi)).toBeNull();

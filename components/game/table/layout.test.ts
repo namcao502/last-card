@@ -15,6 +15,12 @@ describe('archSeatPos', () => {
     expect(archSeatPos(1, 3).top).toBeCloseTo(13, 0);
   });
 
+  it('compact arch keeps the top seat and lifts the side seats', () => {
+    expect(archSeatPos(1, 3, true).top).toBeCloseTo(13, 0);
+    expect(archSeatPos(0, 3, true).top).toBeLessThan(archSeatPos(0, 3).top);
+    expect(archSeatPos(0, 3, true).left).toBeCloseTo(12, 0);
+  });
+
   it('stays in 0-100 and mirrors around left=50 for n=1..5', () => {
     for (let n = 1; n <= 5; n++) {
       for (let k = 0; k < n; k++) {

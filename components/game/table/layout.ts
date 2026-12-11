@@ -1,13 +1,18 @@
 const ARCH_CENTER = { left: 50, top: 40 };
 const ARCH_RADIUS = { x: 34, y: 27 };
+// Phones: side seats sit higher and wider so they clear the larger centre piles.
+const ARCH_CENTER_COMPACT = { left: 50, top: 23 };
+const ARCH_RADIUS_COMPACT = { x: 38, y: 10 };
 
 /** Opponent k of n along the arch (left-middle, over the top, right-middle), in % of the stage. */
-export function archSeatPos(k: number, n: number): { left: number; top: number } {
-  if (n <= 1) return { left: ARCH_CENTER.left, top: ARCH_CENTER.top - ARCH_RADIUS.y };
+export function archSeatPos(k: number, n: number, compact = false): { left: number; top: number } {
+  const center = compact ? ARCH_CENTER_COMPACT : ARCH_CENTER;
+  const radius = compact ? ARCH_RADIUS_COMPACT : ARCH_RADIUS;
+  if (n <= 1) return { left: center.left, top: center.top - radius.y };
   const angle = Math.PI - (k * Math.PI) / (n - 1);
   return {
-    left: ARCH_CENTER.left + ARCH_RADIUS.x * Math.cos(angle),
-    top: ARCH_CENTER.top - ARCH_RADIUS.y * Math.sin(angle),
+    left: center.left + radius.x * Math.cos(angle),
+    top: center.top - radius.y * Math.sin(angle),
   };
 }
 

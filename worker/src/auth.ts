@@ -13,7 +13,21 @@ export class HttpError extends Error {
 
 export interface AuthEnv { FIREBASE_PROJECT_ID: string; AUTH_EMULATOR: string }
 export interface AuthOptions { keys?: JWTVerifyGetKey; allowAnonymous?: boolean }
-export interface AuthUser { uid: string; provider: string | null }
+export interface AuthUser { uid: string; provider: string | null; photoUrl: string | null }
+
+const PHOTO_HOST_SUFFIX = '.googleusercontent.com';
+const PHOTO_URL_MAX = 1024;
+
+/** The token's `picture` when it is an https Google-hosted image URL, else null (it is rendered to other players). */
+export function safePhotoUrl(picture: unknown): string | null {
+  if (typeof picture !== 'string' || picture.length > PHOTO_URL_MAX) return null;
+  try {
+    const url = new URL(picture);
+    return url.protocol === 'https:' && url.hostname.endsWith(PHOTO_HOST_SUFFIX) ? picture : null;
+  } catch {
+    return null;
+  }
+}
 
 // Module scope: jose caches the fetched keys for the isolate's lifetime.
 let remoteKeys: JWTVerifyGetKey | null = null;
@@ -50,7 +64,7 @@ export async function verifyIdToken(token: string, env: AuthEnv, opts: AuthOptio
   const firebase = payload.firebase as { sign_in_provider?: unknown } | undefined;
   const provider = typeof firebase?.sign_in_provider === 'string' ? firebase.sign_in_provider : null;
   if (provider === 'anonymous' && !opts.allowAnonymous) throw new HttpError(403, 'Sign in with Google to play', 'signInGoogle');
-  return { uid: payload.sub, provider };
+  return { uid: payload.sub, provider, photoUrl: safePhotoUrl(payload.picture) };
 }
 
 /** The bearer token from an Authorization header, or '' when absent. */

@@ -98,3 +98,38 @@ describe('becomeAudience', () => {
     expect((await lobbyEntry(code))?.players).toBe(1);
   });
 });
+
+describe('seat photo', () => {
+  const photo = 'https://lh3.googleusercontent.com/a/x=s96-c';
+  const seatOf = (state: { seats: Array<{ id: string; photoUrl?: string }> }, id: string) => state.seats.find((s) => s.id === id);
+
+  it('join_StoresPhotoUrlFromContext', async () => {
+    const code = await newRoomCode('ph1');
+    const p = await connect(code, 'pp1', { picture: photo });
+    await p.act('join', { name: 'P' });
+    expect(seatOf(await p.waitState(), 'pp1')?.photoUrl).toBe(photo);
+  });
+
+  it('join_OmitsPhotoUrlWhenNull', async () => {
+    const code = await newRoomCode('ph2');
+    const p = await connect(code, 'pp2', { picture: photo, hidePhoto: true });
+    await p.act('join', { name: 'P' });
+    const seat = seatOf(await p.waitState(), 'pp2');
+    expect(seat).toBeDefined();
+    expect(seat && 'photoUrl' in seat).toBe(false);
+  });
+
+  it('hello_UpdatesExistingSeatPhoto', async () => {
+    const code = await newRoomCode('ph3');
+    const host = await connect(code, 'ph3', { member: true, picture: photo });
+    expect(seatOf(await host.waitState((s) => seatOf(s, 'ph3')?.photoUrl === photo), 'ph3')?.photoUrl).toBe(photo);
+  });
+
+  it('hello_HidePhotoClearsSeatPhoto', async () => {
+    const code = await newRoomCode('ph4');
+    await connect(code, 'ph4', { member: true, picture: photo });
+    const again = await connect(code, 'ph4', { member: true, picture: photo, hidePhoto: true });
+    const state = await again.waitState((s) => seatOf(s, 'ph4')?.photoUrl === undefined);
+    expect(seatOf(state, 'ph4')).toBeDefined();
+  });
+});

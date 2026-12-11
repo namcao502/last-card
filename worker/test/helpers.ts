@@ -9,14 +9,15 @@ function b64url(value: object): string {
   return btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export interface TokenClaims { sub: string; aud?: string; provider?: string }
+export interface TokenClaims { sub: string; aud?: string; provider?: string; picture?: unknown }
 
 /** An unsigned (alg none) token shaped like the Firebase Auth emulator's. */
-export function emulatorToken({ sub, aud = PROJECT_ID, provider = 'google.com' }: TokenClaims): string {
+export function emulatorToken({ sub, aud = PROJECT_ID, provider = 'google.com', picture }: TokenClaims): string {
   const now = Math.floor(Date.now() / 1000);
   const payload = {
     iss: `https://securetoken.google.com/${aud}`, aud, sub, user_id: sub, iat: now, exp: now + 3600,
     firebase: { sign_in_provider: provider },
+    ...(picture !== undefined ? { picture } : {}),
   };
   return `${b64url({ alg: 'none', typ: 'JWT' })}.${b64url(payload)}.`;
 }
@@ -67,7 +68,7 @@ export interface RoomClient {
 }
 
 /** Open a socket, say hello as `uid`; members also wait for their first state. */
-export async function connect(code: string, uid: string, opts: { member?: boolean } = {}): Promise<RoomClient> {
+export async function connect(code: string, uid: string, opts: { member?: boolean; picture?: string; hidePhoto?: boolean } = {}): Promise<RoomClient> {
   const res = await api(`/api/rooms/${code}/ws`, { headers: { Upgrade: 'websocket' } });
   const ws = res.webSocket;
   if (!ws) throw new Error(`No WebSocket (status ${res.status})`);
@@ -103,7 +104,8 @@ export async function connect(code: string, uid: string, opts: { member?: boolea
       return new Promise((resolve) => stateWaiters.push({ pred, resolve }));
     },
   };
-  ws.send(JSON.stringify({ type: 'hello', token: emulatorToken({ sub: uid }) }));
+  const hello = { type: 'hello', token: emulatorToken({ sub: uid, picture: opts.picture }), hidePhoto: opts.hidePhoto };
+  ws.send(JSON.stringify(hello));
   if (opts.member) await client.waitState();
   return client;
 }

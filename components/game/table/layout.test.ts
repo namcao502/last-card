@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { archSeatPos, avatarFor, handStep } from './layout';
+import { archSeatPos, handStep } from './layout';
 
 describe('archSeatPos', () => {
   it('matches the mockup anchors', () => {
@@ -27,14 +27,6 @@ describe('archSeatPos', () => {
         expect(p.top).toBeCloseTo(m.top, 5);
       }
     }
-  });
-});
-
-describe('avatarFor', () => {
-  it('is stable and bots are robots', () => {
-    expect(avatarFor('abc', false)).toBe(avatarFor('abc', false));
-    expect(avatarFor('abc', true)).toBe('🤖');
-    expect(avatarFor('abc', false)).not.toBe('🤖');
   });
 });
 

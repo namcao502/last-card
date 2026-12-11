@@ -43,7 +43,7 @@ export function Tray(props: TrayProps) {
       <motion.div
         animate={shake}
         className={cn(
-          'relative flex items-center justify-center gap-3 rounded-[22px] bg-black/25 p-2.5 shadow-[inset_0_0_0_3px_rgba(255,255,255,.08)] transition-shadow sm:gap-[18px] sm:p-3.5',
+          'relative flex items-center justify-center gap-3 rounded-[22px] bg-black/[.18] p-2.5 shadow-[inset_0_0_0_1.5px_rgba(255,255,255,.12)] transition-shadow sm:gap-[18px] sm:p-3.5',
           dropActive && 'ring-2 ring-lc-yellow ring-offset-2 ring-offset-lc-table',
         )}
         onDragOver={(e) => { if (dropActive) e.preventDefault(); }}
@@ -51,7 +51,10 @@ export function Tray(props: TrayProps) {
       >
         <div className={SLOT}>
           {showDrawTag && (
-            <span className="draw-tag absolute -top-3.5 left-1/2 z-20 -translate-x-1/2 rounded-md bg-[var(--frame2)] px-2 py-0.5 text-[11px] font-black text-[#2a1d2a]">
+            <span
+              className="draw-tag absolute -top-4 left-1/2 z-20 -translate-x-1/2 -rotate-[4deg] rounded bg-[var(--frame2)] px-2.5 py-0.5 text-xs font-bold tracking-[.06em] text-lc-ink"
+              style={{ boxShadow: 'var(--paper-lift)' }}
+            >
               {t.game.drawTag}
             </span>
           )}

@@ -16,10 +16,11 @@ import { Overlay, Picker } from './table/primitives';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
 import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending-play';
 import { Seats, opponentOrder } from './table/Seats';
-import { archSeatPos, avatarFor } from './table/layout';
+import { archSeatPos } from './table/layout';
 import { Hand } from './table/Hand';
 import { Tray, type PileEntry } from './table/Tray';
-import { Confetti } from './table/Effects';
+import { Confetti, Stamp } from './table/Effects';
+import { stampFor, type StampInfo } from './table/stamp';
 import { HintPill } from './table/HintPill';
 import { hintFor } from './table/hint';
 import { Stage } from './table/Stage';
@@ -54,10 +55,31 @@ export function GameTable() {
   const [inspect, setInspect] = useState<Card | null>(null);
   const [pauseBusy, setPauseBusy] = useState(false);
   const [theme, setTheme] = useTableTheme();
-  // Bumped on a 3+ card play or an x2 set so the mascot cheers (a winner adds one more).
+  // Bumped with every stamp so the mascot cheers (a winner adds one more).
   const [cheerKey, setCheerKey] = useState(0);
   // Id of the hand card currently being dragged toward the table (HTML5 drag-and-drop, desktop).
   const [dragId, setDragId] = useState<string | null>(null);
+  // Stamp for the newest log entry that earns one; `seq` remounts it.
+  const [stamp, setStamp] = useState<{ info: StampInfo; seq: number } | null>(null);
+  const lastSeqRef = useRef<number | null>(null);
+  useEffect(() => {
+    const raw = (Array.isArray(pub?.log) ? pub?.log : Object.values(pub?.log ?? {})) as LogEntry[];
+    const entries = raw.filter((x): x is LogEntry => !!x);
+    if (entries.length === 0) return;
+    const prev = lastSeqRef.current;
+    lastSeqRef.current = entries[entries.length - 1].seq;
+    if (prev === null) return;   // entries present on mount are not new
+    for (let i = entries.length - 1; i >= 0 && entries[i].seq > prev; i--) {
+      const info = stampFor(entries[i], t);
+      if (info) {
+        // Reacting to a new log entry is the point of this effect.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setStamp({ info, seq: entries[i].seq });
+        setCheerKey((k) => k + 1);
+        break;
+      }
+    }
+  }, [pub?.log, t]);
 
   // Discard pile: keep the last few played cards on the board (newest on top), capped at
   // DISCARD_PILE_MAX. We accumulate each new discardTop client-side as it changes.
@@ -214,7 +236,6 @@ export function GameTable() {
     if (move.type === 'play') {
       const cards = move.cardIds.map((id) => hand.find((c) => c.id === id)).filter(Boolean) as Card[];
       setPendingPlay({ cardIds: move.cardIds, cards });
-      if (cards.length >= 3 || cards.some((c) => c.kind === 'mult')) setCheerKey((k) => k + 1);
     }
     try { await submitMove(move); }
     catch (e) {
@@ -309,7 +330,7 @@ export function GameTable() {
         <div className="absolute left-3 top-3 z-30 flex max-w-[40%] flex-wrap items-center gap-1 text-[11px] sm:left-6">
           <span className="font-semibold">{t.game.spectatorsLabel}</span>
           {seats.filter((s) => s.isAudience).map((s) => (
-            <span key={s.id} className="rounded-full border border-white/40 bg-[var(--pill)] px-2 py-0.5">{s.name}</span>
+            <span key={s.id} className="rounded-full border border-white/40 bg-lc-ivory px-2 py-0.5 text-lc-ink">{s.name}</span>
           ))}
         </div>
       )}
@@ -331,6 +352,9 @@ export function GameTable() {
         }}
         onInspect={setInspect}
       />
+      <div className="pointer-events-none absolute left-1/2 top-[34%] z-40 h-0 w-0">
+        <Stamp stamp={stamp?.info ?? null} stampKey={stamp?.seq ?? 0} />
+      </div>
     </>
   );
 
@@ -379,7 +403,7 @@ export function GameTable() {
         <HintPill
           hint={hint}
           message={hintMessage}
-          avatar={iAmAudience ? null : avatarFor(myId, false)}
+          avatar={iAmAudience ? null : { id: myId, name: me?.name ?? '', photoUrl: me?.photoUrl }}
           deadline={myActionableTurn ? timerDeadline : null}
         />
         </div>

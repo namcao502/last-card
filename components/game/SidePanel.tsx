@@ -10,6 +10,8 @@ import type { SeatRow } from '@/lib/hooks/useRoom';
 import { ChatPanel } from './ChatPanel';
 import { GameLog } from './GameLog';
 
+const TAB = 'rounded-full font-semibold data-active:bg-lc-ink data-active:text-lc-ivory data-active:shadow-none';
+
 interface SidePanelProps {
   roomId: string;
   log: readonly LogEntry[];
@@ -44,11 +46,11 @@ export function SidePanel({ roomId, log, seats, myId, isHost, visible = true, on
     <Tabs
       value={tab}
       onValueChange={(v) => setTab(v === 'chat' ? 'chat' : 'history')}
-      className={cn('rounded-xl border bg-card p-2', className)}
+      className={cn('rounded-xl p-2', className)}
     >
-      <TabsList className="w-full">
-        <TabsTrigger value="history">{t.game.tabHistory}</TabsTrigger>
-        <TabsTrigger value="chat">
+      <TabsList className="w-full gap-1 bg-transparent">
+        <TabsTrigger value="history" className={TAB}>{t.game.tabHistory}</TabsTrigger>
+        <TabsTrigger value="chat" className={TAB}>
           {t.game.tabChat}
           {unread > 0 && <span aria-hidden className="h-2 w-2 rounded-full bg-lc-red" data-testid="chat-unread-dot" />}
         </TabsTrigger>

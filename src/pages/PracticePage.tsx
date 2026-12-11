@@ -4,6 +4,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { GameTable } from '@/components/game/GameTable';
 import { PracticeGameSource } from '@/components/game/source/PracticeGameSource';
 import { useAuth } from '@/lib/auth';
+import { readHidePhoto } from '@/lib/avatar';
 import { useT } from '@/lib/i18n/context';
 
 const BOT_COUNTS = [1, 2, 3, 4, 5] as const;
@@ -18,7 +19,7 @@ function parseBots(raw: string | null): number {
 // Local game against bots: no Firebase database/functions, so this route stays out of those chunks.
 export function PracticePage() {
   const t = useT();
-  const { nickname } = useAuth();
+  const { nickname, user } = useAuth();
   const [params] = useSearchParams();
   // Test hook: a fixed `?seed=` makes the deal reproducible; absent or empty keeps the random deal.
   const seed = params.get('seed') || undefined;
@@ -45,10 +46,10 @@ export function PracticePage() {
   }
 
   return (
-    <PracticeGameSource botCount={botCount} myName={nickname.trim() || t.practice.you} seed={seed}>
+    <PracticeGameSource botCount={botCount} myName={nickname.trim() || t.practice.you} myPhotoUrl={readHidePhoto() ? undefined : user?.photoURL ?? undefined} seed={seed}>
       {/* Top-left corner: the practice table has no room code there. */}
       <div className="fixed left-3 top-3 z-40">
-        <Link to="/" className={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' bg-black/40 text-white hover:bg-black/60 hover:text-white'}>{t.practice.exit}</Link>
+        <Link to="/" className={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' h-11 rounded-xl bg-lc-ivory px-3.5 font-serif text-base font-semibold text-lc-ink shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)] hover:bg-lc-ivory hover:text-lc-ink hover:brightness-95'}>{t.practice.exit}</Link>
       </div>
       <GameTable />
     </PracticeGameSource>

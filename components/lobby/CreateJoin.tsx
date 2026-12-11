@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { DEFAULT_CONFIG, type RuleConfig } from '@last-card/engine';
 import { useAuth } from '@/lib/auth';
 import { callCreateRoom, callJoinRoom } from '@/lib/functions';
@@ -30,7 +30,8 @@ export function CreateJoin({ mode, embedded = false }: { mode: 'create' | 'join'
   const t = useT();
   const { nickname, setNickname, ready } = useAuth();
   const [config, setConfig] = useState<RuleConfig>(DEFAULT_CONFIG);
-  const [code, setCode] = useState('');
+  const [searchParams] = useSearchParams();
+  const [code, setCode] = useState(() => (searchParams.get('code') ?? '').toUpperCase().slice(0, LIMITS.roomCodeLength));
   const [isPublic, setIsPublic] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

@@ -1,7 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/source-serif-4/wght-italic.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -12,13 +14,14 @@
   --font-mono: var(--font-mono);
   --font-heading: var(--font-display), var(--font-sans);
   /* Brand palette (single source of truth). Generates bg-lc-*, text-lc-*, etc. */
-  --color-lc-yellow: #f4c430;
-  --color-lc-red: #e63946;
-  --color-lc-green: #2a9d4a;
-  --color-lc-blue: #2b6cb0;
-  --color-lc-black: #15161c;
+  --color-lc-yellow: #dba23a;
+  --color-lc-red: #d0484f;
+  --color-lc-green: #2f8f6a;
+  --color-lc-blue: #3d68b0;
+  --color-lc-black: #2b2a33;
+  --color-lc-ivory: #fbf6ec;
   --color-lc-table: #0c5c3c;
-  --color-lc-ink: #1a1500;
+  --color-lc-ink: #2a1d1f;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -120,76 +123,78 @@
 }
 
 :root {
-  --background: oklch(0.994 0.003 85);
-  --foreground: oklch(0.16 0.01 265);
-  --card: oklch(0.998 0.003 85);
-  --card-foreground: oklch(0.16 0.01 265);
-  --popover: oklch(0.998 0.003 85);
-  --popover-foreground: oklch(0.16 0.01 265);
-  --primary: oklch(0.205 0.012 265);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.965 0.005 85);
-  --secondary-foreground: oklch(0.205 0.012 265);
-  --muted: oklch(0.965 0.005 85);
-  --muted-foreground: oklch(0.55 0.01 265);
-  --accent: oklch(0.96 0.008 85);
-  --accent-foreground: oklch(0.205 0.012 265);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --background: #faf9f5;
+  --foreground: #141413;
+  --card: #fdfcf9;
+  --card-foreground: #141413;
+  --popover: #fdfcf9;
+  --popover-foreground: #141413;
+  --primary: #b8323a;
+  --primary-foreground: #fff;
+  --secondary: #f0eee6;
+  --secondary-foreground: #141413;
+  --muted: #f0eee6;
+  --muted-foreground: #57564f;
+  --accent: #f0eee6;
+  --accent-foreground: #141413;
+  --destructive: #b3261e;
+  --border: #e8e6dc;
+  --input: #d1cfc5;
+  --ring: #b8323a;
+  --chart-1: #d0484f;
+  --chart-2: #dba23a;
+  --chart-3: #2f8f6a;
+  --chart-4: #3d68b0;
+  --chart-5: #2b2a33;
   --radius: 0.625rem;
-  /* iOS system font stack: renders San Francisco on Apple devices, graceful fallbacks elsewhere. */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: 'Space Grotesk Variable', var(--font-sans);
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Source Serif 4 Variable", Cambria, Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* Layered paper: a crisp 1px edge plus a soft lift. */
+  --paper-lift: 0 1px 0 rgba(0,0,0,.12), 0 10px 22px -10px rgba(50,30,20,.45);
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.2 0 0 0 0 0.1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --sidebar: #f0eee6;
+  --sidebar-foreground: #141413;
+  --sidebar-primary: #b8323a;
+  --sidebar-primary-foreground: #fff;
+  --sidebar-accent: #e8e6dc;
+  --sidebar-accent-foreground: #141413;
+  --sidebar-border: #e8e6dc;
+  --sidebar-ring: #b8323a;
 }
 
 .dark {
-  --background: oklch(0.155 0.012 265);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0.014 265);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0.014 265);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0.014 265);
-  --secondary: oklch(0.27 0.012 265);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.27 0.012 265);
-  --muted-foreground: oklch(0.72 0.018 265);
-  --accent: oklch(0.275 0.02 265);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #1f1e1d;
+  --foreground: #faf9f5;
+  --card: #262624;
+  --card-foreground: #faf9f5;
+  --popover: #262624;
+  --popover-foreground: #faf9f5;
+  --primary: #e0686d;
+  --primary-foreground: #1f1e1d;
+  --secondary: #30302e;
+  --secondary-foreground: #faf9f5;
+  --muted: #30302e;
+  --muted-foreground: #afaca4;
+  --accent: #30302e;
+  --accent-foreground: #faf9f5;
+  --destructive: #f08a82;
+  --border: #3a3936;
+  --input: #4a4945;
+  --ring: #e0686d;
+  --chart-1: #e0686d;
+  --chart-2: #e6b455;
+  --chart-3: #4fb28a;
+  --chart-4: #6b92d4;
+  --chart-5: #afaca4;
+  --sidebar: #262624;
+  --sidebar-foreground: #faf9f5;
+  --sidebar-primary: #e0686d;
+  --sidebar-primary-foreground: #1f1e1d;
+  --sidebar-accent: #30302e;
+  --sidebar-accent-foreground: #faf9f5;
+  --sidebar-border: #3a3936;
+  --sidebar-ring: #e0686d;
 }
 
 @layer base {
@@ -207,9 +212,9 @@
   }
 }
 /* Game table themes: stage frame, felt, hint pill and backdrop gradient. */
-[data-table-theme="sunset"] { --bg1: #ffb38a; --bg2: #ff7a8a; --bg3: #6b5ca5; --frame: #e8505b; --frame2: #f7c548; --felt: #3d2b3d; --felt2: #2a1d2a; --ink: #fff7ec; --pill: #2a1d2a; }
-[data-table-theme="neon"] { --bg1: #0f0c29; --bg2: #302b63; --bg3: #24243e; --frame: #7b2ff7; --frame2: #00e5ff; --felt: #15122e; --felt2: #0b0920; --ink: #eaf6ff; --pill: #0b0920; }
-[data-table-theme="tea"] { --bg1: #f3e9d2; --bg2: #e6cfa7; --bg3: #b98b5e; --frame: #8c5a3c; --frame2: #e6b655; --felt: #2f4a3a; --felt2: #22362a; --ink: #fffaf0; --pill: #22362a; }
+[data-table-theme="sunset"] { --sky1: #f8dcc6; --sky2: #f3b9a6; --h1: #eaa58e; --h2: #d9877a; --h3: #b96a6c; --frame: #c9474f; --frame2: #e2b04a; --felt: #4a3236; --felt2: #3a2629; --ink: #fbf6ec; }
+[data-table-theme="neon"] { --sky1: #3a3b5e; --sky2: #2a2b47; --h1: #4b4a73; --h2: #3b3a5c; --h3: #2c2b46; --frame: #5d52a6; --frame2: #86c7d6; --felt: #22203a; --felt2: #1a182d; --ink: #fbf6ec; }
+[data-table-theme="tea"] { --sky1: #f1e6cc; --sky2: #e7d4af; --h1: #cdb88d; --h2: #ab976d; --h3: #7f8b64; --frame: #8a5a3c; --frame2: #d6a84c; --felt: #2f4636; --felt2: #24372a; --ink: #fbf6ec; }
 
 @keyframes table-cloud-drift { from { transform: translateX(-10vw); } to { transform: translateX(110vw); } }
 @keyframes mascot-bob { 50% { transform: translateX(-50%) translateY(-6px) rotate(-3deg); } }
@@ -222,7 +227,7 @@
 }
 
 /* Seat hit ring (a hand grew by 2+) and the one-card-left badge pulse. */
-@keyframes seat-ring { to { transform: scale(2.4); opacity: 0; } }
+@keyframes seat-ring { to { transform: scale(2.4) rotate(40deg); opacity: 0; } }
 @keyframes seat-pop { 50% { transform: scale(1.2); } }
 .seat-ring { animation: seat-ring 0.9s ease-out forwards; }
 .seat-pop { animation: seat-pop 1s ease-in-out infinite; }
@@ -231,14 +236,21 @@
 }
 
 /* Tray: bouncing DRAW! tag, discard puff particles and the pulsing stack pill. */
-@keyframes draw-tag { 50% { transform: translateX(-50%) translateY(-4px); } }
-@keyframes puff-burst { to { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; } }
+@keyframes draw-tag { 50% { transform: translateY(-4px); } }
+@keyframes puff-burst { to { transform: translate(var(--dx), var(--dy)) rotate(var(--spin, 0deg)) scale(0.4); opacity: 0; } }
+@keyframes stamp-hit {
+  0% { transform: rotate(-10deg) scale(2.2); opacity: 0; }
+  15% { transform: rotate(-10deg) scale(1); opacity: 1; }
+  70% { transform: rotate(-10deg) scale(1); opacity: 1; }
+  100% { transform: rotate(-10deg) scale(1); opacity: 0; }
+}
+.stamp-hit { animation: stamp-hit 1.2s ease-out forwards; }
 @keyframes hint-pulse { 50% { transform: scale(1.04); } }
 .draw-tag { animation: draw-tag 1s ease-in-out infinite; }
 .puff-dot { animation: puff-burst 0.5s ease-out 0.15s forwards; }
 .hint-stack { animation: hint-pulse 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .draw-tag, .hint-stack { animation: none; }
+  .draw-tag, .hint-stack, .stamp-hit { animation: none; }
 }
 
 /* Victory: confetti fall and the content rising in. */
@@ -249,3 +261,43 @@
 @media (prefers-reduced-motion: reduce) {
   .confetti-piece, .victory-rise { animation: none; }
 }
+
+/* Seasons (lib/season): the accent and the cat's piece change; the table colourways do not. Values from Workday season.css. */
+html[data-season='spring'] { --primary: oklch(0.48 0.17 355); --ring: oklch(0.48 0.17 355); }
+html[data-season='summer'] { --primary: oklch(0.46 0.12 215); --ring: oklch(0.46 0.12 215); }
+html[data-season='autumn'] { --primary: oklch(0.47 0.15 48); --ring: oklch(0.47 0.15 48); }
+html[data-season='winter'] { --primary: oklch(0.47 0.13 240); --ring: oklch(0.47 0.13 240); }
+html[data-season='christmas'] { --primary: oklch(0.47 0.19 27); --ring: oklch(0.47 0.19 27); }
+html[data-season='tet'] { --primary: oklch(0.47 0.2 30); --ring: oklch(0.47 0.2 30); }
+html[data-season='midautumn'] { --primary: oklch(0.47 0.16 58); --ring: oklch(0.47 0.16 58); }
+html[data-season='rain'] { --primary: oklch(0.47 0.08 240); --ring: oklch(0.47 0.08 240); }
+html.dark[data-season='spring'] { --primary: oklch(0.74 0.14 355); --ring: oklch(0.74 0.14 355); }
+html.dark[data-season='summer'] { --primary: oklch(0.74 0.11 210); --ring: oklch(0.74 0.11 210); }
+html.dark[data-season='autumn'] { --primary: oklch(0.74 0.14 55); --ring: oklch(0.74 0.14 55); }
+html.dark[data-season='winter'] { --primary: oklch(0.72 0.12 235); --ring: oklch(0.72 0.12 235); }
+html.dark[data-season='christmas'] { --primary: oklch(0.68 0.18 25); --ring: oklch(0.68 0.18 25); }
+html.dark[data-season='tet'] { --primary: oklch(0.72 0.17 40); --ring: oklch(0.72 0.17 40); }
+html.dark[data-season='midautumn'] { --primary: oklch(0.76 0.14 70); --ring: oklch(0.76 0.14 70); }
+html.dark[data-season='rain'] { --primary: oklch(0.72 0.08 230); --ring: oklch(0.72 0.08 230); }
+
+/* The piece sits on the cat's head; hidden when no season is active. */
+.mascot-piece {
+  display: none;
+  position: absolute;
+  left: 2px;
+  top: -14px;
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+html[data-season] .mascot-piece { display: block; }
+html[data-season='christmas'] .mascot-piece { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(15.6 15.6) rotate(-35) scale(.9) translate(-30 -12)'%3E%3Cpath d='M20.4 14.4 C21 5.6 31.6 0.8 40.6 5 C44.2 6.8 45.4 10 44.6 13.4 L39.6 14.4 C36.6 11.4 24.6 11 20.4 14.4Z' fill='%23d63a3a'/%3E%3Cpath d='M19.4 15.8 A18 18 0 0 1 40.6 15.8' stroke='%23f2f2f2' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='44.6' cy='13.8' r='3.4' fill='%23f7f7f7'/%3E%3C/g%3E%3C/svg%3E"); }
+html[data-season='winter'] .mascot-piece { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(15.6 15.6) rotate(-30) scale(.9) translate(-30 -12)'%3E%3Cpath d='M17 14.6 Q16.4 11 19.4 9.6 Q20.6 6.4 24.2 6.8 Q26.8 4.2 30.4 5.4 Q33.8 3.8 36.4 6.6 Q40.4 6.4 41.4 9.6 Q44 11 43 14.6 Q41.6 13.2 39.4 12.8 Q38.8 16.6 37.6 16.6 Q36.4 16.6 36.2 12.6 L27.2 12.6 Q27 18 25.6 18 Q24.2 18 24 12.8 Q20 12.8 17 14.6Z' fill='%23fdfeff' stroke='%23a9bdd1' stroke-width='.8' stroke-linejoin='round'/%3E%3Cpath d='M19 12.6 Q24 11 30 11.2 Q36 11 41 12.4' stroke='%23dbe6f1' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3Cpath d='M22.4 8.6 Q25.4 7 28.4 7.4' stroke='%23ffffff' stroke-width='1.2' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"); }
+html[data-season='spring'] .mascot-piece { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(15.6 15.6) rotate(-35) scale(.9) translate(-30 -12)'%3E%3Cpath d='M17 15.4 Q24 9.6 30 10.4 Q36 9.6 43 15.4' stroke='%237a5242' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='30.0' cy='3.4' r='3.8' fill='%23f49ab8'/%3E%3Ccircle cx='34.0' cy='6.3' r='3.8' fill='%23f49ab8'/%3E%3Ccircle cx='32.5' cy='11.0' r='3.8' fill='%23f49ab8'/%3E%3Ccircle cx='27.5' cy='11.0' r='3.8' fill='%23f49ab8'/%3E%3Ccircle cx='26.0' cy='6.3' r='3.8' fill='%23f49ab8'/%3E%3Ccircle cx='30' cy='7.6' r='2.5' fill='%23d8577f'/%3E%3Cg fill='%23fff3c4'%3E%3Ccircle cx='29' cy='6.6' r='.7'/%3E%3Ccircle cx='31.2' cy='7' r='.7'/%3E%3Ccircle cx='30.2' cy='8.8' r='.7'/%3E%3C/g%3E%3Cellipse cx='21' cy='11.6' rx='2.3' ry='2.8' transform='rotate(-30 21 11.6)' fill='%23f6aac3'/%3E%3Cellipse cx='39' cy='11.6' rx='2.3' ry='2.8' transform='rotate(30 39 11.6)' fill='%23f6aac3'/%3E%3Cpath d='M23.8 12 q1.6 -2.6 3.8 -2 q-1.2 2.4 -3.8 2Z M36.2 12 q-1.6 -2.6 -3.8 -2 q1.2 2.4 3.8 2Z' fill='%236aa354'/%3E%3C/g%3E%3C/svg%3E"); }
+html[data-season='summer'] .mascot-piece { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(18 15) rotate(0) scale(.9) translate(-30 -12)'%3E%3Cpath d='M30.0 0.6 L30.0 -2.0 M35.2 2.8 L37.1 0.9 M37.4 8.0 L40.0 8.0 M35.2 13.2 L37.1 15.1 M30.0 15.4 L30.0 18.0 M24.8 13.2 L22.9 15.1 M22.6 8.0 L20.0 8.0 M24.8 2.8 L22.9 0.9' stroke='%23f2b324' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='30' cy='8' r='5.6' fill='%23f8c63c' stroke='%23e9a21a' stroke-width='.8'/%3E%3C/g%3E%3C/svg%3E"); }
+html[data-season='autumn'] .mascot-piece { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(15.6 15.6) rotate(-25) scale(.9) translate(-30 -12)'%3E%3Cellipse cx='24.6' cy='11' rx='5.6' ry='5.4' fill='%23e07a22'/%3E%3Cellipse cx='35.4' cy='11' rx='5.6' ry='5.4' fill='%23e07a22'/%3E%3Cellipse cx='30' cy='11' rx='5.4' ry='5.8' fill='%23f0913a'/%3E%3Cpath d='M27.2 6.4 Q26.4 11 27.4 15.8 M32.8 6.4 Q33.6 11 32.6 15.8' stroke='%23c9651a' stroke-width='.8' fill='none'/%3E%3Cpath d='M30 5.6 Q29.6 2.8 31.6 1.4' stroke='%235d7a32' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3Cpath d='M31.4 3.4 Q35.6 0.6 38 3 Q34.6 5.2 31.4 3.4Z' fill='%236f9a3a'/%3E%3C/g%3E%3C/svg%3E"); }
+html[data-season='tet'] .mascot-piece { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(15.6 15.6) rotate(-20) scale(.9) translate(-30 -12)'%3E%3Cg transform='rotate(-8 30 10)'%3E%3Crect x='23.4' y='1.2' width='13.2' height='16.4' rx='1.6' fill='%23d42f2a' stroke='%23b0221e' stroke-width='.6'/%3E%3Cpath d='M23.6 4.6 Q30 9.4 36.4 4.6' stroke='%23f5c542' stroke-width='1' fill='none'/%3E%3Ccircle cx='30' cy='11.2' r='2.8' fill='%23f5c542'/%3E%3Crect x='29.1' y='10.3' width='1.8' height='1.8' fill='%23d42f2a'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"); }
+html[data-season='midautumn'] .mascot-piece { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(18 15) rotate(0) scale(.9) translate(-30 -12)'%3E%3Cpolygon points='30.0,0.2 32.4,6.2 38.7,6.6 33.8,10.6 35.4,16.8 30.0,13.4 24.6,16.8 26.2,10.6 21.3,6.6 27.6,6.2' fill='%23e0453a' stroke='%23f5c542' stroke-width='1.1' stroke-linejoin='round'/%3E%3Ccircle cx='30' cy='10.2' r='2' fill='%23ffd98a'/%3E%3Cpath d='M30 16.4 V19.6' stroke='%23f5c542' stroke-width='1.2' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"); }
+html[data-season='rain'] .mascot-piece { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg transform='translate(18 15) rotate(0) scale(.9) translate(-30 -12)'%3E%3Cpath d='M21 12.4 Q17.4 12.4 17.6 9.4 Q17.8 6.2 21.4 6.6 Q22.6 2.6 27 3 Q30.4 0.6 34 3.4 Q38.6 2.6 39.4 6.8 Q42.8 7.2 42.4 10 Q42 12.4 38.8 12.4Z' fill='%23cfd9e4' stroke='%23a7b6c6' stroke-width='.8'/%3E%3Cpath d='M24.6 15 v2.2 M30 15.6 v2.4 M35.4 15 v2.2' stroke='%234a86c5' stroke-width='1.6' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E"); }

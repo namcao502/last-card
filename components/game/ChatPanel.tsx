@@ -78,7 +78,7 @@ export function ChatPanel({ chat, blockedUsers, myId, isHost, embedded }: ChatPa
         ))}
       </div>
       <div className="flex gap-2 border-t p-2">
-        <Input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} placeholder={t.chat.placeholder} maxLength={LIMITS.chatMax} disabled={iAmMuted} />
+        <Input className="rounded-full bg-white" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} placeholder={t.chat.placeholder} maxLength={LIMITS.chatMax} disabled={iAmMuted} />
         <Button size="lg" onClick={submit} disabled={iAmMuted}>{t.chat.send}</Button>
       </div>
     </div>

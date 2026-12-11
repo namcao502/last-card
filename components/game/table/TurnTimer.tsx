@@ -16,13 +16,13 @@ export function PieTimer({ deadline }: { deadline: number | null }) {
   const clock = useTurnClock(deadline);
   if (!clock) return null;
   const warn = clock.secs <= TIMING.timerWarnSeconds;
-  const fill = warn ? 'var(--color-lc-red)' : '#fff';
+  const fill = warn ? 'var(--color-lc-red)' : 'var(--color-lc-ink)';
   return (
     <span
       role="timer"
       aria-label={`${clock.secs} seconds left`}
-      className="absolute -left-2.5 -top-1.5 z-10 h-6 w-6 rounded-full border-2 border-white"
-      style={{ background: `conic-gradient(${fill} ${clock.pct}%, transparent 0)` }}
+      className="absolute -left-2.5 -top-1.5 z-10 h-6 w-6 rounded-full shadow-[0_0_0_2px_var(--color-lc-ivory),var(--paper-lift)]"
+      style={{ background: `conic-gradient(${fill} ${clock.pct}%, var(--color-lc-ivory) 0)` }}
     />
   );
 }

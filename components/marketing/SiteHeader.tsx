@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { SeasonPicker } from '@/components/season/SeasonPicker';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { useAuth } from '@/lib/auth';
 import { ONLINE_ENABLED } from '@/lib/online';
@@ -22,32 +23,35 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 -mx-6 flex items-center justify-between gap-4 border-b px-6 py-4 transition-colors duration-300',
+        'sticky top-0 z-40 flex h-[68px] items-center justify-between gap-4 border-b transition-colors duration-300',
         scrolled
           ? 'border-border bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60'
           : 'border-transparent',
       )}
     >
-      <Link to="/" className="flex items-center gap-2 font-heading text-xl font-extrabold tracking-wide">
-        <span className="inline-flex h-8 items-center justify-center rounded-md border-2 border-white bg-[#d62839] px-1.5 text-xs font-black text-white">LC</span>
-        LAST CARD
+      <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap font-heading text-[22px] font-medium tracking-[-0.01em]">
+        <span aria-hidden className="grid h-[30px] w-[22px] -rotate-8 place-items-center rounded-[4px] bg-card font-heading text-xs font-semibold text-primary shadow-[inset_0_0_0_1px_var(--border)]">7</span>
+        Last Card
       </Link>
-      <nav className="flex items-center gap-3 text-sm font-semibold text-muted-foreground sm:gap-5">
-        <a href="/#how-to-play" className="hidden hover:text-foreground sm:inline">{t.header.howToPlay}</a>
-        <Link to="/?rules" className="hidden hover:text-foreground sm:inline">{t.header.houseRules}</Link>
-        <a href="/#about" className="hidden hover:text-foreground sm:inline">{t.header.about}</a>
+      <nav className="flex items-center gap-1 text-sm text-muted-foreground sm:gap-5">
+        <a href="/#how-to-play" className="hidden hover:text-foreground md:inline">{t.header.howToPlay}</a>
+        <a href="/#cards" className="hidden hover:text-foreground md:inline">{t.header.specialCards}</a>
+        <Link to="/?rules" className="hidden hover:text-foreground md:inline">{t.header.rules}</Link>
         <LanguageToggle />
+        <SeasonPicker />
         <ThemeToggle />
         {!ONLINE_ENABLED ? null : user ? (
           <>
             <span className="hidden text-foreground sm:inline">{user.displayName ?? t.createJoin.nicknamePlaceholder}</span>
-            <Button variant="outline" size="sm" onClick={() => { signOutUser().catch(() => {}); }}>
+            <Button variant="outline" size="sm" className="bg-card" onClick={() => { signOutUser().catch(() => {}); }}>
               {t.header.signOut}
             </Button>
           </>
         ) : (
-          <Button variant="outline" size="sm" onClick={() => { signInGoogle().catch(() => {}); }}>
-            {t.header.signIn}
+          <Button variant="outline" size="sm" className="bg-card" aria-label={t.header.signIn} onClick={() => { signInGoogle().catch(() => {}); }}>
+            {/* The full label does not fit a phone header next to the toggles. */}
+            <span className="sm:hidden">{t.header.signInShort}</span>
+            <span className="hidden sm:inline">{t.header.signIn}</span>
           </Button>
         )}
       </nav>

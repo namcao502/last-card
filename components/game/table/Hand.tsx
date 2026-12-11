@@ -34,8 +34,9 @@ interface HandProps {
   actions: ReactNode;
 }
 
-const barButton = 'min-h-11 whitespace-nowrap rounded-full border-[3px] border-white px-4 py-1.5 font-black focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/70 sm:px-5';
-const frameButton = `${barButton} bg-[var(--frame2)] text-[#2a1d2a] disabled:cursor-not-allowed disabled:opacity-55`;
+const barButton = 'min-h-11 whitespace-nowrap rounded-full border-[3px] px-4 py-1.5 font-serif font-black shadow-[var(--paper-lift)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-ivory/70 sm:px-5';
+const frameButton = `${barButton} border-lc-ivory bg-[var(--frame2)] text-lc-ink disabled:cursor-not-allowed disabled:opacity-55`;
+const cancelButton = `${barButton} border-lc-ink bg-lc-ivory text-lc-ink`;
 
 /** Fits the hand to the felt: measured card width and usable width, as inputs for handStep. */
 function useHandSize(rootRef: React.RefObject<HTMLDivElement | null>, hasCards: boolean) {
@@ -140,7 +141,7 @@ export function Hand(props: HandProps) {
                       type="button"
                       aria-label={t.game.playWithOthers}
                       onClick={() => onComboChange([c.id])}
-                      className="absolute left-2 top-[-46px] z-10 grid h-10 w-10 place-items-center rounded-full border-[3px] border-white bg-[var(--frame2)] text-[26px] font-black leading-none text-[#2a1d2a] shadow-md sm:top-[-50px] sm:h-11 sm:w-11 sm:text-[28px]"
+                      className="absolute left-2 top-[-46px] z-10 grid h-10 w-10 place-items-center rounded-full border-[3px] border-lc-ivory bg-[var(--frame2)] font-serif text-[26px] font-black leading-none text-lc-ink shadow-[var(--paper-lift)] sm:top-[-50px] sm:h-11 sm:w-11 sm:text-[28px]"
                     >
                       <span aria-hidden>+</span>
                     </button>
@@ -158,8 +159,8 @@ export function Hand(props: HandProps) {
                         canDrag && 'cursor-grab active:cursor-grabbing',
                         // GameCard's own selected lift is -16px; this makes the picked card -26px in total.
                         isPicked && '-translate-y-2.5',
-                        isMate && 'shadow-[0_0_0_3px_#fff,0_0_20px_var(--frame2)]',
-                        combo !== null && dim && 'brightness-75',
+                        isMate && 'shadow-[0_0_0_3px_var(--color-lc-ivory),0_0_20px_var(--frame2)]',
+                        combo !== null && dim && 'relative after:pointer-events-none after:absolute after:inset-0 after:rounded-2xl after:bg-lc-ivory/60',
                       )}
                     >
                       <GameCard
@@ -226,7 +227,7 @@ function HandBar({ cards, combo, showMulti, actions, onComboChange, onPlay }: Ha
       <button type="button" disabled={!ok} aria-label={aria} className={`${frameButton} text-base sm:text-[17px]`} onClick={() => onPlay(combo)}>
         {label}
       </button>
-      <button type="button" className={`${barButton} bg-black/55 text-white`} onClick={() => onComboChange(null)}>{t.common.cancel}</button>
+      <button type="button" className={cancelButton} onClick={() => onComboChange(null)}>{t.common.cancel}</button>
     </div>
   );
 }

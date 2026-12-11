@@ -402,6 +402,7 @@ export function GameTable() {
             active={myActionableTurn}
             locked={!!pendingPlay}
             playable={clientPlayable}
+            comboCtx={{ pub, handSize: hand.length, drawnPlayableCardId }}
             combo={combo}
             onComboChange={setCombo}
             onPlay={tryPlay}

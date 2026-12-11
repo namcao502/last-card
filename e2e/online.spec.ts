@@ -116,8 +116,7 @@ test.describe.serial('room chat', () => {
   const input = (p: Page) => p.getByPlaceholder('Message room...');
   const send = (p: Page) => p.getByRole('button', { name: 'Send', exact: true });
   const chatTab = (p: Page) => p.getByRole('tab', { name: 'Chat' });
-  const unreadDot = (p: Page) => p.getByTestId('chat-unread-dot');
-  const messageLine = (p: Page, body: string) => p.locator('div.leading-snug', { hasText: body });
+    const messageLine = (p: Page, body: string) => p.locator('div.leading-snug', { hasText: body });
 
   async function say(p: Page, body: string): Promise<void> {
     await input(p).fill(body);
@@ -150,16 +149,18 @@ test.describe.serial('room chat', () => {
     await bella.context().close();
   });
 
-  test('a message reaches the other player, with an unread dot on the Chat tab', async () => {
+  test('a message reaches the other player, with an unread badge on the chat button', async () => {
+    await alice.getByRole('button', { name: 'Open chat' }).click();
     await chatTab(alice).click();
-    await expect(unreadDot(bella)).toHaveCount(0);
+    const bellaFab = bella.getByRole('button', { name: 'Open chat' });
+    await expect(bellaFab.locator('span')).toHaveCount(0);
 
     await say(alice, 'hello from Alice');
-    // Bella sits on the History tab, so the Chat tab shows the dot.
-    await expect(unreadDot(bella)).toBeVisible();
-    await chatTab(bella).click();
+    // Bella's drawer is closed, so the chat button shows the unread badge.
+    await expect(bellaFab.locator('span')).toBeVisible();
+    await bellaFab.click();
     await expect(messageLine(bella, 'hello from Alice')).toBeVisible();
-    await expect(unreadDot(bella)).toHaveCount(0);
+    await expect(bellaFab.locator('span')).toHaveCount(0);
   });
 
   test('blocking hides a message and unblocking brings it back', async () => {
@@ -205,6 +206,7 @@ test.describe.serial('room chat', () => {
   });
 
   test('on a phone the floating button badges unread and the sheet clears it', async () => {
+    await bella.keyboard.press('Escape');   // close the drawer left open by the earlier tests
     await bella.setViewportSize({ width: 390, height: 844 });
     const fab = bella.getByRole('button', { name: 'Open chat' });
     await expect(fab).toBeVisible();

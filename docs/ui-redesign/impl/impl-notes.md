@@ -4,3 +4,9 @@
 - **Lệch:** `hintFor(pub)` bỏ tham số `myTurn` (không dùng, lint báo); nhận `HintState` = `Pick<PublicState, ...>`.
 - **Quyết định:** `archSeatPos` dùng elip tâm (50, 40), bán kính x 34 / y 27, góc 180°->0°. `comboMates` không kiểm tra bộ đầy đủ hợp lệ (3,4,4,5 coi mọi lá là mate); nút đánh dựa vào `classifySet` để khoá bộ sai.
 - Verify: 25/25 test PASS, typecheck + lint sạch.
+
+## Task 2: Theme, stage, corner controls, drawer
+- **Lệch:** giữ tạm một hàng trạng thái (màu hiện tại, khoá màu, đồng hồ, chiều chơi) trên bàn để không mất đồng hồ lượt; task 4-5 sẽ xoá. Pause / Rời phòng nằm ngay góc trên phải, không vào menu cài đặt (menu chỉ có 3 chủ đề).
+- **Quyết định:** Exit của practice là viên cố định góc trên trái. Ngăn kéo luôn mounted (inert khi đóng) để đếm chưa đọc; badge chỉ ở nút chat. `cheerKey` tăng khi mình đánh ≥ 3 lá. `useIsDesktop` không còn ai dùng (để lại).
+- **Rủi ro:** `e2e/online.spec.ts` sửa phần chat (badge trên nút, Esc trước khi resize) nhưng chưa chạy (cần emulator) - chạy ở task 8. Toast sonner góc dưới phải đè nút ngăn kéo - xử lý ở task 8.
+- Verify: typecheck, lint, test:web 61/61, test:e2e 41/41 PASS.

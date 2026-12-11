@@ -44,7 +44,7 @@ export function SidePanel({ roomId, log, seats, myId, isHost, visible = true, on
     <Tabs
       value={tab}
       onValueChange={(v) => setTab(v === 'chat' ? 'chat' : 'history')}
-      className={cn('h-[480px] rounded-xl border bg-card p-2', className)}
+      className={cn('rounded-xl border bg-card p-2', className)}
     >
       <TabsList className="w-full">
         <TabsTrigger value="history">{t.game.tabHistory}</TabsTrigger>

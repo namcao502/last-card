@@ -23,7 +23,8 @@ createRoot(document.getElementById('root')!).render(
           <AuthProvider>
             <App />
           </AuthProvider>
-          <Toaster />
+          {/* Top centre: the table keeps its controls in the bottom corners (chat drawer, Send). */}
+          <Toaster position="top-center" />
           <GlobalLoadingOverlay />
         </LanguageProvider>
       </ThemeProvider>

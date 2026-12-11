@@ -26,3 +26,8 @@
 - **Lệch:** ô mô tả lá đang chọn thu thành một dòng (tên + hiệu ứng) để nút Play không đè Bot 1; task 6 xoá hẳn. Chữ "bật lại hoặc bốc" của bốc-tới-màu (`drawUntilBounce`) không còn hiện; viên gợi ý ghi "BỐC TỚI [màu]", nút bốc-tới-màu vẫn ở thanh hành động.
 - **Quyết định:** số lá còn trong bộ là viên nhỏ trên chồng bốc; ↻/↺ ở góc dưới phải khay. Puff không chạy cho lá đầu tiên lúc vào bàn. Viên gợi ý xuống 2 dòng trên màn hẹp khi bị cộng dồn. Nhãn BỐC! hiện cả trong duel khi tới lượt mình (theo đúng điều kiện plan).
 - Verify: typecheck, lint, test:web 61/61, test:e2e 41/41 PASS.
+
+## Task 6: Hand: tap to play, combo mode, action bar
+- **Lệch:** phiên bị ngắt giữa task; phần còn lại làm ở main thread: nút "+" chọn sẵn lá của nó (theo mockup) thay vì vào chế độ ghép rỗng; spec online bấm vào dải lá còn lộ (`position {x:10,y:40}`) vì tay chồng sát; spec chat chờ nút `Open chat` thay vì tab Chat (nằm trong ngăn kéo đóng).
+- **Quyết định:** Toaster chuyển `top-center` (main.tsx) - ở góc dưới phải nó che nút Gửi trong ngăn kéo và nút chat (spec mute fail vì vậy). Test practice dùng seed `combo-3`.
+- Verify: typecheck, lint, test:e2e 45/45, test:e2e:gameplay 8/8 PASS.

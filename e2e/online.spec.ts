@@ -19,7 +19,6 @@ const handCards = (page: Page) => page.getByTestId('hand-card');
 const playableNumber = (page: Page) =>
   page.locator('[data-testid="hand-card"] button:not([data-dimmed])').and(page.getByRole('button', { name: NUMBER_CARD }));
 const NUMBER_CARD = /^[A-Za-z]+ \d+$/; // aria-label of a number card, e.g. "Red 5"
-const PLAY_BUTTON = /^play \d+ card/i; // not "Play again", which is a card name
 
 // Wait for our turn with a plain playable number card; draw when the turn offers only other cards.
 async function waitForPlayableNumber(page: Page): Promise<void> {
@@ -34,8 +33,8 @@ async function waitForPlayableNumber(page: Page): Promise<void> {
 }
 
 async function playNumberCard(page: Page): Promise<void> {
-  await playableNumber(page).first().click();
-  await page.getByRole('button', { name: PLAY_BUTTON }).click();
+  // Overlapped hand: tap the card's visible strip, not its centre (the next card covers that).
+  await playableNumber(page).first().click({ position: { x: 10, y: 40 } });
 }
 
 async function startWithBot(page: Page): Promise<void> {
@@ -140,8 +139,9 @@ test.describe.serial('room chat', () => {
     // The host sees Bella in the waiting room before starting.
     await expect(alice.getByText('Bella')).toBeVisible({ timeout: 15_000 });
     await startGame(alice, bella);
-    await expect(chatTab(alice)).toBeVisible({ timeout: 30_000 });
-    await expect(chatTab(bella)).toBeVisible();
+    // The chat lives in the closed drawer; its button shows once the table is up.
+    await expect(alice.getByRole('button', { name: 'Open chat' })).toBeVisible({ timeout: 30_000 });
+    await expect(bella.getByRole('button', { name: 'Open chat' })).toBeVisible();
   });
 
   test.afterAll(async () => {

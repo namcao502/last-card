@@ -1,7 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { Layers } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { useT } from '@/lib/i18n/context';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -64,30 +61,3 @@ export function Picker({ title, children }: { title: string; children: React.Rea
     </div>
   );
 }
-
-/** Primary table action: brand-yellow CTA showing the selected-card count, with a ready-glow when
- *  cards are selected and a muted state when nothing is. */
-export function PlaySelectedButton(
-  { count, onClick, label, invalid = false }:
-  { count: number; onClick: () => void; label?: string; invalid?: boolean },
-) {
-  const t = useT();
-  const ready = count > 0 && !invalid;
-  return (
-    <button
-      type="button"
-      disabled={!ready}
-      onClick={onClick}
-      className={cn(
-        'relative inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-base font-bold shadow-md transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-yellow/60',
-        ready && 'play-ready bg-lc-yellow text-lc-ink hover:brightness-105 active:scale-95',
-        !ready && invalid && 'cursor-not-allowed bg-lc-red/15 text-lc-red',
-        !ready && !invalid && 'cursor-not-allowed bg-muted text-muted-foreground opacity-70',
-      )}
-    >
-      <Layers className="h-5 w-5" />
-      {count === 0 ? t.game.playSelected : (label ?? t.game.playCount(count))}
-    </button>
-  );
-}
-

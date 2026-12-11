@@ -1,10 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { AnimatePresence, LayoutGroup, MotionConfig, motion, useAnimationControls } from 'motion/react';
+import { LayoutGroup, MotionConfig, useAnimationControls } from 'motion/react';
 import { classifySet, needsColor, isTargeted, type Card, type Move, type LogEntry } from '@last-card/engine';
 import { useGameSource } from './source/GameSource';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from './GameCard';
 import { cardInfo } from '@/lib/card-info';
@@ -13,11 +12,12 @@ import { RoundEndDialog } from './RoundEndDialog';
 import { useT } from '@/lib/i18n/context';
 import { ServerError, translateServerError } from '@/lib/server-errors';
 import { playSound } from '@/lib/sound';
-import { Overlay, Picker, PlaySelectedButton } from './table/primitives';
+import { Overlay, Picker } from './table/primitives';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
 import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending-play';
 import { Seats, opponentOrder } from './table/Seats';
 import { archSeatPos, avatarFor } from './table/layout';
+import { Hand } from './table/Hand';
 import { Tray, type PileEntry } from './table/Tray';
 import { HintPill } from './table/HintPill';
 import { hintFor } from './table/hint';
@@ -27,14 +27,13 @@ import { TableDrawer } from './table/TableDrawer';
 import { useTableTheme } from '@/lib/theme';
 import {
   ACTIONABLE_PHASES, DISCARD_PILE_MAX, compareHand,
-  isCardPlayable, colorHex, seatName, describedCard, type PlayDraft,
+  isCardPlayable, colorHex, seatName, type PlayDraft,
 } from './table/helpers';
 
 // Online-only pieces pull in the Firebase SDKs; load them only when mode === 'online'.
 const OnlineDrawer = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.OnlineDrawer })));
 const ConnectionBanner = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.ConnectionBanner })));
 
-const HAND_SPRING = { type: 'spring', stiffness: 500, damping: 35 } as const;
 
 export function GameTable() {
   const {
@@ -45,7 +44,8 @@ export function GameTable() {
   const t = useT();
   const navigate = useNavigate();
 
-  const [selected, setSelected] = useState<string[]>([]);
+  // Combo mode: null = off, otherwise the ids picked so far (may be empty).
+  const [combo, setCombo] = useState<string[] | null>(null);
   // a play awaiting extra input (color / target / gift / minus discards). `effective` is the card
   // whose inputs we collect - the copied card for a recycle, otherwise the lead itself.
   const [draft, setDraft] = useState<PlayDraft | null>(null);
@@ -205,7 +205,7 @@ export function GameTable() {
   };
 
   const submit = async (move: Move) => {
-    setSelected([]); setDraft(null);
+    setCombo(null); setDraft(null);
     // Optimistic play: hide the cards at once so they fly to the pile; cleared when the hand
     // settles (effect above) or on error, which makes them fly back.
     if (move.type === 'play') {
@@ -225,30 +225,11 @@ export function GameTable() {
   // recycle chains by the server via pub.recycleCopies), otherwise the lead itself.
   const effectiveOf = (lead: Card): Card => lead.kind === 'recycle' ? (pub.recycleCopies ?? lead) : lead;
 
-  // Only let a selection begin with a playable card; once a playable lead is chosen, any
-  // card may be added so multi-card combos (pairs / runs) still work. Deselecting is free.
-  const toggle = (id: string) => {
-    if (pendingPlay) return;
-    const already = selected.includes(id);
-    if (!already && myTurn) {
-      const card = hand.find((c) => c.id === id);
-      const hasPlayableLead = selected.some((sid) => {
-        const c = hand.find((x) => x.id === sid);
-        return !!c && clientPlayable(c);
-      });
-      if (card && !clientPlayable(card) && !hasPlayableLead) {
-        toast.message(t.game.notPlayable);
-        return;
-      }
-    }
-    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-  };
-
-  // Play a set of cards (defaults to the click-selected set; drag-to-table passes a single id).
-  const tryPlay = (ids: string[] = selected) => {
+  // Play a set of cards: a tapped card, the combo picks, or a card dragged to the tray.
+  const tryPlay = (ids: string[]) => {
     if (pendingPlay) return;
     const cards = ids.map((id) => hand.find((c) => c.id === id)).filter(Boolean) as Card[];
-    // Shield / counter are played by selecting the card; the engine takes a dedicated move for them.
+    // Shield / counter are played by tapping the card; the engine takes a dedicated move for them.
     const only = cards.length === 1 ? cards[0] : null;
     if (only?.kind === 'shield') { submit({ type: 'shield', playerId: myId }); return; }
     if (only?.kind === 'counter') { submit({ type: 'counter', playerId: myId }); return; }
@@ -285,20 +266,7 @@ export function GameTable() {
 
   const activeOpponents = seats.filter((s) => s.id !== myId && s.status === 'active');
 
-  const selectedCards = selected.map((id) => hand.find((c) => c.id === id)).filter(Boolean) as Card[];
-  const describeCard = describedCard(selectedCards);
-  // Live feedback on the Play button: classify the selected set so a pair/run/x2 is named and an
-  // invalid multi-card selection is flagged before the player commits.
-  const selRes = selectedCards.length > 1 ? classifySet(selectedCards) : null;
-  const playInvalid = !!selRes && !selRes.ok;
-  const playLabel = selRes && selRes.ok
-    ? (selRes.combo.kind === 'pair' ? t.game.playPair
-      : selRes.combo.kind === 'run' ? t.game.playRun(selRes.combo.cards[0].value ?? 0, selRes.combo.cards[selRes.combo.cards.length - 1].value ?? 0)
-      : selRes.combo.kind === 'pairsRun' ? t.game.playPairs
-      : selRes.combo.kind === 'x2' ? t.game.playX2
-      : undefined)
-    : playInvalid ? t.game.invalidSet : undefined;
-  const sortedHand = visibleHand([...hand].sort(compareHand), pendingPlay);   // display order only; selection is by id
+  const sortedHand = visibleHand([...hand].sort(compareHand), pendingPlay);   // display order only
   // Pending cards sit on top of the pile with the same layoutId, so they fly straight from the hand.
   const pileView = [
     ...pile,
@@ -308,6 +276,19 @@ export function GameTable() {
   ];
   const myActionableTurn = myTurn && !meta.paused && !iAmAudience && !eliminated && ACTIONABLE_PHASES.includes(pub.phase);
   const showDrawTag = myActionableTurn && (!!pub.pending || !hand.some(clientPlayable));
+  // Contextual buttons shown above the hand (not in combo mode).
+  const drawMove = () => submit({ type: 'draw', playerId: myId });
+  const actions = eliminated || !myTurn ? null
+    : pub.phase === 'bombResponse' ? <Button size="lg" onClick={drawMove}>{t.game.accept}</Button>
+    : pub.pending ? <Button size="lg" variant="outline" onClick={drawMove}>{t.game.drawAmount(pub.pending.total)}</Button>
+    : pub.pendingUntil ? <Button size="lg" variant="outline" onClick={drawMove}>{t.game.drawUntil(t.colors[pub.pendingUntil.color])}</Button>
+    : drawnPlayableCardId ? (
+      <>
+        <Button size="lg" variant="outline" onClick={drawMove}>{t.game.keepCard}</Button>
+        <span className="text-sm opacity-80">{t.game.drewPlayable}</span>
+      </>
+    )
+    : null;
   const hint = hintFor(pub);
   const hintMessage = hint.kind === 'duel' && pub.duel
     ? t.game.duel(seatName(seats, pub.duel.challengerId), seatName(seats, pub.duel.opponentId), seatName(seats, pub.turnId))
@@ -361,38 +342,6 @@ export function GameTable() {
         <div className="min-h-0 flex-1" />
 
         <div className="shrink-0 space-y-2">
-        {/* Action bar */}
-        {!eliminated && myTurn && (
-          <div className="flex flex-wrap items-center gap-2">
-            {pub.phase === 'bombResponse' ? (
-              <>
-                <Button size="lg" onClick={() => submit({ type: 'draw', playerId: myId })}>{t.game.accept}</Button>
-                <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
-              </>
-            ) : pub.pending ? (
-              <>
-                <Button size="lg" variant="outline" onClick={() => submit({ type: 'draw', playerId: myId })}>{t.game.drawAmount(pub.pending.total)}</Button>
-                <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
-              </>
-            ) : pub.pendingUntil ? (
-              <>
-                <Button size="lg" variant="outline" onClick={() => submit({ type: 'draw', playerId: myId })}>{t.game.drawUntil(t.colors[pub.pendingUntil.color])}</Button>
-                <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
-              </>
-            ) : drawnPlayableCardId ? (
-              <>
-                <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
-                <Button size="lg" variant="outline" onClick={() => submit({ type: 'draw', playerId: myId })}>{t.game.keepCard}</Button>
-                <span className="text-sm opacity-80">{t.game.drewPlayable}</span>
-              </>
-            ) : (
-              <>
-                <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
-                {selected.length === 0 && <span className="text-sm opacity-80">{t.game.selectHint}</span>}
-              </>
-            )}
-          </div>
-        )}
         {!eliminated && !myTurn && (
           <p className="text-sm opacity-80">
             {t.game.waitingToPlayPrefix}<span className="font-semibold">{seatName(seats, pub.turnId)}</span>{t.game.waitingToPlaySuffix}
@@ -400,69 +349,27 @@ export function GameTable() {
         )}
         {eliminated && <p className="text-sm font-semibold text-red-300">{t.game.inAudience}</p>}
 
-        {/* Hand (hidden for spectators) */}
+        {/* Hand (hidden for spectators); its bar carries the contextual actions. */}
         {iAmAudience ? (
           <p className="rounded-lg border bg-card p-3 text-sm font-semibold text-muted-foreground">{t.game.spectatingHand}</p>
         ) : (
-          // Hand cards always fan/overlap (each pulled 28px over the previous). The container's left
-          // padding (pl-8) absorbs the first card's pull so nothing spills past the border, and pt-6
-          // leaves room for the hover/selected lift.
-          // Single row: centered when it fits, scrolls sideways when it does not (w-max + mx-auto).
-          <div data-testid="hand" className="overflow-x-auto rounded-lg border bg-card pb-3 pl-8 pr-3 pt-6">
-            <div className="mx-auto flex w-max flex-nowrap">
-              {sortedHand.length === 0 && <span className="-ml-5 text-sm text-muted-foreground">{t.game.noCards}</span>}
-              <AnimatePresence initial={false}>
-                {sortedHand.map((c) => {
-                  const canDrag = myTurn && !eliminated && clientPlayable(c);
-                  return (
-                    <motion.div
-                      key={c.id}
-                      data-testid="hand-card"
-                      layout
-                      layoutId={c.id}
-                      initial={{ y: -80, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      transition={HAND_SPRING}
-                      style={{ marginLeft: -28 }}
-                      className={cn(
-                        'relative hover:z-30 focus-within:z-30',
-                        selected.includes(c.id) && 'z-20',
-                      )}
-                    >
-                      {/* Plain div keeps the HTML5 drag-and-drop; Motion's own drag stays off. */}
-                      <div
-                        draggable={canDrag}
-                        onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; setDragId(c.id); }}
-                        onDragEnd={() => setDragId(null)}
-                        className={cn(
-                          dragId === c.id && 'opacity-40',
-                          canDrag && 'cursor-grab active:cursor-grabbing',
-                        )}
-                      >
-                        <GameCard
-                          card={c}
-                          selected={selected.includes(c.id)}
-                          playable={canDrag}
-                          dimmed={!eliminated && myTurn && !clientPlayable(c) && !selected.includes(c.id)}
-                          onClick={() => toggle(c.id)}
-                          onInspect={() => setInspect(c)}
-                        />
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
-            </div>
-          </div>
+          <Hand
+            cards={sortedHand}
+            myTurn={myTurn && !eliminated}
+            active={myActionableTurn}
+            locked={!!pendingPlay}
+            playable={clientPlayable}
+            combo={combo}
+            onComboChange={setCombo}
+            onPlay={tryPlay}
+            onBlocked={() => toast.message(t.game.notPlayable)}
+            dragId={dragId}
+            onDragChange={setDragId}
+            onInspect={setInspect}
+            actions={actions}
+          />
         )}
 
-        {/* Effect of the selected card (or the lead of a selected combo); one line so the pill stays clear of the seats. */}
-        {!iAmAudience && describeCard && (
-          <p className="rounded-lg border bg-card px-3 py-1.5 text-xs text-muted-foreground">
-            <span className="mr-1.5 font-bold text-card-foreground">{cardInfo(describeCard, t).name}</span>
-            {cardInfo(describeCard, t).effect}
-          </p>
-        )}
         {mode === 'online'
           ? <Suspense fallback={null}><ConnectionBanner eliminated={!!eliminated} /></Suspense>
           : eliminated && <div className="rounded-lg bg-muted px-4 py-2 text-center text-sm font-semibold">{t.game.audienceBanner}</div>}

@@ -21,11 +21,8 @@ async function startPractice(page: Page): Promise<void> {
   await expect(drawPile(page)).toBeEnabled();
 }
 
-const PLAY_BUTTON = /^play \d+ card/i; // not "Play again", which is a card name
-
 async function playTheOnlyPlayableCard(page: Page): Promise<void> {
   await playableCard(page).first().click();
-  await page.getByRole('button', { name: PLAY_BUTTON }).click();
 }
 
 // Wait until the bot has moved and the turn is back with us.
@@ -41,7 +38,6 @@ test('playing a card removes it from the hand at once and puts it on the discard
   expect(label).toBeTruthy();
 
   await card.click();
-  await page.getByRole('button', { name: PLAY_BUTTON }).click();
 
   // The card shows on the pile at once; the hand's exit animation (~650ms) ends before the 900ms bot delay,
   // so a count of 6 inside that window is our own optimistic play, not a bot move.
@@ -49,7 +45,7 @@ test('playing a card removes it from the hand at once and puts it on the discard
   await expect(handCards(page)).toHaveCount(6, { timeout: 850 });
 });
 
-test('the hand is a single row that scrolls sideways on a narrow screen', async ({ page }) => {
+test('the hand is a single row that fits a narrow screen without scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startPractice(page);
   // Draw until there are more than 6 cards (the deal is 7, so this already holds; guard anyway).
@@ -63,7 +59,44 @@ test('the hand is a single row that scrolls sideways on a narrow screen', async 
     scrollWidth: el.scrollWidth,
     clientWidth: el.clientWidth,
   }));
-  expect(scrollWidth).toBeGreaterThan(clientWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+});
+
+test('tapping an unplayable card shows the not-playable toast and keeps the hand', async ({ page }) => {
+  await startPractice(page);
+  await unplayableCard(page).first().click({ force: true });
+  await expect(page.getByText('That card cannot be played on the current card.')).toBeVisible();
+  await expect(handCards(page)).toHaveCount(7);
+});
+
+// Seed combo-3 (1 bot): my turn first, and the hand holds a pair (two Blue 10s).
+test('combo mode: enter, pick a mate, the play button follows, Cancel exits', async ({ page }) => {
+  await page.goto('/practice?seed=combo-3&bots=1');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(handCards(page)).toHaveCount(7);
+  await expect(drawPile(page)).toBeEnabled();
+
+  const plus = page.getByRole('button', { name: 'Play with other cards' }).first();
+  const several = page.getByRole('button', { name: '+ Play several' });
+  if (await plus.count() !== 0) await plus.click();
+  else if (await several.count() !== 0) await several.click();
+  else test.skip(true, 'dealt hand has no combo starter');
+
+  const play = page.getByRole('button', { name: /^play \d+ card|^Choose the cards to play/i });
+  // "+" pre-picks its own card; "+ Play several" starts empty.
+  if (await play.textContent() === 'Choose the cards to play') {
+    await expect(play).toBeDisabled();
+    await playableCard(page).first().click({ position: { x: 10, y: 40 } });
+  }
+  await expect(play).toHaveAccessibleName(/^play 1 card/i);
+  await expect(play).toBeEnabled();
+  // Add the first glowing mate (not picked, not dimmed).
+  await page.locator('[data-testid="hand-card"] button[aria-pressed="false"]:not([data-dimmed])').first().click({ position: { x: 10, y: 40 } });
+  await expect(play).toHaveAccessibleName(/^play 2 cards/i);
+
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+  await expect(handCards(page)).toHaveCount(7);
 });
 
 test('an unplayable card is greyed by a filter and stays opaque', async ({ page }) => {

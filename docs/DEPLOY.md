@@ -26,8 +26,9 @@ Renaming or deleting a DO class needs a new migration entry; never edit an appli
 
 ## Custom domain
 
-1. Cloudflare dashboard > Workers & Pages > `last-card` > Settings > Domains & Routes > Add > Custom
-   domain, e.g. `lastcard.<your-domain>`. Cloudflare creates the DNS record and certificate.
+1. Declared in `wrangler.jsonc` `routes` (`lastcard.workday.com.de`, `custom_domain: true`): `wrangler deploy`
+   creates the DNS record and certificate. The zone `workday.com.de` must be in the logged-in account, and
+   the hostname must not already have a CNAME record.
 2. Firebase console > Authentication > Settings > Authorized domains: add the same host, or Google
    sign-in fails with `auth/unauthorized-domain`.
 

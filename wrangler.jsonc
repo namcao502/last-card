@@ -2,6 +2,8 @@
   "name": "last-card",
   "main": "./worker/src/index.ts",
   "compatibility_date": "2026-12-10",
+  // Custom domain: wrangler deploy creates the DNS record and certificate (zone must be in this account).
+  "routes": [{ "pattern": "lastcard.workday.com.de", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

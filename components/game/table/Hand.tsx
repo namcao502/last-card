@@ -4,7 +4,7 @@ import { classifySet, type Card } from '@last-card/engine';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n/context';
 import { GameCard } from '../GameCard';
-import { comboMates, comboStarters } from './combo';
+import { comboMates, comboStarters, setLegality, type ComboContext } from './combo';
 import { handStep } from './layout';
 import { arcPose } from './hand-arc';
 
@@ -24,6 +24,8 @@ interface HandProps {
   /** A play is in flight: ignore taps. */
   locked: boolean;
   playable: (c: Card) => boolean;
+  /** Table state the combo hints and the play button are checked against. */
+  comboCtx: ComboContext;
   combo: string[] | null;
   onComboChange: (ids: string[] | null) => void;
   onPlay: (ids: string[]) => void;
@@ -67,7 +69,7 @@ function useHandSize(rootRef: React.RefObject<HTMLDivElement | null>, hasCards: 
 }
 
 export function Hand(props: HandProps) {
-  const { cards, myTurn, active, locked, playable, combo, onComboChange, onPlay, onBlocked, dragId, onDragChange, onInspect, actions } = props;
+  const { cards, myTurn, active, locked, playable, comboCtx, combo, onComboChange, onPlay, onBlocked, dragId, onDragChange, onInspect, actions } = props;
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
   const faceEls = useRef(new Map<string, HTMLElement>());
@@ -76,7 +78,7 @@ export function Hand(props: HandProps) {
   // Tilted edge cards overhang by about 0.25 * card height; keep that inside the felt.
   const step = handStep(cards.length, cardW, avail - Math.round(cardW * ARC_OVERHANG));
   const tight = cards.length > 1 && step < TIGHT_STEP;
-  const starters = active ? comboStarters(cards, playable) : [];
+  const starters = active ? comboStarters(cards, playable, comboCtx) : [];
 
   // Leaving my turn drops combo mode.
   useEffect(() => { if (!active && combo !== null) onComboChange(null); }, [active, combo, onComboChange]);
@@ -86,7 +88,7 @@ export function Hand(props: HandProps) {
     ? starters
     : picked.flatMap((id) => {
       const card = cards.find((c) => c.id === id);
-      return card ? comboMates(cards, card) : [];
+      return card ? comboMates(cards, card, comboCtx) : [];
     }));
 
   const shake = (id: string) => {
@@ -113,6 +115,7 @@ export function Hand(props: HandProps) {
     <div ref={rootRef} className="flex flex-col items-center gap-2">
       <HandBar
         cards={cards}
+        comboCtx={comboCtx}
         combo={combo}
         showMulti={combo === null && tight && starters.length !== 0}
         actions={combo === null ? actions : null}
@@ -188,6 +191,7 @@ export function Hand(props: HandProps) {
 
 interface HandBarProps {
   cards: Card[];
+  comboCtx: ComboContext;
   combo: string[] | null;
   showMulti: boolean;
   actions: ReactNode;
@@ -196,7 +200,7 @@ interface HandBarProps {
 }
 
 /** Row above the hand: combo controls in combo mode, otherwise the contextual actions. */
-function HandBar({ cards, combo, showMulti, actions, onComboChange, onPlay }: HandBarProps) {
+function HandBar({ cards, comboCtx, combo, showMulti, actions, onComboChange, onPlay }: HandBarProps) {
   const t = useT();
   if (combo === null) {
     if (!showMulti && !actions) return null;
@@ -223,6 +227,10 @@ function HandBar({ cards, combo, showMulti, actions, onComboChange, onPlay }: Ha
       : c.kind === 'x2' ? t.game.playX2
       : t.game.playCount(chosen.length);
   } else { label = sameColorPair ? t.game.pickMoreForRun : t.game.invalidSet; ok = false; }
+  if (res !== null && res.ok) {
+    const legal = setLegality(chosen, comboCtx);
+    if (!legal.ok) { label = t.game.comboProblem[legal.reason]; ok = false; }
+  }
   const aria = chosen.length === 0 ? undefined
     : label.startsWith(t.game.playCount(chosen.length)) ? label : `${t.game.playCount(chosen.length)}: ${label}`;
 

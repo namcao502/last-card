@@ -1,4 +1,4 @@
-import { canStackDraw, isPlayable, CARD_TRAITS, type Card, type CardColor } from '@last-card/engine';
+import { canStackDraw, isBlack, isPlayable, CARD_TRAITS, type Card, type CardColor } from '@last-card/engine';
 import type { PublicState } from '@/lib/hooks/useRoom';
 import { CARD_COLORS } from '@/lib/constants';
 import type { PileEntry } from './Tray';
@@ -33,6 +33,8 @@ export function isCardPlayable(c: Card, pub: PublicState, drawnPlayableCardId: s
   if (pub.phase === 'bombResponse') return CARD_TRAITS[c.kind].ownMove;
   if (pub.pendingUntil) return c.kind === 'drawUntilColor' || c.kind === 'recycle'; // bounce a draw-until-color threat
   if (pub.pending) return canStackDraw(pub.pending, c) || CARD_TRAITS[c.kind].stackOnly || CARD_TRAITS[c.kind].ownMove;
+  // Play-again: the next card must keep the current color (engine 'mustContinueColor').
+  if (pub.goAgain && !isBlack(c) && c.color !== pub.currentColor && c.kind !== 'playAgain') return false;
   return isPlayable(c, pub.discardTop, pub.currentColor, pub.colorLocked);
 }
 

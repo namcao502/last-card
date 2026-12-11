@@ -5,6 +5,7 @@ import {
 import type { RoomMeta, SeatRow, PublicState } from '@/lib/hooks/useRoom';
 import type { HandState } from '@/lib/hooks/useHand';
 import type { Peek } from '@/lib/hooks/usePeek';
+import { ServerError } from '@/lib/server-errors';
 
 export const PRACTICE_ME = 'you';
 /** Same slice length the server projects, so the History panel looks identical. */
@@ -16,10 +17,10 @@ export function startPractice(botCount: number, myName: string, seed: string): G
   return createGame([{ id: PRACTICE_ME, name: myName, isBot: false }, ...bots], DEFAULT_CONFIG, seed);
 }
 
-/** Validates with the engine, applies, and returns the Eye peek (if any). Throws Error(reason) when illegal. */
+/** Validates with the engine, applies, and returns the Eye peek (if any). Throws a ServerError (code + reason) when illegal. */
 export function applyPracticeMove(state: GameState, move: Move): { state: GameState; peek: Peek | null } {
   const legal = isMoveLegal(state, move);
-  if (!legal.ok) throw new Error(legal.reason);
+  if (!legal.ok) throw new ServerError(legal.reason, legal.code, legal.details);
   let eyeTarget: string | null = null;
   if (move.type === 'play') {
     const me = state.players.find((p) => p.id === move.playerId)!;

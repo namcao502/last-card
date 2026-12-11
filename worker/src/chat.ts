@@ -9,14 +9,14 @@ const CHAT_MAX_LENGTH = 280;
 
 /** Store and return a member's message under their seat name; one per second per sender. */
 export function postChat(store: RoomStore, uid: string, kind: ChatMsg['kind'], rawBody: string, now: number): ChatMsg {
-  if (!store.members()[uid]) throw new ActionError('You are not in this room');
+  if (!store.members()[uid]) throw new ActionError('You are not in this room', 'notInRoom');
   const name = store.seats()[uid]?.name;
-  if (name === undefined) throw new ActionError('You are not in this room');
-  if (store.chatMuted()[uid]) throw new ActionError('You are muted');
+  if (name === undefined) throw new ActionError('You are not in this room', 'notInRoom');
+  if (store.chatMuted()[uid]) throw new ActionError('You are muted', 'muted');
   const body = rawBody.trim().slice(0, CHAT_MAX_LENGTH);
-  if (body === '') throw new ActionError('Message is empty');
+  if (body === '') throw new ActionError('Message is empty', 'messageEmpty');
   const rate = store.chatRate();
-  if (now - (rate[uid] ?? 0) < CHAT_INTERVAL_MS) throw new ActionError('One message per second - slow down');
+  if (now - (rate[uid] ?? 0) < CHAT_INTERVAL_MS) throw new ActionError('One message per second - slow down', 'chatRateLimit');
   const msg: ChatMsg = { id: `${now.toString(36)}-${crypto.randomUUID().slice(0, 8)}`, uid, name, kind, body, ts: now };
   store.putChatRate({ ...rate, [uid]: now });
   store.putChat([...store.chat(), msg].slice(-CHAT_HISTORY));
@@ -25,10 +25,10 @@ export function postChat(store: RoomStore, uid: string, kind: ChatMsg['kind'], r
 
 /** Record a member's report of someone else's message. A repeat report is accepted without a second record. */
 export function reportChat(store: RoomStore, uid: string, messageId: string, roomCode: string, now: number): void {
-  if (!store.members()[uid]) throw new ActionError('You are not in this room');
+  if (!store.members()[uid]) throw new ActionError('You are not in this room', 'notInRoom');
   const msg = store.chat().find((m) => m.id === messageId);
-  if (!msg) throw new ActionError('Message not found');
-  if (msg.uid === uid) throw new ActionError('You cannot report your own message');
+  if (!msg) throw new ActionError('Message not found', 'messageNotFound');
+  if (msg.uid === uid) throw new ActionError('You cannot report your own message', 'cannotReportOwn');
   const key = `${uid}/${messageId}`;
   const reports = store.reports();
   if (reports[key]) return;
@@ -42,8 +42,8 @@ export function reportChat(store: RoomStore, uid: string, messageId: string, roo
 /** Host only, never self. Muting stores `true`, unmuting removes the entry. */
 export function setChatMuted(store: RoomStore, uid: string, target: string, muted: boolean): void {
   const meta = store.meta();
-  if (!meta || meta.hostId !== uid) throw new ActionError('Only the host may mute');
-  if (target === uid) throw new ActionError('You cannot mute yourself');
+  if (!meta || meta.hostId !== uid) throw new ActionError('Only the host may mute', 'onlyHostMute');
+  if (target === uid) throw new ActionError('You cannot mute yourself', 'cannotMuteSelf');
   const rest = Object.fromEntries(Object.entries(store.chatMuted()).filter(([id]) => id !== target));
   store.putChatMuted(muted ? { ...rest, [target]: true } : rest);
 }

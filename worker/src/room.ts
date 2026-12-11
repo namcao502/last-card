@@ -104,7 +104,7 @@ export class RoomDO extends DurableObject<Env> {
     }
     if (!parsed.success) {
       const id = (data as { id?: unknown } | null)?.id;
-      if (typeof id === 'string') this.send(ws, { type: 'result', id, ok: false, error: 'Invalid message' });
+      if (typeof id === 'string') this.send(ws, { type: 'result', id, ok: false, error: 'Invalid message', code: 'invalidMessage' });
       return;
     }
     if (parsed.data.type === 'hello') return; // already identified
@@ -129,12 +129,15 @@ export class RoomDO extends DurableObject<Env> {
     let result: ActionResult;
     try {
       if (!consumeRate(this.ctx.storage.sql, uid, ACTION_RATE_KEYS[msg.action], Date.now())) {
-        throw new ActionError('Too many requests - slow down');
+        throw new ActionError('Too many requests - slow down', 'rateLimited');
       }
       result = runAction(this.store, uid, msg, { now: Date.now(), newSeed: randomSeed });
     } catch (err) {
       if (!(err instanceof ActionError)) console.error('Room action failed', msg.action, err);
-      this.send(ws, { type: 'result', id: msg.id, ok: false, error: err instanceof ActionError ? err.message : 'Internal error' });
+      const failure = err instanceof ActionError
+        ? { error: err.message, code: err.code, details: err.details }
+        : { error: 'Internal error', code: 'internalError' as const };
+      this.send(ws, { type: 'result', id: msg.id, ok: false, ...failure });
       return;
     }
     this.send(ws, { type: 'result', id: msg.id, ok: true });

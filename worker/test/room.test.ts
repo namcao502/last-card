@@ -40,7 +40,7 @@ describe('room WebSocket', () => {
     await next(); // chat history
     await next(); // state
     ws.send(JSON.stringify({ type: 'action', id: 'a1', action: 'pause', args: {} }));
-    expect(await next()).toEqual({ kind: 'message', data: { type: 'result', id: 'a1', ok: false, error: 'No game in progress' } });
+    expect(await next()).toEqual({ kind: 'message', data: { type: 'result', id: 'a1', ok: false, error: 'No game in progress', code: 'noGameInProgress' } });
     ws.close(1000);
   });
 });

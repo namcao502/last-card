@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { LeaveRoomButton } from './LeaveRoomButton';
 import { useT } from '@/lib/i18n/context';
+import { translateServerError } from '@/lib/server-errors';
 import type { RoomMeta, SeatRow } from '@/lib/hooks/useRoom';
 
 /** The waiting-room UI, rendered inside the lobby popup on the home page. Presentational:
@@ -21,13 +22,13 @@ export function LobbyPanel({ roomId, meta, seats }: { roomId: string; meta: Room
   const deleteRoom = async () => {
     setBusy(true);
     try { await callDeleteRoom({ roomId }); navigate('/'); }
-    catch (e) { toast.error((e as { message?: string })?.message ?? t.errors.generic); setBusy(false); }
+    catch (e) { toast.error(translateServerError(e, t) || t.errors.generic); setBusy(false); }
   };
 
   const removeBot = async (botId: string) => {
     setBusy(true);
     try { await callRemoveBot({ roomId, botId }); }
-    catch (e) { toast.error((e as { message?: string })?.message ?? t.errors.generic); }
+    catch (e) { toast.error(translateServerError(e, t) || t.errors.generic); }
     finally { setBusy(false); }
   };
 

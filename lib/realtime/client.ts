@@ -1,6 +1,7 @@
+import type { ReasonDetails } from '@last-card/engine';
 import {
   CLOSE_FORBIDDEN, CLOSE_ROOM_DELETED, CLOSE_UNAUTHORIZED,
-  type Action, type ActionName, type ChatMsg, type Peek, type ServerMessage, type StateMessage,
+  type Action, type ActionName, type ChatMsg, type Peek, type ServerErrorCode, type ServerMessage, type StateMessage,
 } from '@last-card/protocol';
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'deleted' | 'unauthorized' | 'closed';
@@ -52,8 +53,9 @@ function codeFor(message: string): string | undefined {
   return undefined;
 }
 
+/** `code` is the Firebase-style key CreateJoin reads; `reasonCode`/`details` are the server's stable translation key. */
 export class RealtimeError extends Error {
-  constructor(message: string, readonly code?: string) {
+  constructor(message: string, readonly code?: string, readonly reasonCode?: ServerErrorCode, readonly details?: ReasonDetails) {
     super(message);
     this.name = 'RealtimeError';
   }
@@ -165,7 +167,7 @@ export class RoomConnection {
       case 'state': this.state = msg; this.clockOffsetMs = msg.now - Date.now(); this.emit('state', msg); break;
       case 'chat': this.addChat(msg.messages); break;
       case 'peek': this.peek = { targetId: msg.targetId, cards: msg.cards }; this.emit('peek', this.peek); break;
-      case 'result': this.settle(msg.id, msg.ok ? null : new RealtimeError(msg.error ?? 'Request failed', codeFor(msg.error ?? ''))); break;
+      case 'result': this.settle(msg.id, msg.ok ? null : new RealtimeError(msg.error ?? 'Request failed', codeFor(msg.error ?? ''), msg.code, msg.details)); break;
     }
   }
 

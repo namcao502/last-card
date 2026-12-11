@@ -1,6 +1,6 @@
 // Wire protocol shared by the web client and the Cloudflare Worker (HTTP + room WebSocket).
 import { z } from 'zod';
-import type { Card, PublicView, RuleConfig } from '@last-card/engine';
+import type { Card, PublicView, ReasonCode, ReasonDetails, RuleConfig } from '@last-card/engine';
 
 // ---- Client-facing state types (shared by client and Worker) ----------------------
 
@@ -32,6 +32,21 @@ export interface LobbyRoom {
   phase?: 'lobby' | 'playing' | 'duel' | 'bombResponse';
 }
 
+// ---- Error codes ------------------------------------------------------------------------------
+
+/** Worker-side (non-engine) error codes; engine rejections use the engine's ReasonCode. */
+export const WORKER_ERROR_CODES = [
+  'notInRoom', 'muted', 'messageEmpty', 'chatRateLimit', 'messageNotFound', 'cannotReportOwn',
+  'onlyHostMute', 'cannotMuteSelf', 'roomNotFound', 'onlyHostStart', 'onlyHostPause', 'onlyHostResume',
+  'gameAlreadyStarted', 'needTwoPlayers', 'malformedMove', 'moveForSelfOnly', 'gamePaused', 'moveRejected',
+  'noGameInProgress', 'rejoinLimit', 'spectatorLimit', 'roomFull', 'onlyHostAddBots', 'onlyHostRemoveBots',
+  'noSuchBot', 'gameNotFinished', 'onlyHostDelete', 'rateLimited', 'invalidMessage', 'internalError',
+  'signInFirst', 'signInGoogle', 'invalidJson', 'bodyNotObject', 'invalidInput', 'roomCodeUnavailable',
+  'notFound',
+] as const;
+export type WorkerErrorCode = (typeof WORKER_ERROR_CODES)[number];
+export type ServerErrorCode = ReasonCode | WorkerErrorCode;
+
 // ---- HTTP ------------------------------------------------------------------------------------
 
 /** POST /api/rooms body. Fields stay loose on purpose: the server ports createRoom's lenient coercion. */
@@ -43,7 +58,7 @@ export const createRoomRequestSchema = z.object({
 export type CreateRoomRequest = z.infer<typeof createRoomRequestSchema>;
 export interface CreateRoomResponse { code: string }
 export type LobbiesResponse = LobbyRoom[];
-export interface ErrorResponse { error: string }
+export interface ErrorResponse { error: string; code?: ServerErrorCode; details?: ReasonDetails }
 
 // ---- WebSocket: client -> server --------------------------------------------------------------
 
@@ -96,7 +111,10 @@ export interface StateMessage {
   chatMuted: string[];            // muted uids
   now: number;                    // server clock, for turn-deadline skew
 }
-export interface ResultMessage { type: 'result'; id: string; ok: boolean; error?: string }
+export interface ResultMessage {
+  type: 'result'; id: string; ok: boolean; error?: string;
+  code?: ServerErrorCode; details?: ReasonDetails;   // stable key for the client's translation
+}
 export interface PeekMessage extends Peek { type: 'peek' }
 /** First the last 50 messages, then one message per new chat line. */
 export interface ChatMessage { type: 'chat'; messages: ChatMsg[] }

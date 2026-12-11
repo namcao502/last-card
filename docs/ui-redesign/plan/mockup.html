@@ -43,7 +43,7 @@
   /* Cards: flat, big glyph, suit symbol, thick white border */
   .card { position: absolute; inset: 0; border-radius: 16px; border: 5px solid #fff; background: var(--c); color: #fff; display: grid; place-items: center; box-shadow: 0 6px 0 rgba(0,0,0,.18), 0 10px 18px rgba(0,0,0,.25); user-select: none; }
   .card .big { font-size: 54px; font-weight: 900; line-height: 1; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
-  .card .suit { position: absolute; font-size: 16px; font-weight: 900; }
+  .card .suit { position: absolute; font-size: 16px; font-weight: 900; line-height: 1.05; text-align: center; }
   .card .tl { top: 6px; left: 8px; } .card .br { bottom: 6px; right: 8px; transform: rotate(180deg); }
   .card.y { color: #3a2600; }
   .back { background: repeating-linear-gradient(135deg, var(--frame) 0 10px, color-mix(in oklab, var(--frame), #000 18%) 10px 20px); }
@@ -72,11 +72,22 @@
   .hand { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); display: flex; z-index: 6; }
   .hand .h { position: relative; width: 96px; height: 136px; margin-left: -34px; transition: transform .18s; cursor: pointer; }
   .hand .h:first-child { margin-left: 0; }
-  .hand .h:hover { transform: translateY(-14px) rotate(-2deg); z-index: 2; }
-  .hand .h.sel { transform: translateY(-26px); z-index: 3; }
+  @media (hover: hover) { .hand .h:hover { transform: translateY(-14px) rotate(-2deg); } }
+  .hand .h.sel { transform: translateY(-26px); }
   .hand .h.sel .card { box-shadow: 0 0 0 4px var(--frame2), 0 14px 24px rgba(0,0,0,.35); }
   .hand .h.off .card { filter: grayscale(.85) brightness(1.05); }
   .hand .h.off { cursor: not-allowed; }
+  /* Combo: a "+" badge on a card that can join a pair/run; tapping it opens combo mode */
+  .hand .h .plus { position: absolute; top: -12px; left: -8px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; background: var(--frame2); color: #2a1d2a; border: 3px solid #fff; font-weight: 900; font-size: 18px; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); cursor: pointer; }
+  .hand.combo .h:not(.mate):not(.sel) .card { filter: grayscale(.9) brightness(.75); }
+  .hand.combo .h:not(.mate):not(.sel) { cursor: default; }
+  .hand.combo .h.mate .card { box-shadow: 0 0 0 3px #fff, 0 0 20px var(--frame2); }
+  .combo-bar { position: absolute; left: 50%; bottom: 236px; transform: translateX(-50%); z-index: 8; display: none; gap: 8px; align-items: center; }
+  .combo-bar.show { display: flex; }
+  .combo-bar button { white-space: nowrap; border: 3px solid #fff; border-radius: 999px; padding: 8px 20px; font: inherit; font-weight: 900; cursor: pointer; }
+  .combo-bar .go { background: var(--frame2); color: #2a1d2a; font-size: 17px; }
+  .combo-bar .go:disabled { opacity: .55; cursor: not-allowed; }
+  .combo-bar .cancel { background: rgba(0,0,0,.55); color: #fff; }
 
   /* Hint pill: what can be played right now */
   .pill { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 7; background: var(--pill); border: 3px solid var(--frame2); border-radius: 999px; padding: 6px 18px; font-weight: 900; font-size: 20px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
@@ -121,6 +132,7 @@
     .arch { inset: 30px 6px 0; } .felt { inset: 52px 22px 0; }
     .hand .h { width: 74px; height: 106px; margin-left: -30px; } .card .big { font-size: 40px; }
     .slot { width: 80px; height: 112px; } .avatar { width: 50px; height: 50px; font-size: 24px; }
+    .combo-bar { bottom: 190px; } .combo-bar button { padding: 6px 14px; }
     .corner.br { top: 54px; bottom: auto; right: 118px; } .pill { font-size: 16px; padding: 4px 12px; gap: 6px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -161,6 +173,7 @@
   <div class="seat turn" id="s2" style="left:50%;top:13%"><div class="fan"></div><div class="avatar">🐼<span class="pie" id="pie"></span><span class="count">4</span></div><div class="name">Gấu Trúc</div></div>
   <div class="seat last" id="s3" style="left:84%;top:40%"><div class="fan"></div><div class="avatar">🤖<span class="count">1</span></div><div class="name">Bot 1</div></div>
 
+  <div class="combo-bar" id="comboBar"><button class="go" id="bGo">Đánh 1 lá</button><button class="cancel" id="bCancel">Huỷ</button></div>
   <div class="hand" id="hand"></div>
   <div class="pill" id="pill"></div>
   <div class="picker" id="picker">
@@ -188,11 +201,12 @@ const SUIT = { r: '♥', y: '♦', g: '♣', b: '♠', k: '★' };
 const COLORNAME = { r: 'Đỏ', y: 'Vàng', g: 'Xanh lá', b: 'Xanh dương', k: 'Đen' };
 let topCard = { c: 'r', v: '7' };
 let current = 'r';
-let hand = [{ c: 'r', v: '2' }, { c: 'g', v: '7' }, { c: 'b', v: '5' }, { c: 'y', v: '9' }, { c: 'r', v: '+2' }, { c: 'k', v: '8' }, { c: 'g', v: '⟲' }];
+let hand = [{ c: 'r', v: '2' }, { c: 'r', v: '3' }, { c: 'r', v: '4' }, { c: 'g', v: '7' }, { c: 'g', v: '7' }, { c: 'b', v: '5' }, { c: 'y', v: '9' }, { c: 'r', v: '+2' }, { c: 'k', v: '8' }, { c: 'g', v: '⟲' }];
 let selected = -1;
+let combo = null;   // indices picked in combo mode, or null when not in combo mode
 const $ = (id) => document.getElementById(id);
 
-const cardHtml = (c) => `<div class="card ${c.c === 'y' ? 'y' : ''}" style="--c:var(--${c.c})"><span class="suit tl">${SUIT[c.c]}</span><span class="big">${c.v}</span><span class="suit br">${SUIT[c.c]}</span></div>`;
+const cardHtml = (c) => `<div class="card ${c.c === 'y' ? 'y' : ''}" style="--c:var(--${c.c})"><span class="suit tl">${c.v}<br>${SUIT[c.c]}</span><span class="big">${c.v}</span><span class="suit br">${SUIT[c.c]}</span></div>`;
 const playable = (c) => c.c === 'k' || c.c === current || c.v === topCard.v;
 
 function renderSeats() {
@@ -212,9 +226,45 @@ function renderPill(mode) {
   if (mode === 'pick') { p.innerHTML = `${topCard.v} <small>HOẶC</small> ?`; return; }
   p.innerHTML = `<span class="chip" style="--c:var(--${topCard.c})">${topCard.v}</span> <small>HOẶC</small> <span class="chip" style="--c:var(--${current})">${SUIT[current]}</span> <small>HOẶC LÁ ĐEN</small>`;
 }
+/* Combo rules (simplified from classifySet): numbers of one colour; a pair = same value, a run = 3+ consecutive. */
+const num = (c) => (c.c !== 'k' && /^\d+$/.test(c.v) ? Number(c.v) : null);
+function mates(i) {
+  const a = hand[i]; const va = num(a); if (va === null) return [];
+  const same = hand.map((c, k) => k).filter((k) => k !== i && hand[k].c === a.c && num(hand[k]) !== null);
+  const pair = same.filter((k) => num(hand[k]) === va);
+  const vals = new Set(same.map((k) => num(hand[k])).concat(va));
+  let lo = va, hi = va; while (vals.has(lo - 1)) lo--; while (vals.has(hi + 1)) hi++;
+  const run = hi - lo >= 2 ? same.filter((k) => { const v = num(hand[k]); return v >= lo && v <= hi && v !== va; }) : [];
+  return [...new Set([...pair, ...run])];
+}
+function classify(idx) {
+  const cs = idx.map((k) => hand[k]); const vs = cs.map(num).sort((x, y) => x - y);
+  if (cs.length === 1) return { ok: playable(cs[0]), label: 'Đánh 1 lá' };
+  if (vs.includes(null) || cs.some((c) => c.c !== cs[0].c)) return { ok: false, label: 'Không hợp lệ' };
+  const lead = cs.find((c) => num(c) === vs[0]);
+  if (cs.length === 2) return vs[0] === vs[1] ? { ok: playable(lead), label: 'Đánh đôi' } : { ok: false, label: 'Chọn thêm lá để thành sảnh' };
+  const run = vs.every((v, k) => k === 0 || v === vs[k - 1] + 1);
+  return run ? { ok: playable(lead), label: `Đánh sảnh ${cs.length} lá` } : { ok: false, label: 'Sảnh phải liên tiếp' };
+}
+/* Overlap the hand tighter as it grows so it always fits the stage width. */
+function fitHand() {
+  const els = [...document.querySelectorAll('.hand .h')]; if (els.length < 2) return;
+  const w = els[0].offsetWidth; const avail = Math.min($('felt').offsetWidth, window.innerWidth) - 24;
+  const step = Math.min(w * 0.66, (avail - w) / (els.length - 1));
+  els.slice(1).forEach((el) => { el.style.marginLeft = `${step - w}px`; });
+}
 function renderHand() {
-  $('hand').innerHTML = hand.map((c, i) => `<div class="h ${playable(c) ? '' : 'off'} ${i === selected ? 'sel' : ''}" data-i="${i}">${cardHtml(c)}</div>`).join('');
+  const pool = combo ? new Set(combo.flatMap((k) => [k, ...mates(k)])) : null;
+  $('hand').classList.toggle('combo', !!combo);
+  $('hand').innerHTML = hand.map((c, i) => {
+    const cls = ['h', playable(c) || (pool && pool.has(i)) ? '' : 'off', combo && combo.includes(i) ? 'sel' : '', pool && pool.has(i) && !combo.includes(i) ? 'mate' : ''].join(' ');
+    const plus = !combo && playable(c) && mates(i).length ? '<span class="plus" title="Đánh kèm lá khác">+</span>' : '';
+    return `<div class="${cls}" data-i="${i}">${plus}${cardHtml(c)}</div>`;
+  }).join('');
+  fitHand();
   $('drawTag').hidden = hand.some(playable);
+  $('comboBar').classList.toggle('show', !!combo);
+  if (combo) { const r = classify(combo); $('bGo').textContent = r.label; $('bGo').disabled = !r.ok; }
 }
 
 /* Card flight: from a source rect to the discard slot, tilted, then a puff on landing. */
@@ -248,12 +298,34 @@ function playMine(i) {
     current = c.c; renderTop(); renderPill(); renderHand();
   });
 }
+/* Several cards: each flies in turn, lowest first, so the run's highest card ends on top. */
+function playSet(idx) {
+  const order = [...idx].sort((a, b) => num(hand[a]) - num(hand[b]));
+  const items = order.map((k) => ({ c: hand[k], from: document.querySelector(`.h[data-i="${k}"]`).getBoundingClientRect() }));
+  hand = hand.filter((_, k) => !idx.includes(k)); combo = null; renderHand();
+  items.forEach((it, n) => setTimeout(() => fly(it.c, it.from, () => {
+    topCard = it.c; current = it.c.c; renderTop();
+    if (n === items.length - 1) { renderPill(); renderHand(); if (items.length >= 3) cheer(); }
+  }), n * 140));
+}
+const nudge = (h) => h.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 220);
 $('hand').addEventListener('click', (e) => {
   const h = e.target.closest('.h'); if (!h) return;
   const i = Number(h.dataset.i);
-  if (!playable(hand[i])) { h.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 220); return; }
+  if (e.target.closest('.plus')) { combo = [i]; renderHand(); return; }
+  if (combo) {
+    if (combo.includes(i)) combo = combo.filter((k) => k !== i);
+    else if (h.classList.contains('mate')) combo = [...combo, i];
+    else { nudge(h); return; }
+    if (combo.length === 0) combo = null;
+    renderHand(); return;
+  }
+  if (!playable(hand[i])) { nudge(h); return; }
   playMine(i);
 });
+window.addEventListener('resize', fitHand);
+$('bGo').onclick = () => { if (combo && classify(combo).ok) playSet(combo); };
+$('bCancel').onclick = () => { combo = null; renderHand(); };
 $('picker').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   current = b.dataset.c; topCard = { ...topCard, c: 'k' }; $('picker').classList.remove('open');
@@ -287,7 +359,7 @@ $('bWin').onclick = () => {
 $('bAgain').onclick = () => $('victory').classList.remove('show');
 $('bChat').onclick = () => $('drawer').classList.add('open');
 $('bClose').onclick = () => $('drawer').classList.remove('open');
-$('bSort').onclick = () => { const order = 'rygbk'; hand.sort((a, b) => order.indexOf(a.c) - order.indexOf(b.c)); selected = -1; renderHand(); };
+$('bSort').onclick = () => { const order = 'rygbk'; hand.sort((a, b) => order.indexOf(a.c) - order.indexOf(b.c)); selected = -1; combo = null; renderHand(); };
 document.querySelectorAll('.toolbar [data-theme]').forEach((b) => b.onclick = () => {
   document.body.dataset.theme = b.dataset.theme;
   document.querySelectorAll('.toolbar [data-theme]').forEach((x) => x.classList.toggle('on', x === b));

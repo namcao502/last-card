@@ -83,6 +83,12 @@
   .seat .fan i { position: absolute; width: 30px; height: 42px; left: -15px; top: -48px; border-radius: 5px; background: var(--ivory); padding: 2px; box-shadow: var(--lift); transform-origin: 50% 120%; }
   .seat .fan i::after { content: ""; position: absolute; inset: 2px; border-radius: 3px; background: repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.18) 3px 4px), var(--frame); }
   .avatar { position: relative; width: 64px; height: 64px; border-radius: 50%; margin: 0 auto; background: var(--ivory); box-shadow: 0 0 0 4px var(--frame2), inset 0 0 0 1px rgba(0,0,0,.15), 0 8px 14px -6px rgba(0,0,0,.5); display: grid; place-items: center; font-size: 32px; }
+  /* Ink-drawn portrait (DiceBear, CC0) cropped into the paper disc */
+  .avatar .clip { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+  /* Zoom so the face, not the half body, fills the disc */
+  .avatar .pic { width: 100%; height: 100%; transform: scale(1.5) translateY(12%); }
+  body[data-av="open-peeps"] .avatar .pic { transform: scale(1.15) translateY(4%); }
+  .seat .name .bot { font: 700 9px var(--sans); font-style: normal; letter-spacing: .08em; padding: 0 4px; border-radius: 3px; background: var(--ink); color: var(--ivory); vertical-align: 1px; }
   .seat.turn .avatar { box-shadow: 0 0 0 4px var(--ivory), 0 0 0 7px var(--frame2), 0 0 22px var(--frame2); }
   .seat .name { display: inline-block; margin-top: 8px; padding: 1px 8px; border-radius: 4px; background: var(--ivory); box-shadow: var(--lift); font-size: 12px; font-weight: 600; }
   .seat .count { position: absolute; right: -8px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--ink); color: var(--ivory); font: 700 12px/22px var(--sans); box-shadow: 0 0 0 2px var(--ivory); }
@@ -201,6 +207,7 @@
 </div>
 
 <details class="toolbar" id="toolbar"><summary>Mockup</summary>
+  <span>Avatar</span><button data-av="notionists" class="on">Notionists</button><button data-av="open-peeps">Open Peeps</button>
   <span>Chủ đề</span><button data-theme="sunset" class="on">Hoàng hôn</button><button data-theme="night">Đêm</button><button data-theme="tea">Quán trà</button>
   <span>Thử</span><button id="bOpp">Đối thủ đánh</button><button id="bWild">Thêm lá đen</button><button id="bStack">Bị +4</button><button id="bHit">Lá đánh cả bàn</button><button id="bWin">Thắng</button>
 </details>
@@ -230,9 +237,9 @@
     <div class="slot" id="discard"></div>
   </div>
 
-  <div class="seat" id="s1" style="left:16%;top:40%"><div class="fan"></div><div class="avatar">🦊<span class="count">6</span></div><div class="name">Cáo Lửa</div></div>
-  <div class="seat turn" id="s2" style="left:50%;top:13%"><div class="fan"></div><div class="avatar">🐼<span class="pie" id="pie"></span><span class="count">4</span></div><div class="name">Gấu Trúc</div></div>
-  <div class="seat last" id="s3" style="left:84%;top:40%"><div class="fan"></div><div class="avatar">🤖<span class="count">1</span></div><div class="name">Bot 1</div></div>
+  <div class="seat" id="s1" style="left:16%;top:40%"><div class="fan"></div><div class="avatar"><span class="clip"><img class="pic" data-seed="Cao Lua" alt=""></span><span class="count">6</span></div><div class="name">Minh</div></div>
+  <div class="seat turn" id="s2" style="left:50%;top:13%"><div class="fan"></div><div class="avatar"><span class="clip"><img class="pic" data-seed="Gau Truc" alt=""></span><span class="pie" id="pie"></span><span class="count">4</span></div><div class="name">Lan</div></div>
+  <div class="seat last" id="s3" style="left:84%;top:40%"><div class="fan"></div><div class="avatar"><span class="clip"><img class="pic" data-seed="Bot 1" alt=""></span><span class="count">1</span></div><div class="name">Bot 1 <em class="bot">BOT</em></div></div>
 
   <div class="combo-bar" id="comboBar"><button class="pbtn go" id="bMulti">+ Đánh nhiều lá</button><button class="pbtn go" id="bGo">Đánh 1 lá</button><button class="pbtn" id="bCancel">Huỷ</button></div>
   <div class="hand" id="hand"></div>
@@ -255,19 +262,19 @@
 <aside class="drawer" id="drawer">
   <header><button class="tab on">Lịch sử</button><button class="tab">Chat</button><span style="flex:1"></span><button class="pbtn" id="bClose" style="height:34px">Đóng</button></header>
   <div class="log">
-    <p>🦊 Cáo Lửa đánh <b style="color:var(--r)">7 ♥</b></p>
-    <p>🐼 Gấu Trúc đánh <b style="color:var(--g)">+2 ♣</b></p>
-    <div class="sub">🤖 Bot 1 bốc 2 lá</div>
-    <p>🤖 Bot 1 đánh <b style="color:var(--g)">5 ♣</b>, còn 1 lá!</p>
+    <p>Minh đánh <b style="color:var(--r)">7 ♥</b></p>
+    <p>Lan đánh <b style="color:var(--g)">+2 ♣</b></p>
+    <div class="sub">Bot 1 bốc 2 lá</div>
+    <p>Bot 1 đánh <b style="color:var(--g)">5 ♣</b>, còn 1 lá!</p>
   </div>
   <div class="chat"><input placeholder="Nhắn gì đó..."><button class="pbtn go">Gửi</button></div>
 </aside>
 
 <div class="victory" id="victory"><div class="box">
   <div class="stars" id="stars"></div>
-  <div class="avatar who">🐼</div>
-  <div class="ribbon">Gấu Trúc thắng!</div>
-  <div class="next">Ván tiếp theo<div class="row"><div class="avatar">🦊</div><div class="avatar">🐼</div><div class="avatar">🤖</div><div class="avatar">🙂</div></div></div>
+  <div class="avatar who"><span class="clip"><img class="pic" data-seed="Gau Truc" alt=""></span></div>
+  <div class="ribbon">Lan thắng!</div>
+  <div class="next">Ván tiếp theo<div class="row"><div class="avatar"><span class="clip"><img class="pic" data-seed="Cao Lua" alt=""></span></div><div class="avatar"><span class="clip"><img class="pic" data-seed="Gau Truc" alt=""></span></div><div class="avatar"><span class="clip"><img class="pic" data-seed="Bot 1" alt=""></span></div><div class="avatar"><span class="clip"><img class="pic" data-seed="Ban" alt=""></span></div></div></div>
   <div class="acts"><button class="pbtn" id="bLeave">Về sảnh</button><button class="pbtn go" id="bAgain">Ván mới</button></div>
 </div></div>
 <script>
@@ -455,6 +462,14 @@ setInterval(() => {
   const left = 30 - ((Date.now() - t0) / 1000) % 30; const pie = $('pie');
   pie.style.setProperty('--p', `${(left / 30) * 100}%`); pie.classList.toggle('warn', left < 5);
 }, 200);
+/* Avatars: one seed per player, same drawing every time. The app would bundle @dicebear/core instead of the API. */
+function setAvatars(style) {
+  document.querySelectorAll('img.pic').forEach((img) => { img.src = `https://api.dicebear.com/10.x/${style}/svg?seed=${encodeURIComponent(img.dataset.seed)}`;
+  document.body.dataset.av = style; });
+  document.querySelectorAll('.toolbar [data-av]').forEach((x) => x.classList.toggle('on', x.dataset.av === style));
+}
+document.querySelectorAll('.toolbar [data-av]').forEach((b) => b.onclick = () => setAvatars(b.dataset.av));
+setAvatars('notionists');
 $('toolbar').open = window.innerWidth > 640;
 renderSeats(); renderTop(); renderPill(); renderHand();
 </script>

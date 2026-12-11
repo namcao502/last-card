@@ -365,7 +365,7 @@ export function GameTable() {
               disabled={!myTurn || eliminated || !!pendingPlay}
               onClick={() => submit({ type: 'draw', playerId: myId })}
               aria-label={pub.pending ? `draw ${pub.pending.total}` : 'draw a card'}
-              className="relative h-28 w-20 rounded-xl transition-transform duration-150 enabled:hover:brightness-110 enabled:active:scale-95 disabled:opacity-60"
+              className="relative h-[106px] w-[74px] sm:h-[136px] sm:w-24 rounded-xl transition-transform duration-150 enabled:hover:brightness-110 enabled:active:scale-95 disabled:opacity-60"
             >
               {[2, 1, 0].map((i) => (
                 <CardBack key={i} className="absolute inset-0" style={{ transform: `translate(${i * 2}px, ${i * 2}px)` }} />
@@ -376,7 +376,7 @@ export function GameTable() {
             </button>
             <div className="flex flex-col items-center gap-1">
               {/* Fanned discard pile: older cards scattered underneath, newest on top flies in from the hand. */}
-              <div data-testid="discard-pile" className="relative h-28 w-20">
+              <div data-testid="discard-pile" className="relative h-[106px] w-[74px] sm:h-[136px] sm:w-24">
                 {pileView.map((entry, i) => {
                   const c = entry.card;
                   const isTop = i === pileView.length - 1;

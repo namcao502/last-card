@@ -10,3 +10,9 @@
 - **Quyết định:** Exit của practice là viên cố định góc trên trái. Ngăn kéo luôn mounted (inert khi đóng) để đếm chưa đọc; badge chỉ ở nút chat. `cheerKey` tăng khi mình đánh ≥ 3 lá. `useIsDesktop` không còn ai dùng (để lại).
 - **Rủi ro:** `e2e/online.spec.ts` sửa phần chat (badge trên nút, Esc trước khi resize) nhưng chưa chạy (cần emulator) - chạy ở task 8. Toast sonner góc dưới phải đè nút ngăn kéo - xử lý ở task 8.
 - Verify: typecheck, lint, test:web 61/61, test:e2e 41/41 PASS.
+
+## Task 3: Card face and back
+- **Quyết định:** lá không có giá trị (lá icon) vẫn hiện chất ở góc như mockup. `CARD_SIZE` export từ `CardBack.tsx`, GameCard và hai chồng bài dùng chung.
+- **Lệch:** test practice về lá mờ giờ kiểm `data-dimmed` + filter `grayscale` (bỏ assert "không có brightness").
+- **Còn lại (task 8):** góc dưới phải xoay 180° làm "6" đọc thành "9" - cần gạch dưới 6/9.
+- Verify: typecheck, lint, test:web 61/61, test:e2e 41/41 PASS.

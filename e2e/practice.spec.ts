@@ -66,7 +66,7 @@ test('the hand is a single row that scrolls sideways on a narrow screen', async 
   expect(scrollWidth).toBeGreaterThan(clientWidth);
 });
 
-test('an unplayable card is darkened by an overlay: opaque, no filter', async ({ page }) => {
+test('an unplayable card is greyed by a filter and stays opaque', async ({ page }) => {
   await startPractice(page);
   const card = unplayableCard(page).first();
   await expect(card).toBeVisible();
@@ -76,8 +76,8 @@ test('an unplayable card is darkened by an overlay: opaque, no filter', async ({
   });
   // Opaque, so overlapping hand cards never show through each other.
   expect(style.opacity).toBe(1);
-  expect(style.filter).not.toMatch(/brightness|saturate/);
-  await expect(card.getByTestId('card-dim')).toBeVisible();
+  await expect(card).toHaveAttribute('data-dimmed', 'true');
+  expect(await card.evaluate((el) => getComputedStyle(el).filter)).toMatch(/grayscale/);
 });
 
 test.describe('sound', () => {

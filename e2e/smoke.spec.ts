@@ -105,8 +105,13 @@ test.describe('Practice vs bots', () => {
   test('/practice starts a local game and the draw button works', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'Play vs bots' }).click();
-    await expect(page).toHaveURL(/\/practice$/);
+    await expect(page).toHaveURL(/\?practice/);
+    await expect(page.getByRole('group', { name: 'Number of bots' })).toBeVisible();
+    await page.getByRole('button', { name: '2', exact: true }).click();
+    await page.getByRole('button', { name: 'Fast' }).click();
     await page.getByRole('button', { name: 'Start' }).click();
+    await expect(page).toHaveURL(/\/practice\?bots=2&speed=fast/);
+    await expect(page.getByTestId('hand-card')).toHaveCount(7);
     const draw = page.getByRole('button', { name: /^draw/ });
     await expect(draw).toBeVisible();
     await expect(draw).toBeEnabled({ timeout: 20_000 });

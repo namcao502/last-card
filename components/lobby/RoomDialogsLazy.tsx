@@ -9,7 +9,7 @@ const RoomDialogs = lazy(() => import('./RoomDialogs').then((m) => ({ default: m
 export function RoomDialogsLazy() {
   const [params] = useSearchParams();
   const rooms = ONLINE_ENABLED && (params.has('create') || params.has('browse') || params.has('join') || params.has('room'));
-  const active = rooms || params.has('rules');
+  const active = rooms || params.has('rules') || params.has('practice');
   return active ? (
     <Suspense fallback={null}>
       <RoomDialogs />

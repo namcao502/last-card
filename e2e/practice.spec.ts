@@ -4,7 +4,7 @@ import { clickCard } from './helpers/card-point';
 
 // Practice mode (local engine + bots, no backend). A fixed seed makes the deal reproducible:
 // seed e2e-4 with 1 bot deals 'you' the first turn, 7 cards, exactly one playable (a plain number).
-const PRACTICE_URL = '/practice?seed=e2e-4&bots=1';
+const PRACTICE_URL = '/practice?seed=e2e-4&bots=1&speed=fast';
 const SCREENS_DIR = 'test-results/screens';
 
 const handCards = (page: Page): Locator => page.getByTestId('hand-card');
@@ -15,9 +15,6 @@ const unplayableCard = (page: Page): Locator => page.locator('[data-testid="hand
 
 async function startPractice(page: Page): Promise<void> {
   await page.goto(PRACTICE_URL);
-  // The picker still shows; bots=1 comes from the query.
-  await expect(page.getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Start' }).click();
   await expect(handCards(page)).toHaveCount(7);
   await expect(drawPile(page)).toBeEnabled();
 }
@@ -40,7 +37,7 @@ test('playing a card removes it from the hand at once and puts it on the discard
 
   await card.click();
 
-  // The card shows on the pile at once; the hand's exit animation (~650ms) ends before the 900ms bot delay,
+  // The card shows on the pile at once; the hand's exit animation (~650ms) ends before the bot's first move (>=1400ms at fast speed),
   // so a count of 6 inside that window is our own optimistic play, not a bot move.
   await expect(page.getByTestId('discard-pile').getByRole('button', { name: `${label} details` })).toBeVisible({ timeout: 300 });
   await expect(handCards(page)).toHaveCount(6, { timeout: 850 });
@@ -73,8 +70,7 @@ test('tapping an unplayable card shows the not-playable toast and keeps the hand
 
 // Seed combo-3 (1 bot): my turn first, and the hand holds a pair (two Blue 10s).
 test('combo mode: enter, pick a mate, the play button follows, Cancel exits', async ({ page }) => {
-  await page.goto('/practice?seed=combo-3&bots=1');
-  await page.getByRole('button', { name: 'Start' }).click();
+  await page.goto('/practice?seed=combo-3&bots=1&speed=fast');
   await expect(handCards(page)).toHaveCount(7);
   await expect(drawPile(page)).toBeEnabled();
 
@@ -172,7 +168,6 @@ test.describe('sound', () => {
     expect(await oscStarts(page)).toBe(muted);
 
     await page.reload();
-    await page.getByRole('button', { name: 'Start' }).click();
     await expect(drawPile(page)).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Turn sound on' })).toBeVisible();
     await drawPile(page).click();

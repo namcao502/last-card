@@ -214,6 +214,10 @@ export const en = {
   practice: {
     title: 'Practice vs bots',
     botCountLabel: 'Number of bots',
+    speedLabel: 'Bot speed',
+    speedSlow: 'Slow',
+    speedNormal: 'Normal',
+    speedFast: 'Fast',
     start: 'Start',
     exit: 'Exit',
     playAgain: 'Play again',

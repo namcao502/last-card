@@ -181,6 +181,7 @@ export const vi: Dict = {
   },
   roundEnd: {
     gameOver: 'Kết thúc ván',
+    victory: 'Chiến thắng!',
     winnerDecided: 'Đã có người thắng',
     backToLobby: 'Về sảnh',
     wins: (name: string) => `${name} thắng!`,

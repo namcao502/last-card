@@ -47,10 +47,14 @@ export function GameCard({ card, selected, playable, dimmed, small, onClick, onI
   const value = faceText(card);
   const corner = !small && hasCorners(card) ? value : '';
 
+  // 6 and 9 read the same upside down, so the corner value is underlined.
+  const underline = card.kind === 'number' && (card.value === 6 || card.value === 9);
   const suit = CARD_SUITS[card.color];
   const cornerMark = (
     <span className="flex flex-col items-center text-[15px] font-black leading-[1.05]">
-      {corner && <Glyph text={corner} />}
+      {corner && (
+        <span className={cn(underline && 'underline decoration-2 underline-offset-2')}><Glyph text={corner} /></span>
+      )}
       <Glyph text={suit} />
     </span>
   );

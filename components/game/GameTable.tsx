@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from './GameCard';
 import { cardInfo } from '@/lib/card-info';
 import { GameLog } from './GameLog';
-import { RoundEndDialog } from './RoundEndDialog';
+import { VictoryOverlay } from './VictoryOverlay';
 import { useT } from '@/lib/i18n/context';
 import { ServerError, translateServerError } from '@/lib/server-errors';
 import { playSound } from '@/lib/sound';
@@ -19,6 +19,7 @@ import { Seats, opponentOrder } from './table/Seats';
 import { archSeatPos, avatarFor } from './table/layout';
 import { Hand } from './table/Hand';
 import { Tray, type PileEntry } from './table/Tray';
+import { Confetti } from './table/Effects';
 import { HintPill } from './table/HintPill';
 import { hintFor } from './table/hint';
 import { Stage } from './table/Stage';
@@ -53,7 +54,7 @@ export function GameTable() {
   const [inspect, setInspect] = useState<Card | null>(null);
   const [pauseBusy, setPauseBusy] = useState(false);
   const [theme, setTheme] = useTableTheme();
-  // Bumped on a 3+ card play so the mascot cheers.
+  // Bumped on a 3+ card play or an x2 set so the mascot cheers (a winner adds one more).
   const [cheerKey, setCheerKey] = useState(0);
   // Id of the hand card currently being dragged toward the table (HTML5 drag-and-drop, desktop).
   const [dragId, setDragId] = useState<string | null>(null);
@@ -109,7 +110,9 @@ export function GameTable() {
     if (drawnPlayableCardId) return;
     if (!ACTIONABLE_PHASES.includes(pub.phase)) return;
     if (hand.length === 0 || hand.some((c) => isCardPlayable(c, pub, drawnPlayableCardId))) return;
-    const key = `${pub.turnId}:${pub.turnDeadline ?? ''}`;
+    // Practice has no turnDeadline, so the newest log seq tells one turn from the next.
+    const logArr = (Array.isArray(pub.log) ? pub.log : Object.values(pub.log ?? {})) as LogEntry[];
+    const key = `${pub.turnId}:${pub.turnDeadline ?? ''}:${logArr.at(-1)?.seq ?? ''}`;
     if (autoDrewRef.current === key) return;
     const timer = setTimeout(() => {
       autoDrewRef.current = key;
@@ -211,7 +214,7 @@ export function GameTable() {
     if (move.type === 'play') {
       const cards = move.cardIds.map((id) => hand.find((c) => c.id === id)).filter(Boolean) as Card[];
       setPendingPlay({ cardIds: move.cardIds, cards });
-      if (cards.length >= 3) setCheerKey((k) => k + 1);
+      if (cards.length >= 3 || cards.some((c) => c.kind === 'mult')) setCheerKey((k) => k + 1);
     }
     try { await submitMove(move); }
     catch (e) {
@@ -289,7 +292,8 @@ export function GameTable() {
       </>
     )
     : null;
-  const hint = hintFor(pub);
+  const pickingColor = !!draft && (needsColor(draft.effective) || draft.lead.kind === 'recycle') && !draft.chosenColor;
+  const hint = pickingColor ? { kind: 'pickColor' as const, top: pub.discardTop } : hintFor(pub);
   const hintMessage = hint.kind === 'duel' && pub.duel
     ? t.game.duel(seatName(seats, pub.duel.challengerId), seatName(seats, pub.duel.opponentId), seatName(seats, pub.turnId))
     : hint.kind === 'bomb'
@@ -334,9 +338,8 @@ export function GameTable() {
     <MotionConfig reducedMotion="user">
     <LayoutGroup>
     <div data-table-theme={theme} className="relative h-dvh overflow-hidden">
-    <Stage accent={colorHex(pub.currentColor)} cheerKey={cheerKey} overlay={overlay}>
+    <Stage accent={colorHex(pub.currentColor)} cheerKey={cheerKey + (winnerId ? 1 : 0)} overlay={overlay}>
         <div aria-live="polite" aria-atomic="true" className="sr-only">{liveMessage}</div>
-        <RoundEndDialog key={meta.phase === 'gameOver' ? 'over' : 'live'} meta={meta} seats={seats} winnerId={pub.winnerId} />
 
         {/* Spacer: the seats and tray are drawn in the overlay above. */}
         <div className="min-h-0 flex-1" />
@@ -381,6 +384,9 @@ export function GameTable() {
         />
         </div>
     </Stage>
+    {/* Outside the Stage: its transformed box would clip a fixed full-screen layer. */}
+    <VictoryOverlay key={meta.phase === 'gameOver' ? 'over' : 'live'} meta={meta} seats={seats} winnerId={pub.winnerId} />
+    {winnerId && <Confetti key={winnerId} />}
 
     <CornerControls
       roomCode={mode === 'online' ? meta.code : undefined}

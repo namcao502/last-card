@@ -31,3 +31,13 @@
 - **Lệch:** phiên bị ngắt giữa task; phần còn lại làm ở main thread: nút "+" chọn sẵn lá của nó (theo mockup) thay vì vào chế độ ghép rỗng; spec online bấm vào dải lá còn lộ (`position {x:10,y:40}`) vì tay chồng sát; spec chat chờ nút `Open chat` thay vì tab Chat (nằm trong ngăn kéo đóng).
 - **Quyết định:** Toaster chuyển `top-center` (main.tsx) - ở góc dưới phải nó che nút Gửi trong ngăn kéo và nút chat (spec mute fail vì vậy). Test practice dùng seed `combo-3`.
 - Verify: typecheck, lint, test:e2e 45/45, test:e2e:gameplay 8/8 PASS.
+
+## Task 7: Color diamond and effects
+- **Quyết định:** `Overlay` thêm `backdropClass/boxClass/boxStyle` để hình thoi dùng lại focus trap + Esc; `Tray` có `data-testid="tray"` để hình thoi đo vị trí. Hint `pickColor` mang thêm `top`. Linh vật nhảy khi có lá `mult` (x2) hoặc có người thắng (`cheerKey + (winnerId ? 1 : 0)`).
+- **Còn lại:** trên mobile hình thoi đè nhẹ ghế đối thủ trên đỉnh.
+
+## Task 8: Victory overlay and polish
+- **Lệch:** VictoryOverlay + Confetti render ngoài `Stage` (box transform của Stage làm lớp `fixed` bị cắt trong khung). Nút chính đổi sang kiểu viên vàng `--frame2` (outline cũ quá mờ). Người bị loại hiện "out" thay vì số lá.
+- **Sửa lỗi có sẵn:** auto-draw trong practice chỉ chạy 1 lần/ván vì key `turnId:turnDeadline` (practice không có deadline) - thêm `seq` của log mới nhất vào key. Lộ ra khi cho máy tự chơi tới màn thắng.
+- Gạch dưới 6/9 ở cả hai góc lá.
+- Verify: typecheck (web + worker), lint, test:engine 179, test:web 61, test:worker 63, test:e2e 45, test:e2e:gameplay 8 PASS.

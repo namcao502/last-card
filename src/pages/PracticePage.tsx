@@ -46,8 +46,9 @@ export function PracticePage() {
 
   return (
     <PracticeGameSource botCount={botCount} myName={nickname.trim() || t.practice.you} seed={seed}>
-      <div className="mx-auto flex max-w-5xl justify-end px-4 pt-4">
-        <Link to="/" className={buttonVariants({ variant: 'outline', size: 'sm' })}>{t.practice.exit}</Link>
+      {/* Top-left corner: the practice table has no room code there. */}
+      <div className="fixed left-3 top-3 z-40">
+        <Link to="/" className={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' bg-black/40 text-white hover:bg-black/60 hover:text-white'}>{t.practice.exit}</Link>
       </div>
       <GameTable />
     </PracticeGameSource>

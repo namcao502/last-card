@@ -206,3 +206,17 @@
     @apply font-heading;
   }
 }
+/* Game table themes: stage frame, felt, hint pill and backdrop gradient. */
+[data-table-theme="sunset"] { --bg1: #ffb38a; --bg2: #ff7a8a; --bg3: #6b5ca5; --frame: #e8505b; --frame2: #f7c548; --felt: #3d2b3d; --felt2: #2a1d2a; --ink: #fff7ec; --pill: #2a1d2a; }
+[data-table-theme="neon"] { --bg1: #0f0c29; --bg2: #302b63; --bg3: #24243e; --frame: #7b2ff7; --frame2: #00e5ff; --felt: #15122e; --felt2: #0b0920; --ink: #eaf6ff; --pill: #0b0920; }
+[data-table-theme="tea"] { --bg1: #f3e9d2; --bg2: #e6cfa7; --bg3: #b98b5e; --frame: #8c5a3c; --frame2: #e6b655; --felt: #2f4a3a; --felt2: #22362a; --ink: #fffaf0; --pill: #22362a; }
+
+@keyframes table-cloud-drift { from { transform: translateX(-10vw); } to { transform: translateX(110vw); } }
+@keyframes mascot-bob { 50% { transform: translateX(-50%) translateY(-6px) rotate(-3deg); } }
+@keyframes mascot-cheer { 30% { transform: translateX(-50%) translateY(-22px) scale(1.15) rotate(8deg); } }
+.table-cloud { animation: table-cloud-drift 30s linear infinite; }
+.table-mascot { animation: mascot-bob 2.4s ease-in-out infinite; }
+.table-mascot-cheer { animation: mascot-cheer 0.7s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .table-cloud, .table-mascot, .table-mascot-cheer { animation: none; }
+}

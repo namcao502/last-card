@@ -1,16 +1,17 @@
 // Online-only table pieces. GameTable loads this module lazily so /practice never pulls Firebase.
 import type { ComponentProps } from 'react';
-import { useIsDesktop } from '@/lib/hooks/useMediaQuery';
 import { LeaveRoomButton } from '@/components/lobby/LeaveRoomButton';
 import { ConnectionBanner } from './ConnectionBanner';
 import { SidePanel } from './SidePanel';
-import { MobileSheet } from './MobileSheet';
 
-type ChatProps = Omit<ComponentProps<typeof SidePanel>, 'visible' | 'onUnreadChange' | 'className'>;
+type DrawerProps = Omit<ComponentProps<typeof SidePanel>, 'visible' | 'onUnreadChange' | 'className' | 'defaultTab'> & {
+  open: boolean;
+  onUnreadChange: (unread: number) => void;
+};
 
-export function OnlineChat(props: ChatProps) {
-  const isDesktop = useIsDesktop();
-  return isDesktop ? <SidePanel {...props} /> : <MobileSheet {...props} />;
+/** Chat/history panel filling the table drawer; stays mounted while closed so unread keeps counting. */
+export function OnlineDrawer({ open, onUnreadChange, ...props }: DrawerProps) {
+  return <SidePanel {...props} visible={open} onUnreadChange={onUnreadChange} className="h-full" defaultTab="chat" />;
 }
 
 export { LeaveRoomButton, ConnectionBanner };

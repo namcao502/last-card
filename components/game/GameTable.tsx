@@ -14,21 +14,22 @@ import { RoundTable } from './RoundTable';
 import { RoundEndDialog } from './RoundEndDialog';
 import { useT } from '@/lib/i18n/context';
 import { ServerError, translateServerError } from '@/lib/server-errors';
-import { LanguageToggle } from '@/components/LanguageToggle';
-import { SoundToggle } from './SoundToggle';
 import { playSound } from '@/lib/sound';
 import { Overlay, Picker, PlaySelectedButton } from './table/primitives';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
 import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending-play';
-import { TurnTimerPill, TurnTimerBar } from './table/TurnTimer';
+import { TurnTimerPill } from './table/TurnTimer';
+import { Stage } from './table/Stage';
+import { CornerControls } from './table/CornerControls';
+import { TableDrawer } from './table/TableDrawer';
+import { useTableTheme } from '@/lib/theme';
 import {
   ACTIONABLE_PHASES, DISCARD_PILE_MAX, compareHand,
   isCardPlayable, colorHex, seatName, scatter, describedCard, type PlayDraft,
 } from './table/helpers';
 
 // Online-only pieces pull in the Firebase SDKs; load them only when mode === 'online'.
-const OnlineChat = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.OnlineChat })));
-const LeaveRoomButton = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.LeaveRoomButton })));
+const OnlineDrawer = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.OnlineDrawer })));
 const ConnectionBanner = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.ConnectionBanner })));
 
 const PILE_SPRING = { type: 'spring', stiffness: 260, damping: 26 } as const;
@@ -50,6 +51,9 @@ export function GameTable() {
   // a card whose effect the player is inspecting
   const [inspect, setInspect] = useState<Card | null>(null);
   const [pauseBusy, setPauseBusy] = useState(false);
+  const [theme, setTheme] = useTableTheme();
+  // Bumped on a 3+ card play so the mascot cheers.
+  const [cheerKey, setCheerKey] = useState(0);
   // Id of the hand card currently being dragged toward the table (HTML5 drag-and-drop, desktop).
   const [dragId, setDragId] = useState<string | null>(null);
 
@@ -207,6 +211,7 @@ export function GameTable() {
     if (move.type === 'play') {
       const cards = move.cardIds.map((id) => hand.find((c) => c.id === id)).filter(Boolean) as Card[];
       setPendingPlay({ cardIds: move.cardIds, cards });
+      if (cards.length >= 3) setCheerKey((k) => k + 1);
     }
     try { await submitMove(move); }
     catch (e) {
@@ -307,66 +312,31 @@ export function GameTable() {
   return (
     <MotionConfig reducedMotion="user">
     <LayoutGroup>
-    <div className="mx-auto grid w-full max-w-5xl gap-4 px-4 py-6 lg:grid-cols-[1fr_300px]">
-      <div className="min-w-0 space-y-4">
+    <div data-table-theme={theme} className="relative h-dvh overflow-hidden">
+    <Stage accent={colorHex(pub.currentColor)} cheerKey={cheerKey}>
         <div aria-live="polite" aria-atomic="true" className="sr-only">{liveMessage}</div>
         {mode === 'online'
           ? <Suspense fallback={null}><ConnectionBanner eliminated={!!eliminated} /></Suspense>
           : eliminated && <div className="rounded-lg bg-muted px-4 py-2 text-center text-sm font-semibold">{t.game.audienceBanner}</div>}
         <RoundEndDialog key={meta.phase === 'gameOver' ? 'over' : 'live'} meta={meta} seats={seats} winnerId={pub.winnerId} />
 
-        {/* Paused overlay: blocks the table for everyone; only the host can resume. */}
-        {meta.paused && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-            <div className="max-w-sm rounded-xl border bg-card p-6 text-center">
-              <h3 className="text-lg font-bold">{t.game.pausedTitle}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{t.game.pausedByHost}</p>
-              <div className="mt-4 flex flex-col gap-2">
-                {isHost && (
-                  <Button size="lg" disabled={pauseBusy} onClick={() => togglePause(false)}>{t.game.resume}</Button>
-                )}
-                <Button size="lg" variant="outline" onClick={() => navigate('/')}>{t.common.backToHome}</Button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Your-turn banner: a bright, pulsing bar so the active player can't miss it. */}
-        {!eliminated && myTurn && !meta.paused && ACTIONABLE_PHASES.includes(pub.phase) && (
-          <div className="play-ready play-ready-inset relative overflow-hidden rounded-lg bg-lc-yellow px-4 py-2 text-center text-base font-black uppercase tracking-wide text-lc-ink">
-            {t.game.yourTurn}
-            <TurnTimerBar deadline={timerDeadline} />
-          </div>
-        )}
-
-        {/* Top bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-4 py-2 text-sm">
-          <span className="font-bold">{t.game.room(meta.code)}</span>
-          <span className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border-2 bg-card px-3 py-1 text-sm font-bold shadow-sm">
-              <span className="text-muted-foreground">{t.game.current}:</span>
-              <span className="inline-block h-4 w-4 rounded-full border border-black/20" style={{ backgroundColor: colorHex(pub.currentColor) }} aria-hidden />
-              <span className="font-black">{t.colors[pub.currentColor]}</span>
-            </span>
-            {pub.colorLocked && <span className="rounded bg-muted px-2 py-0.5 text-xs">{t.game.colorLocked}</span>}
-            <TurnTimerPill deadline={timerDeadline} />
-            <span aria-label={pub.direction === 1 ? 'clockwise' : 'counter-clockwise'}>{pub.direction === 1 ? '↻' : '↺'}</span>
-            {setPaused && isHost && canPause && !meta.paused && (
-              <Button size="sm" variant="outline" disabled={pauseBusy} onClick={() => togglePause(true)}>{t.game.pause}</Button>
-            )}
-            <SoundToggle />
-            <LanguageToggle />
-            {mode === 'online' && (
-              <Suspense fallback={null}>
-                <LeaveRoomButton roomId={roomId} canBecomeAudience={!iAmAudience && !eliminated} />
-              </Suspense>
-            )}
+        {/* Interim status row (colour, timer, direction); later tasks fold it into the new pieces. */}
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 text-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-white/30 bg-black/30 px-3 py-1 font-bold">
+            <span className="opacity-80">{t.game.current}:</span>
+            <span className="inline-block h-4 w-4 rounded-full border border-black/20" style={{ backgroundColor: colorHex(pub.currentColor) }} aria-hidden />
+            <span className="font-black">{t.colors[pub.currentColor]}</span>
           </span>
+          {pub.colorLocked && <span className="rounded bg-black/30 px-2 py-0.5 text-xs">{t.game.colorLocked}</span>}
+          <TurnTimerPill deadline={timerDeadline} />
+          <span aria-label={pub.direction === 1 ? 'clockwise' : 'counter-clockwise'}>{pub.direction === 1 ? '↻' : '↺'}</span>
         </div>
 
+        {/* Upper area scrolls on its own so the action bar and hand stay in view. */}
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden">
         {/* Spectators */}
         {seats.some((s) => s.isAudience) && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-xs opacity-80">
             <span className="font-semibold">{t.game.spectatorsLabel}</span>
             {seats.filter((s) => s.isAudience).map((s) => (
               <span key={s.id} className="rounded-full border px-2 py-0.5">{s.name}</span>
@@ -456,6 +426,9 @@ export function GameTable() {
           </div>
         )}
 
+        </div>
+
+        <div className="shrink-0 space-y-2">
         {/* Action bar */}
         {!eliminated && myTurn && (
           <div className="flex flex-wrap items-center gap-2">
@@ -478,22 +451,22 @@ export function GameTable() {
               <>
                 <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
                 <Button size="lg" variant="outline" onClick={() => submit({ type: 'draw', playerId: myId })}>{t.game.keepCard}</Button>
-                <span className="text-sm text-muted-foreground">{t.game.drewPlayable}</span>
+                <span className="text-sm opacity-80">{t.game.drewPlayable}</span>
               </>
             ) : (
               <>
                 <PlaySelectedButton count={selected.length} onClick={() => tryPlay()} label={playLabel} invalid={playInvalid} />
-                {selected.length === 0 && <span className="text-sm text-muted-foreground">{t.game.selectHint}</span>}
+                {selected.length === 0 && <span className="text-sm opacity-80">{t.game.selectHint}</span>}
               </>
             )}
           </div>
         )}
         {!eliminated && !myTurn && (
-          <p className="text-sm text-muted-foreground">
-            {t.game.waitingToPlayPrefix}<span className="font-semibold text-foreground">{seatName(seats, pub.turnId)}</span>{t.game.waitingToPlaySuffix}
+          <p className="text-sm opacity-80">
+            {t.game.waitingToPlayPrefix}<span className="font-semibold">{seatName(seats, pub.turnId)}</span>{t.game.waitingToPlaySuffix}
           </p>
         )}
-        {eliminated && <p className="text-sm font-semibold text-destructive">{t.game.inAudience}</p>}
+        {eliminated && <p className="text-sm font-semibold text-red-300">{t.game.inAudience}</p>}
 
         {/* Hand (hidden for spectators) */}
         {iAmAudience ? (
@@ -561,15 +534,43 @@ export function GameTable() {
             </div>
           </div>
         )}
-      </div>
+        </div>
+    </Stage>
 
-      {mode === 'online'
+    <CornerControls
+      roomCode={mode === 'online' ? meta.code : undefined}
+      leave={mode === 'online' ? { roomId, canBecomeAudience: !iAmAudience && !eliminated } : undefined}
+      onPause={setPaused && isHost && canPause && !meta.paused ? () => togglePause(true) : undefined}
+      pauseBusy={pauseBusy}
+      theme={theme}
+      onThemeChange={setTheme}
+    />
+
+    <TableDrawer showBadge={mode === 'online'}>
+      {(open, setUnread) => (mode === 'online'
         ? (
           <Suspense fallback={null}>
-            <OnlineChat roomId={roomId} log={pub.log} seats={seats} myId={myId} isHost={isHost} />
+            <OnlineDrawer open={open} onUnreadChange={setUnread} roomId={roomId} log={pub.log} seats={seats} myId={myId} isHost={isHost} />
           </Suspense>
         )
-        : <div className="h-64 rounded-xl border bg-card p-2 lg:h-[480px]"><GameLog log={pub.log} seats={seats} embedded /></div>}
+        : <div className="h-full rounded-xl border bg-card p-2 text-card-foreground"><GameLog log={pub.log} seats={seats} embedded /></div>)}
+    </TableDrawer>
+
+        {/* Paused overlay: blocks the table for everyone; only the host can resume. */}
+        {meta.paused && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+            <div className="max-w-sm rounded-xl border bg-card p-6 text-center">
+              <h3 className="text-lg font-bold">{t.game.pausedTitle}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{t.game.pausedByHost}</p>
+              <div className="mt-4 flex flex-col gap-2">
+                {isHost && (
+                  <Button size="lg" disabled={pauseBusy} onClick={() => togglePause(false)}>{t.game.resume}</Button>
+                )}
+                <Button size="lg" variant="outline" onClick={() => navigate('/')}>{t.common.backToHome}</Button>
+              </div>
+            </div>
+          </div>
+        )}
 
       {/* Overlays: color / target / gift / minus pickers - driven by the effective (copied) card */}
       {draft && (

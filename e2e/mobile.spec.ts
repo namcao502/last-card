@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { tapCard } from './helpers/card-point';
 
 // Phone emulation (iPhone 13 / Pixel 7 projects): layout overflow, touch target size, touch gestures.
 const PRACTICE_URL = '/practice?seed=e2e-4&bots=1';
@@ -72,8 +73,8 @@ test.describe('practice table', () => {
 
   test('one tap on a playable card plays it', async ({ page }) => {
     await startPractice(page);
-    // Tap the exposed left edge: the arc overlaps the neighbour over the centre.
-    await playableCard(page).first().tap({ position: { x: 10, y: 40 } });
+    // Tap a point where this card is on top: the arc overlaps and tilts the cards.
+    await tapCard(playableCard(page).first());
     await expect(handCards(page)).toHaveCount(6, { timeout: 10_000 });
   });
 

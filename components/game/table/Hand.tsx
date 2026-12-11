@@ -6,10 +6,12 @@ import { useT } from '@/lib/i18n/context';
 import { GameCard } from '../GameCard';
 import { comboMates, comboStarters } from './combo';
 import { handStep } from './layout';
+import { arcPose } from './hand-arc';
 
 const HAND_SPRING = { type: 'spring', stiffness: 500, damping: 35 } as const;
 const SIDE_GAP = 24;       // felt width the hand never uses
 const TIGHT_STEP = 46;     // below this overlap the per-card "+" would collide: use one "+ Play several" instead
+const ARC_OVERHANG = 0.75; // x cardW: both sides' tilt overhang
 const SM_QUERY = '(min-width: 640px)';
 
 interface HandProps {
@@ -71,7 +73,8 @@ export function Hand(props: HandProps) {
   const faceEls = useRef(new Map<string, HTMLElement>());
   const { avail, cardW } = useHandSize(rootRef, cards.length !== 0);
 
-  const step = handStep(cards.length, cardW, avail);
+  // Tilted edge cards overhang by about 0.25 * card height; keep that inside the felt.
+  const step = handStep(cards.length, cardW, avail - Math.round(cardW * ARC_OVERHANG));
   const tight = cards.length > 1 && step < TIGHT_STEP;
   const starters = active ? comboStarters(cards, playable) : [];
 
@@ -121,6 +124,7 @@ export function Hand(props: HandProps) {
           {cards.length === 0 && <span className="text-sm text-muted-foreground">{t.game.noCards}</span>}
           <AnimatePresence initial={false}>
             {cards.map((c, i) => {
+              const pose = arcPose(i, cards.length);
               const isPicked = picked.includes(c.id);
               const isMate = combo !== null && !isPicked && pool.has(c.id);
               const canDrag = active && combo === null && playable(c);
@@ -131,9 +135,9 @@ export function Hand(props: HandProps) {
                   layout
                   layoutId={c.id}
                   initial={{ y: -80, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
+                  animate={{ y: pose.y, rotate: pose.rotate, opacity: 1 }}
                   transition={HAND_SPRING}
-                  style={{ marginLeft: i === 0 ? 0 : step - cardW }}
+                  style={{ marginLeft: i === 0 ? 0 : step - cardW, transformOrigin: '50% 100%' }}
                   className="relative has-[:focus-visible]:z-30"
                 >
                   {combo === null && !tight && active && starters.includes(c.id) && (

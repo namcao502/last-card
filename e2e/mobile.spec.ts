@@ -72,7 +72,8 @@ test.describe('practice table', () => {
 
   test('one tap on a playable card plays it', async ({ page }) => {
     await startPractice(page);
-    await playableCard(page).first().tap();
+    // Tap the exposed left edge: the arc overlaps the neighbour over the centre.
+    await playableCard(page).first().tap({ position: { x: 10, y: 40 } });
     await expect(handCards(page)).toHaveCount(6, { timeout: 10_000 });
   });
 

@@ -1,6 +1,7 @@
 import { canStackDraw, isPlayable, CARD_TRAITS, type Card, type CardColor } from '@last-card/engine';
 import type { PublicState } from '@/lib/hooks/useRoom';
 import { CARD_COLORS } from '@/lib/constants';
+import type { PileEntry } from './Tray';
 
 export const WILD_COLORS: CardColor[] = ['red', 'green', 'blue', 'yellow'];
 export const ACTIONABLE_PHASES = ['playing', 'duel', 'bombResponse'];
@@ -47,4 +48,20 @@ export function scatter(id: string): { rot: number; dx: number; dy: number } {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
   return { rot: ((h >>> 0) % 13) - 6, dx: ((h >>> 4) % 7) - 3, dy: ((h >>> 8) % 7) - 3 };
+}
+
+/** Pose per pile entry: the newest group (2+ cards) fans out sideways, everything else is scattered. */
+export function pilePose(pile: PileEntry[], spread = 18): { x: number; y: number; rotate: number }[] {
+  const newest = pile.length === 0 ? null : pile[pile.length - 1].group;
+  const members = newest === null ? [] : pile.filter((e) => e.group === newest);
+  const m = members.length;
+  return pile.map((entry) => {
+    const j = m < 2 ? -1 : members.indexOf(entry);
+    if (j < 0) {
+      const s = scatter(entry.card.id);
+      return { x: s.dx, y: s.dy, rotate: s.rot };
+    }
+    const off = j - (m - 1) / 2;
+    return { x: off * spread, y: Math.abs(off) * 3, rotate: off * 8 };
+  });
 }

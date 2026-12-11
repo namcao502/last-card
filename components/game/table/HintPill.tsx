@@ -17,6 +17,8 @@ interface HintPillProps {
   avatar: { id: string; name: string; photoUrl?: string } | null;
   /** Turn deadline while it is my actionable turn, else null (no pie). */
   deadline: number | null;
+  /** My actionable turn: the avatar gets the turn ring, glow and pulse. */
+  myTurn: boolean;
 }
 
 function Chip({ color, children }: { color: CardColor; children: ReactNode }) {
@@ -98,12 +100,19 @@ function HintBody({ hint, message }: { hint: Hint; message: string }) {
 }
 
 /** What the player must do now, as a rounded pill at the foot of the stage. */
-export function HintPill({ hint, message, avatar, deadline }: HintPillProps) {
+export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillProps) {
   const t = useT();
   return (
     <div className="flex shrink-0 items-center justify-center gap-2">
       {avatar && (
-        <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border-[3px] border-[var(--frame2)] bg-lc-ivory">
+        <span
+          data-testid="my-avatar"
+          data-turn={myTurn ? 'true' : undefined}
+          className={cn(
+            'relative grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full border-4 border-[var(--frame2)] bg-lc-ivory shadow-[0_8px_14px_-6px_rgba(0,0,0,.5)] sm:h-16 sm:w-16',
+            myTurn && 'my-turn-ring border-lc-ivory shadow-[0_0_0_3px_var(--frame2),0_0_22px_var(--frame2)]',
+          )}
+        >
           <PlayerAvatar id={avatar.id} name={avatar.name} photoUrl={avatar.photoUrl} className="h-full w-full" />
           <PieTimer deadline={deadline} />
         </span>

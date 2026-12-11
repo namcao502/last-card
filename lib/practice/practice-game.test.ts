@@ -1,10 +1,26 @@
 import { describe, it, expect } from 'vitest';
 import { activeId } from '@last-card/engine';
 import {
-  PRACTICE_ME, startPractice, applyPracticeMove, nextBotMove, safeBotMove, toView,
+  PRACTICE_ME, startPractice, applyPracticeMove, nextBotMove, safeBotMove, toView, practiceTimeoutMove,
 } from './practice-game';
 
 describe('practice-game', () => {
+  it('practiceTimeoutMove_DrawsOnMyTurn', () => {
+    const s = { ...startPractice(2, 'Me', 'seed-a'), turnIndex: 0 };
+    expect(practiceTimeoutMove(s)).toEqual({ type: 'draw', playerId: PRACTICE_ME });
+  });
+
+  it('practiceTimeoutMove_NullOnBotTurn', () => {
+    const s = { ...startPractice(2, 'Me', 'seed-a'), turnIndex: 1 };
+    expect(practiceTimeoutMove(s)).toBeNull();
+  });
+
+  it('toView_PassesTurnDeadline', () => {
+    const s = startPractice(2, 'Me', 'seed-a');
+    expect(toView(s).pub.turnDeadline).toBeNull();
+    expect(toView(s, undefined, 123).pub.turnDeadline).toBe(123);
+  });
+
   it('startPractice_DealsHandsToAllPlayers', () => {
     const s = startPractice(3, 'Me', 'seed-a');
     expect(s.players).toHaveLength(4);

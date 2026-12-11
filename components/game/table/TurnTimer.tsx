@@ -21,8 +21,13 @@ export function PieTimer({ deadline }: { deadline: number | null }) {
     <span
       role="timer"
       aria-label={`${clock.secs} seconds left`}
-      className="absolute -left-2.5 -top-1.5 z-10 h-6 w-6 rounded-full shadow-[0_0_0_2px_var(--color-lc-ivory),var(--paper-lift)]"
+      className="absolute -left-3 -top-2 z-10 grid h-[30px] w-[30px] place-items-center rounded-full shadow-[0_0_0_3px_var(--color-lc-ivory),var(--paper-lift)] sm:h-[34px] sm:w-[34px]"
       style={{ background: `conic-gradient(${fill} ${clock.pct}%, var(--color-lc-ivory) 0)` }}
-    />
+    >
+      {/* Ink disc keeps the number readable however empty the pie is. */}
+      <span aria-hidden className="grid h-[18px] w-[18px] place-items-center rounded-full bg-lc-ink text-[11px] font-bold leading-none text-lc-ivory sm:h-5 sm:w-5">
+        {clock.secs}
+      </span>
+    </span>
   );
 }

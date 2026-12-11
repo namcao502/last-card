@@ -53,7 +53,8 @@ test('the hand is a single row that fits a narrow screen without scrolling', asy
 
   const tops = await handCards(page).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
   expect(tops.length).toBeGreaterThan(6);
-  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
+  // The hand is an arc: edge cards sit lower and tilted, so allow for that, but it stays one row.
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(40);
 
   const { scrollWidth, clientWidth } = await page.getByTestId('hand').evaluate((el) => ({
     scrollWidth: el.scrollWidth,

@@ -3,7 +3,10 @@ import { useNavigate } from 'react-router';
 import type { GameState, Move } from '@last-card/engine';
 import type { Peek } from '@/lib/hooks/usePeek';
 import { useT } from '@/lib/i18n/context';
-import { PRACTICE_ME, startPractice, applyPracticeMove, nextBotMove, toView } from '@/lib/practice/practice-game';
+import { TIMING } from '@/lib/constants';
+import {
+  PRACTICE_ME, startPractice, applyPracticeMove, nextBotMove, toView, isMyActionableTurn, practiceTimeoutMove,
+} from '@/lib/practice/practice-game';
 import { GameSourceContext, type GameSourceValue } from './GameSource';
 
 const BOT_DELAY_MS = 900;
@@ -46,7 +49,22 @@ export function PracticeGameSource({ botCount, myName, myPhotoUrl, seed, childre
     setState(startPractice(botCount, myName, crypto.randomUUID()));
   }, [botCount, myName]);
 
-  const view = useMemo(() => toView(state, myPhotoUrl), [state, myPhotoUrl]);
+  // My turn clock: restamped whenever the event count or phase changes on my actionable turn.
+  const turnKey = isMyActionableTurn(state) ? `${state.eventSeq}:${state.phase}` : null;
+  const [clock, setClock] = useState<{ key: string | null; deadline: number }>({ key: null, deadline: 0 });
+  useEffect(() => {
+    if (turnKey === null) return;
+    const stamp = setTimeout(() => setClock({ key: turnKey, deadline: Date.now() + TIMING.turnSeconds * 1000 }), 0);
+    const timer = setTimeout(() => {
+      const move = practiceTimeoutMove(stateRef.current);
+      if (move) void submitMove(move);
+    }, TIMING.turnSeconds * 1000);
+    return () => { clearTimeout(stamp); clearTimeout(timer); };
+  }, [turnKey, submitMove]);
+  // A stale stamp from an earlier turn is ignored until the effect restamps.
+  const deadline = turnKey !== null && clock.key === turnKey ? clock.deadline : null;
+
+  const view = useMemo(() => toView(state, myPhotoUrl, deadline), [state, myPhotoUrl, deadline]);
   const value = useMemo<GameSourceValue>(() => ({
     mode: 'practice',
     roomId: 'practice',

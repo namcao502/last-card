@@ -115,7 +115,23 @@ export function GameTable() {
     const fromX = k >= 0 ? ((from.left - 50) / 100) * SPAN.x : 0;
     const fromY = k >= 0 ? ((from.top - 34) / 100) * SPAN.y : 230;   // me / unknown: from below
     const fromMe = actorId === myUid;
-    setPile((prev) => (prev.some((c) => c.card.id === top.id) ? prev : [...prev, { card: top, fromX, fromY, fromMe }].slice(-DISCARD_PILE_MAX)));
+    // A multi-card play shows every card: take them from the newest play entry holding the top card.
+    let playEntry: LogEntry | undefined;
+    for (let i = log.length - 1; i >= 0 && !playEntry; i--) {
+      const e = log[i];
+      if (e && e.kind === 'play' && e.cards && e.cards.some((c) => c.id === top.id)) playEntry = e;
+    }
+    const group = playEntry ? String(playEntry.seq) : top.id;
+    const batch = playEntry && playEntry.cards
+      ? [...playEntry.cards.filter((c) => c.id !== top.id), top]
+      : [top];
+    setPile((prev) => {
+      const fresh = batch
+        .filter((c) => !prev.some((p) => p.card.id === c.id))
+        .map((card): PileEntry => ({ card, fromX, fromY, fromMe, group }));
+      if (fresh.length === 0) return prev;
+      return [...prev, ...fresh].slice(-Math.max(DISCARD_PILE_MAX, fresh.length + 2));
+    });
     // Only discardTop change appends (lastTopRef guards dups); the rest are read for the fly-in origin.
   }, [pub?.discardTop, pub?.log, seats, sourceMyId]);
 
@@ -296,7 +312,7 @@ export function GameTable() {
     ...pile,
     ...(pendingPlay?.cards ?? [])
       .filter((c) => !pile.some((p) => p.card.id === c.id))
-      .map((card) => ({ card, fromX: 0, fromY: 0, fromMe: true })),
+      .map((card) => ({ card, fromX: 0, fromY: 0, fromMe: true, group: 'pending' })),
   ];
   const myActionableTurn = myTurn && !meta.paused && !iAmAudience && !eliminated && ACTIONABLE_PHASES.includes(pub.phase);
   const showDrawTag = myActionableTurn && (!!pub.pending || !hand.some(clientPlayable));
@@ -405,6 +421,7 @@ export function GameTable() {
           message={hintMessage}
           avatar={iAmAudience ? null : { id: myId, name: me?.name ?? '', photoUrl: me?.photoUrl }}
           deadline={myActionableTurn ? timerDeadline : null}
+          myTurn={myActionableTurn}
         />
         </div>
     </Stage>

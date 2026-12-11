@@ -47,10 +47,22 @@ export function nextBotMove(state: GameState): Move | null {
   return player && player.isBot ? safeBotMove(state, player.id) : null;
 }
 
-export function toView(state: GameState, myPhotoUrl?: string): { meta: RoomMeta; seats: SeatRow[]; pub: PublicState; hand: HandState } {
+/** True when it is my turn to act (the only time practice runs a turn clock). */
+export function isMyActionableTurn(state: GameState): boolean {
+  return ACTIONABLE_PHASES.includes(state.phase) && activeId(state) === PRACTICE_ME;
+}
+
+/** The forced draw when my turn clock runs out (mirrors the server's timeoutStep), or null. */
+export function practiceTimeoutMove(state: GameState): Move | null {
+  if (!isMyActionableTurn(state)) return null;
+  const move: Move = { type: 'draw', playerId: PRACTICE_ME };
+  return isMoveLegal(state, move).ok ? move : null;
+}
+
+export function toView(state: GameState, myPhotoUrl?: string, turnDeadline: number | null = null): { meta: RoomMeta; seats: SeatRow[]; pub: PublicState; hand: HandState } {
   const v = redactFor(state, null);
   // Same fields as the server's public node, plus phase/pendingUntil/recycleCopies the table reads.
-  const pub: PublicState = { ...v, log: v.log.slice(-PROJECTED_LOG), turnDeadline: null };
+  const pub: PublicState = { ...v, log: v.log.slice(-PROJECTED_LOG), turnDeadline };
   const current = activeId(state);
   const seats: SeatRow[] = state.players.map((p, i) => ({
     id: p.id, name: p.name, isBot: p.isBot, seatIndex: i, connected: true,

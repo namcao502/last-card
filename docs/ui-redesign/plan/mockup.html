@@ -78,7 +78,7 @@
   .hand .h.off .card { filter: grayscale(.85) brightness(1.05); }
   .hand .h.off { cursor: not-allowed; }
   /* Combo: a "+" badge on a card that can join a pair/run; tapping it opens combo mode */
-  .hand .h .plus { position: absolute; top: -12px; left: -8px; z-index: 2; width: 30px; height: 30px; border-radius: 50%; background: var(--frame2); color: #2a1d2a; border: 3px solid #fff; font-weight: 900; font-size: 18px; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); cursor: pointer; }
+  .hand .h .plus { position: absolute; top: -50px; left: 8px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; background: var(--frame2); color: #2a1d2a; border: 3px solid #fff; font-weight: 900; font-size: 28px; line-height: 1; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.4); cursor: pointer; }
   .hand.combo .h:not(.mate):not(.sel) .card { filter: grayscale(.9) brightness(.75); }
   .hand.combo .h:not(.mate):not(.sel) { cursor: default; }
   .hand.combo .h.mate .card { box-shadow: 0 0 0 3px #fff, 0 0 20px var(--frame2); }
@@ -87,6 +87,8 @@
   .combo-bar button { white-space: nowrap; border: 3px solid #fff; border-radius: 999px; padding: 8px 20px; font: inherit; font-weight: 900; cursor: pointer; }
   .combo-bar .go { background: var(--frame2); color: #2a1d2a; font-size: 17px; }
   .combo-bar .go:disabled { opacity: .55; cursor: not-allowed; }
+  .hand.tight .plus { display: none; }
+  .combo-bar .multi { background: var(--frame2); color: #2a1d2a; font-size: 17px; }
   .combo-bar .cancel { background: rgba(0,0,0,.55); color: #fff; }
 
   /* Hint pill: what can be played right now */
@@ -132,7 +134,8 @@
     .arch { inset: 30px 6px 0; } .felt { inset: 52px 22px 0; }
     .hand .h { width: 74px; height: 106px; margin-left: -30px; } .card .big { font-size: 40px; }
     .slot { width: 80px; height: 112px; } .avatar { width: 50px; height: 50px; font-size: 24px; }
-    .combo-bar { bottom: 190px; } .combo-bar button { padding: 6px 14px; }
+    .hand .h .plus { width: 40px; height: 40px; font-size: 26px; top: -46px; left: 3px; }
+    .combo-bar { bottom: 196px; } .combo-bar button { padding: 6px 14px; }
     .corner.br { top: 54px; bottom: auto; right: 118px; } .pill { font-size: 16px; padding: 4px 12px; gap: 6px; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -173,7 +176,7 @@
   <div class="seat turn" id="s2" style="left:50%;top:13%"><div class="fan"></div><div class="avatar">🐼<span class="pie" id="pie"></span><span class="count">4</span></div><div class="name">Gấu Trúc</div></div>
   <div class="seat last" id="s3" style="left:84%;top:40%"><div class="fan"></div><div class="avatar">🤖<span class="count">1</span></div><div class="name">Bot 1</div></div>
 
-  <div class="combo-bar" id="comboBar"><button class="go" id="bGo">Đánh 1 lá</button><button class="cancel" id="bCancel">Huỷ</button></div>
+  <div class="combo-bar" id="comboBar"><button class="multi" id="bMulti">+ Đánh nhiều lá</button><button class="go" id="bGo">Đánh 1 lá</button><button class="cancel" id="bCancel">Huỷ</button></div>
   <div class="hand" id="hand"></div>
   <div class="pill" id="pill"></div>
   <div class="picker" id="picker">
@@ -252,9 +255,11 @@ function fitHand() {
   const w = els[0].offsetWidth; const avail = Math.min($('felt').offsetWidth, window.innerWidth) - 24;
   const step = Math.min(w * 0.66, (avail - w) / (els.length - 1));
   els.slice(1).forEach((el) => { el.style.marginLeft = `${step - w}px`; });
+  $('hand').classList.toggle('tight', step < 46);
 }
 function renderHand() {
-  const pool = combo ? new Set(combo.flatMap((k) => [k, ...mates(k)])) : null;
+  const starters = hand.map((c, k) => k).filter((k) => playable(hand[k]) && mates(k).length);
+  const pool = !combo ? null : combo.length ? new Set(combo.flatMap((k) => [k, ...mates(k)])) : new Set(starters);
   $('hand').classList.toggle('combo', !!combo);
   $('hand').innerHTML = hand.map((c, i) => {
     const cls = ['h', playable(c) || (pool && pool.has(i)) ? '' : 'off', combo && combo.includes(i) ? 'sel' : '', pool && pool.has(i) && !combo.includes(i) ? 'mate' : ''].join(' ');
@@ -263,8 +268,10 @@ function renderHand() {
   }).join('');
   fitHand();
   $('drawTag').hidden = hand.some(playable);
-  $('comboBar').classList.toggle('show', !!combo);
-  if (combo) { const r = classify(combo); $('bGo').textContent = r.label; $('bGo').disabled = !r.ok; }
+  const multi = !combo && $('hand').classList.contains('tight') && starters.length > 0;
+  $('comboBar').classList.toggle('show', !!combo || multi);
+  $('bMulti').hidden = !multi; $('bGo').hidden = !combo; $('bCancel').hidden = !combo;
+  if (combo) { const r = combo.length ? classify(combo) : { ok: false, label: 'Chọn các lá muốn đánh' }; $('bGo').textContent = r.label; $('bGo').disabled = !r.ok; }
 }
 
 /* Card flight: from a source rect to the discard slot, tilted, then a puff on landing. */
@@ -317,7 +324,6 @@ $('hand').addEventListener('click', (e) => {
     if (combo.includes(i)) combo = combo.filter((k) => k !== i);
     else if (h.classList.contains('mate')) combo = [...combo, i];
     else { nudge(h); return; }
-    if (combo.length === 0) combo = null;
     renderHand(); return;
   }
   if (!playable(hand[i])) { nudge(h); return; }
@@ -325,6 +331,7 @@ $('hand').addEventListener('click', (e) => {
 });
 window.addEventListener('resize', fitHand);
 $('bGo').onclick = () => { if (combo && classify(combo).ok) playSet(combo); };
+$('bMulti').onclick = () => { combo = []; renderHand(); };
 $('bCancel').onclick = () => { combo = null; renderHand(); };
 $('picker').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;

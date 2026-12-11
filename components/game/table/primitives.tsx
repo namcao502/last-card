@@ -9,10 +9,15 @@ interface OverlayProps {
   label: string;
   /** Changes when the content switches to another step, so focus moves to its first control. */
   step?: string;
+  /** Replaces the default dark centred backdrop classes (e.g. a light dim for the colour diamond). */
+  backdropClass?: string;
+  /** Class and style for the dialog box itself (the colour diamond positions it over the tray). */
+  boxClass?: string;
+  boxStyle?: React.CSSProperties;
 }
 
 /** Modal dialog: focuses its first control, traps Tab, closes on Escape and hands focus back on close. */
-export function Overlay({ children, onClose, label, step }: OverlayProps) {
+export function Overlay({ children, onClose, label, step, backdropClass, boxClass, boxStyle }: OverlayProps) {
   const box = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; });
@@ -45,8 +50,8 @@ export function Overlay({ children, onClose, label, step }: OverlayProps) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>{children}</div>
+    <div className={`fixed inset-0 z-50 ${backdropClass ?? 'flex items-center justify-center bg-black/60 p-4'}`} onClick={onClose}>
+      <div ref={box} role="dialog" aria-modal="true" aria-label={label} className={boxClass} style={boxStyle} onClick={(e) => e.stopPropagation()}>{children}</div>
     </div>
   );
 }

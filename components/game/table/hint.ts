@@ -8,7 +8,7 @@ export type Hint =
   | { kind: 'until'; color: CardColor }
   | { kind: 'duel' }
   | { kind: 'bomb' }
-  | { kind: 'pickColor' }; // set by the caller while the colour picker is open
+  | { kind: 'pickColor'; top: Card }; // set by the caller while the colour picker is open
 
 export type HintState = Pick<PublicState, 'phase' | 'discardTop' | 'currentColor' | 'colorLocked' | 'pending' | 'pendingUntil'>;
 

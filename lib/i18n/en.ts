@@ -194,6 +194,7 @@ export const en = {
   },
   roundEnd: {
     gameOver: 'Game over',
+    victory: 'Victory!',
     winnerDecided: 'Winner decided',
     backToLobby: 'Back to lobby',
     wins: (name: string) => `${name} wins!`,

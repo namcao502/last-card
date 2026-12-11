@@ -86,7 +86,13 @@ function HintBody({ hint, message }: { hint: Hint; message: string }) {
     case 'bomb':
       return <span className="text-xs sm:text-sm">{message}</span>;
     case 'pickColor':
-      return <Small>{t.game.chooseColor}</Small>;
+      return (
+        <>
+          <Chip color={hint.top.color}>{topFace(hint.top, t)}</Chip>
+          <Small>{h.or}</Small>
+          <Chip color="black">?</Chip>
+        </>
+      );
   }
 }
 

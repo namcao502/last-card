@@ -39,7 +39,7 @@ export function Tray(props: TrayProps) {
   const { pile, drawCount, pendingTotal, direction, canDraw, showDrawTag, dropActive, shake, puffKey, onDraw, onDropCard, onInspect } = props;
   const t = useT();
   return (
-    <div className="absolute left-1/2 top-[34%] z-20 -translate-x-1/2 -translate-y-1/2">
+    <div data-testid="tray" className="absolute left-1/2 top-[34%] z-20 -translate-x-1/2 -translate-y-1/2">
       <motion.div
         animate={shake}
         className={cn(

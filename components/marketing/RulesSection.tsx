@@ -55,6 +55,11 @@ export function RulesReference() {
     {
       title: t.rules.sectionKey,
       items: [
+        { name: it.stackedName, desc: it.stackedDesc },
+        { name: it.colorLockName, desc: it.colorLockDesc },
+        { name: it.drawThenPlayName, desc: it.drawThenPlayDesc },
+        { name: it.timerName, desc: it.timerDesc },
+        { name: it.blackAnyName, desc: it.blackAnyDesc },
         { name: it.noBlackName, desc: it.noBlackDesc, cards: RULE_CARD_EXAMPLES.noBlackFinish },
         { name: it.overloadName, desc: it.overloadDesc },
         { name: it.winningName, desc: it.winningDesc },

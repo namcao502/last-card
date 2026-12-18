@@ -12,7 +12,8 @@ import { VictoryOverlay } from './VictoryOverlay';
 import { useT } from '@/lib/i18n/context';
 import { ServerError, translateServerError } from '@/lib/server-errors';
 import { playSound } from '@/lib/sound';
-import { Overlay, Picker } from './table/primitives';
+import { Overlay } from './table/primitives';
+import { PeekOverlay } from './table/PeekOverlay';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
 import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending-play';
 import { Seats, opponentOrder } from './table/Seats';
@@ -527,16 +528,7 @@ export function GameTable() {
       )}
 
       {/* Eye peek modal */}
-      {peek && (
-        <Overlay onClose={dismiss} label={t.game.handOf(seatName(seats, peek.targetId))}>
-          <Picker title={t.game.handOf(seatName(seats, peek.targetId))}>
-            <div className="flex max-w-md flex-wrap gap-2">
-              {peek.cards.map((c) => <GameCard key={c.id} card={c} small />)}
-            </div>
-            <Button size="lg" className="mt-3" onClick={dismiss}>{t.game.done}</Button>
-          </Picker>
-        </Overlay>
-      )}
+      {peek && <PeekOverlay peek={peek} seats={seats} onClose={dismiss} />}
     </div>
     </LayoutGroup>
     </MotionConfig>

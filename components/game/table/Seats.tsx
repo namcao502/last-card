@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
@@ -126,22 +127,36 @@ function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
   const t = useT();
   const out = seat.status === 'out';
   const lastCard = !out && seat.status === 'active' && seat.handCount === 1;
+  const onTurn = seat.turn && !out;
   return (
     <div
       role="group"
       aria-label={`${seat.name}${seat.isBot ? ' Bot' : ''}`}
       aria-current={seat.turn ? 'true' : undefined}
-      className={cn('relative flex flex-col items-center text-center', (offline || out) && 'opacity-60')}
+      data-turn={onTurn ? 'true' : undefined}
+      className={cn(
+        'relative flex flex-col items-center text-center transition-transform duration-300',
+        (offline || out) && 'opacity-60',
+        onTurn && 'scale-110 sm:scale-[1.15]',
+      )}
     >
+      {/* Spotlight behind the seat holding the turn, so it reads from across the table. */}
+      {onTurn && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-[25px] -z-10 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full sm:top-8 sm:h-40 sm:w-40"
+          style={{ background: 'radial-gradient(circle, color-mix(in oklab, var(--frame2), transparent 25%) 0%, transparent 68%)' }}
+        />
+      )}
       {!out && <CardFan count={seat.handCount} />}
       <div
         className={cn(
           'relative grid h-[50px] w-[50px] place-items-center rounded-full border-4 border-[var(--frame2)] bg-lc-ivory shadow-[0_8px_14px_-6px_rgba(0,0,0,.5)] sm:h-16 sm:w-16',
-          seat.turn && !out && 'border-lc-ivory shadow-[0_0_0_3px_var(--frame2),0_0_22px_var(--frame2)]',
+          onTurn && 'my-turn-ring border-lc-ivory shadow-[0_0_0_3px_var(--frame2),0_0_22px_var(--frame2)]',
         )}
       >
         <PlayerAvatar id={seat.id} name={seat.name} photoUrl={seat.photoUrl} className="h-full w-full" />
-        {seat.turn && !out && <PieTimer deadline={deadline} />}
+        {onTurn && <PieTimer deadline={deadline} />}
         {!out && (
           <span
             className={cn(
@@ -155,7 +170,10 @@ function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
         )}
       </div>
       <div
-        className="mt-2 flex max-w-[96px] items-center gap-1 rounded bg-lc-ivory px-2 py-px text-xs font-semibold text-lc-ink"
+        className={cn(
+          'mt-2 flex max-w-[96px] items-center gap-1 rounded px-2 py-px text-xs font-semibold text-lc-ink',
+          onTurn ? 'bg-[var(--frame2)] font-bold' : 'bg-lc-ivory',
+        )}
         style={{ boxShadow: 'var(--paper-lift)' }}
       >
         <span className="truncate">{seat.name}</span>
@@ -163,7 +181,12 @@ function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
       </div>
       {out && <div className="text-[10px] font-bold text-lc-red">{t.game.audience}</div>}
       {offline && <ReconnectCountdown lastSeen={lastSeen} />}
-      {seat.turn && !out && <span className="sr-only">{t.game.waitingFor(seat.name)}</span>}
+      {onTurn && (
+        <span aria-hidden className="draw-tag mt-1 inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-lc-ink py-px pl-1 pr-2 text-[10px] font-extrabold uppercase tracking-wider text-[var(--frame2)] shadow-[var(--paper-lift)]">
+          <ChevronUp className="h-3 w-3" strokeWidth={3} />{t.game.turnTag}
+        </span>
+      )}
+      {onTurn && <span className="sr-only">{t.game.waitingFor(seat.name)}</span>}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { CardIcon, hasCardIcon } from '@/lib/card-icons';
 import { CARD_COLORS, CARD_SUITS, COLORS, TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
+import { cardInfo } from '@/lib/card-info';
 import type { Dict } from '@/lib/i18n';
 
 /** Spoken/aria label for a card, from the active dictionary. */
@@ -23,6 +24,13 @@ function faceText(card: Card): string {
   if (card.kind === 'mult') return 'x2';
   if (card.kind === 'minus') return '-#';
   return '';
+}
+
+/** Centre glyph size: as big as the card allows, stepping down for 2- and 3-character faces (+2, +10). */
+function faceSize(text: string): string {
+  if (text.length >= 3) return 'text-4xl sm:text-5xl';
+  if (text.length === 2) return 'text-[2.75rem] sm:text-[3.5rem]';
+  return 'text-[3.25rem] sm:text-[4.25rem]';
 }
 
 /** Cards whose value reads in the corners (numbers and draws). */
@@ -47,13 +55,16 @@ export function GameCard({ card, selected, playable, dimmed, small, large, onCli
   const t = useT();
   const showIcon = hasCardIcon(card);
   const value = faceText(card);
+  // Icon cards print their short name under the icon, so black specials are told apart at a glance.
+  // Reverse-draw keeps its value in the corners instead (a label there collides with the corner mark).
+  const label = showIcon && !small && !hasCorners(card) ? cardInfo(card, t).short : '';
   const corner = !small && hasCorners(card) ? value : '';
 
   // 6 and 9 read the same upside down, so the corner value is underlined.
   const underline = card.kind === 'number' && (card.value === 6 || card.value === 9);
   const suit = CARD_SUITS[card.color];
   const cornerMark = (
-    <span className="flex flex-col items-center font-heading text-[15px] font-bold leading-[1.05]">
+    <span className="flex flex-col items-center font-heading text-[17px] font-bold leading-[1.05] sm:text-[19px]">
       {corner && (
         <span className={cn(underline && 'underline decoration-2 underline-offset-2')}><Glyph text={corner} /></span>
       )}
@@ -80,9 +91,12 @@ export function GameCard({ card, selected, playable, dimmed, small, large, onCli
         )}
         <span className="flex flex-col items-center justify-center font-heading leading-none [text-shadow:0_3px_0_rgba(0,0,0,0.15)]">
           {showIcon ? (
-            <CardIcon card={card} className={small ? 'h-5 w-5' : 'h-12 w-12 sm:h-14 sm:w-14'} />
+            <CardIcon card={card} className={small ? 'h-5 w-5' : 'h-10 w-10 sm:h-12 sm:w-12'} />
           ) : (
-            <Glyph text={value} className={small ? 'text-lg' : 'text-4xl font-bold sm:text-5xl'} />
+            <Glyph text={value} className={small ? 'text-xl' : cn('font-bold', faceSize(value))} />
+          )}
+          {label && (
+            <Glyph text={label} className="mt-1.5 max-w-full font-sans text-[10px] font-extrabold uppercase tracking-[.04em] [text-shadow:none] sm:text-xs" />
           )}
         </span>
       </span>

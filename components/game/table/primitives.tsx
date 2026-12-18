@@ -56,12 +56,30 @@ export function Overlay({ children, onClose, label, step, backdropClass, boxClas
   );
 }
 
-export function Picker({ title, children }: { title: string; children: React.ReactNode }) {
+interface PickerProps {
+  title: string;
+  /** One line under the title (what the card does, how many cards). */
+  subtitle?: string;
+  /** Shown left of the title: the card being played, or the player being looked at. */
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+/** Paper panel for the in-game pickers (target, gift, minus, Eye peek). */
+export function Picker({ title, subtitle, icon, children }: PickerProps) {
   return (
-    <div className="rounded-xl border bg-card p-5">
-      <h3 className="mb-4 text-xl font-bold sm:text-2xl">{title}</h3>
-      {/* Stack children vertically so any action (choose player / discard) sits BELOW the cards,
-          not in line with them. Card collections wrap within their own row (see callers). */}
+    <div
+      className="max-h-[85dvh] w-[min(92vw,560px)] overflow-y-auto rounded-2xl border-[3px] border-[var(--frame2)] bg-lc-ivory p-4 text-lc-ink shadow-[var(--paper-lift)] sm:p-5"
+      style={{ backgroundImage: 'var(--paper-grain)' }}
+    >
+      <div className="mb-4 flex items-center gap-3">
+        {icon && <div className="shrink-0">{icon}</div>}
+        <div className="min-w-0">
+          <h3 className="font-serif text-xl font-black leading-tight sm:text-2xl">{title}</h3>
+          {subtitle && <p className="mt-0.5 text-sm text-lc-ink/70">{subtitle}</p>}
+        </div>
+      </div>
+      {/* Stack children vertically so any action (choose player / discard) sits BELOW the cards. */}
       <div className="flex flex-col gap-3">{children}</div>
     </div>
   );

@@ -160,6 +160,12 @@ export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillPr
         >
           <PlayerAvatar id={avatar.id} name={avatar.name} photoUrl={avatar.photoUrl} className="h-full w-full" />
           <PieTimer deadline={deadline} />
+          {/* Phones: the pill has no room for the turn chip, so it sits on the avatar instead. */}
+          {myTurn && (
+            <span aria-hidden className="absolute -bottom-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-lc-ink px-1.5 font-sans text-[9px] font-extrabold uppercase leading-4 tracking-wider text-[var(--frame2)] sm:hidden">
+              {t.game.yourTurn}
+            </span>
+          )}
         </span>
       )}
       <motion.div
@@ -174,7 +180,14 @@ export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillPr
         style={{ backgroundImage: 'var(--paper-grain)' }}
       >
         <span className="sr-only">{hintText(hint, message, t)}</span>
-        <span aria-hidden className="flex flex-wrap items-center justify-center gap-x-1.5 sm:gap-x-2.5"><HintBody hint={hint} message={message} /></span>
+        <span aria-hidden className="flex flex-wrap items-center justify-center gap-x-1.5 sm:gap-x-2.5">
+          {myTurn && (
+            <span className="hidden whitespace-nowrap rounded-full bg-lc-ink px-2 py-0.5 font-sans text-xs font-extrabold uppercase tracking-wider text-[var(--frame2)] sm:inline">
+              {t.game.yourTurn}
+            </span>
+          )}
+          <HintBody hint={hint} message={message} />
+        </span>
       </motion.div>
     </div>
   );

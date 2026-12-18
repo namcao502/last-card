@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { motion } from 'motion/react';
 import { Mascot } from './Mascot';
 
 interface StageProps {
@@ -16,9 +17,39 @@ const CLOUDS: readonly { w: number; top: string; left: string }[] = [
   { w: 150, top: '8%', left: '40%' },
 ];
 
+/** Design size of the table box; pieces inside are laid out in px for this size. */
+const BASE_W = 980;
+const BASE_H = 760;
+/** Widest the box gets on a landscape screen (width / height), so seats spread into the sides. */
+const MAX_ASPECT = 1.6;
+/** Share of the viewport height the table may fill. */
+const FIT_H = 0.97;
+const PHONE_MAX_W = 640;
+
+export interface StageFit { zoom: number; width: number }
+
+/** Scale that grows the table to fill a large screen, and its widened design width; null keeps the base layout. */
+export function stageFit(vw: number, vh: number): StageFit | null {
+  if (vw < PHONE_MAX_W) return null;
+  const zoom = Math.min((vh * FIT_H) / BASE_H, vw / BASE_W);
+  if (zoom <= 1) return null;
+  return { zoom, width: Math.min(vw / zoom, BASE_H * MAX_ASPECT) };
+}
+
+function useStageFit(): StageFit | null {
+  const [fit, setFit] = useState(() => stageFit(window.innerWidth, window.innerHeight));
+  useEffect(() => {
+    const onResize = () => setFit(stageFit(window.innerWidth, window.innerHeight));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return fit;
+}
+
 const HILL_SHADOW = 'drop-shadow(0 -2px 0 rgba(255,255,255,.35)) drop-shadow(0 6px 8px rgba(50,30,20,.18))';
 
 export function Stage({ accent, cheerKey, overlay, children }: StageProps) {
+  const fit = useStageFit();
   return (
     <div
       className="absolute inset-0 overflow-hidden text-[color:var(--ink)]"
@@ -43,7 +74,15 @@ export function Stage({ accent, cheerKey, overlay, children }: StageProps) {
           />
         ))}
       </div>
-      <div className="absolute bottom-0 left-1/2 h-[min(92dvh,760px)] w-[min(980px,100vw)] -translate-x-1/2">
+      {/* Large screens: scale every px-sized piece (cards, seats, text) with the table, and widen the box to
+          the screen's aspect so the sides are used too. A Motion `scale` (not CSS zoom) lets the card
+          flights (layoutId) correct for it; under zoom they start offset by the zoom factor. */}
+      <div className="absolute inset-x-0 bottom-0 flex justify-center">
+      <motion.div
+        layoutRoot
+        className={fit ? 'relative shrink-0' : 'relative h-[min(92dvh,760px)] w-[min(980px,100vw)]'}
+        style={fit ? { width: fit.width, height: BASE_H, scale: fit.zoom, originX: 0.5, originY: 1 } : undefined}
+      >
         <div
           aria-hidden
           className="absolute inset-x-[6px] bottom-0 top-[30px] sm:inset-x-10 sm:top-10"
@@ -85,6 +124,7 @@ export function Stage({ accent, cheerKey, overlay, children }: StageProps) {
           </div>
         </div>
         <Mascot cheerKey={cheerKey} />
+      </motion.div>
       </div>
     </div>
   );

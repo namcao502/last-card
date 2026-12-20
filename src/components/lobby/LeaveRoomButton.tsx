@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { callLeaveRoom, callBecomeAudience } from '@/lib/functions';
+import { callLeaveRoom, callBecomeAudience } from '@/lib/room-actions';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 

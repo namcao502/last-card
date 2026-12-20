@@ -12,7 +12,7 @@ const serverOptions = { host: '127.0.0.1', port: 3000, headers: securityHeaders,
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('.', import.meta.url)) },
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: serverOptions,
   preview: serverOptions,

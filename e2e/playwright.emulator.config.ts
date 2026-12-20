@@ -13,8 +13,8 @@ const PROJECT_ID = 'demo-last-card';
 const baseURL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
-  testDir: './e2e',
-  outputDir: 'test-results/artifacts', // keep test-results/screens (hand-viewed screenshots) across runs
+  testDir: '.',
+  outputDir: '../test-results/artifacts', // keep test-results/screens (hand-viewed screenshots) across runs
   testMatch: ['**/gameplay.spec.ts', '**/online.spec.ts'],
   fullyParallel: false, // a single shared Worker backend; keep room state from colliding
   forbidOnly: !!process.env.CI,
@@ -26,6 +26,7 @@ export default defineConfig({
     {
       // /api/* is served by the Worker; the SPA by Vite. The emulator's tokens carry aud = PROJECT_ID.
       // wrangler needs dist/ for its assets binding (`npm run build`).
+      cwd: '..', // repo root: wrangler.jsonc and dist/
       command: `npx wrangler dev --port ${WORKER_PORT} --var AUTH_EMULATOR:true --var FIREBASE_PROJECT_ID:${PROJECT_ID}`,
       url: `http://127.0.0.1:${WORKER_PORT}/api/lobbies`, // 401 without a token still proves it is up
       reuseExistingServer: !process.env.CI,
@@ -33,6 +34,7 @@ export default defineConfig({
     },
     {
       command: `npx vite --port ${PORT}`,
+      cwd: '..',
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

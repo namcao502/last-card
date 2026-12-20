@@ -12,8 +12,10 @@ packages/protocol  Shared wire types + zod schemas (WebSocket messages, HTTP bod
 worker             Cloudflare Worker + Durable Objects - authoritative. One RoomDO per room validates every
                    action, deals cards, does all randomness (steal) and the Eye reveal against state clients
                    cannot read; a singleton DirectoryDO allocates room codes and lists public lobbies.
-src, components,   Vite + React Router SPA at the repo root - landing page, lobby + deck config,
-lib, public        game table, chat. Built to dist/ and served by the Worker's assets binding.
+src                Vite + React Router SPA - pages/, components/, lib/ (`@/` points here): landing page,
+                   lobby + deck config, game table, chat. Built to dist/ and served by the Worker's assets binding.
+public             Static assets (icons, manifest, service worker).
+e2e                Playwright specs and both Playwright configs.
 wrangler.jsonc     Worker config.   firebase.json  Auth emulator only.
 ```
 
@@ -46,14 +48,14 @@ room data persists in `.wrangler/state`.
 
 Last Card is THE ruleset; what you tune is the **deck composition** (per-card counts) plus a few
 settings, all in `RuleConfig` (`packages/engine/src/config.ts`). The lobby's Deck Config screen edits
-these (see `lib/config-fields.ts`). The resolved rules are documented in
+these (see `src/lib/config-fields.ts`). The resolved rules are documented in
 `docs/last-card-design.md` (RD1-RD22); the source ruleset is `docs/last-card-rules.md`.
 
 ### Adding a new card kind
 
 1. Add it to `CardKind` and `DeckCounts` (+ `DEFAULT_DECK`, `deckTotal`) in `packages/engine/src/cards.ts` / `config.ts`.
 2. Teach `classifySet` (if it changes multi-card rules), `isMoveLegal`, and `applyEffect` (`rules.ts` / `moves.ts`).
-3. Add a `CONFIG_FIELDS` entry (`lib/config-fields.ts`) and render it in `GameCard`.
+3. Add a `CONFIG_FIELDS` entry (`src/lib/config-fields.ts`) and render it in `GameCard`.
 4. Write engine tests first (TDD) and keep `npm run test:engine` green.
 
 ## Tests
@@ -67,6 +69,6 @@ these (see `lib/config-fields.ts`). The resolved rules are documented in
 | E2E gameplay + online (Auth emulator + wrangler dev + vite, needs Java) | `npm run test:e2e:gameplay` |
 
 CI runs all of these. The gameplay E2E starts everything itself (`firebase emulators:exec --only auth`, plus
-the two web servers from `playwright.emulator.config.ts`), needs `dist/` built first, uses the emulator-only
+the two web servers from `e2e/playwright.emulator.config.ts`), needs `dist/` built first, uses the emulator-only
 project `demo-last-card` and serves the app on `127.0.0.1` (same site as the Auth emulator, so its sign-in
 popup works).

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
 import { useLobbies } from '@/lib/hooks/useLobbies';
-import { callJoinRoom, callDeleteRoom } from '@/lib/functions';
+import { callJoinRoom, callDeleteRoom } from '@/lib/room-actions';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 import { translateServerError } from '@/lib/server-errors';

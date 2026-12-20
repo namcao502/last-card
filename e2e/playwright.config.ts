@@ -7,8 +7,8 @@ const baseURL = `http://127.0.0.1:${PORT}`;
 // surface: landing, room popups, i18n, redirects, PWA, security headers). The in-game flow needs the
 // Firebase emulators + an auth bypass and is intentionally out of scope here.
 export default defineConfig({
-  testDir: './e2e',
-  outputDir: 'test-results/artifacts', // keep test-results/screens (hand-viewed screenshots) across runs
+  testDir: '.',
+  outputDir: '../test-results/artifacts', // keep test-results/screens (hand-viewed screenshots) across runs
   // The emulator-backed specs (gameplay, online) run under playwright.emulator.config.ts, not here.
   testIgnore: ['**/gameplay.spec.ts', '**/online.spec.ts'],
   fullyParallel: true,
@@ -24,6 +24,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npx vite --port ${PORT}`,
+    cwd: '..', // the repo root, where vite.config.ts lives (default would be this e2e/ dir)
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

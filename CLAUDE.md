@@ -23,7 +23,7 @@ npm run lint                   # eslint
 
 # Tests
 npm run test:engine            # pure engine unit tests (vitest run packages/engine)
-npm run test:web               # client unit tests (components, lib)
+npm run test:web               # client unit tests (src/components, src/lib)
 npm run test:worker            # Worker + Durable Object tests (vitest + @cloudflare/vitest-plugin)
 npm run test:e2e               # Playwright smoke + practice (no backend)
 npm run test:e2e:gameplay      # gameplay + online specs: starts Auth emulator, wrangler dev and vite itself (needs Java 21)
@@ -42,8 +42,10 @@ npm run cf:deploy              # build + wrangler deploy
 packages/engine/    Pure TS rule engine. NO I/O, fully unit-tested. Deterministic (seeded RNG).
 packages/protocol/  Shared wire types + zod schemas: client/server WebSocket messages, HTTP bodies, close codes.
 worker/src/         Cloudflare Worker + Durable Objects. The ONLY writer of game state.
-src/ components/    Vite + React Router SPA at the repo ROOT (entry in src/). Talks to the Worker over HTTP
-lib/ public/        + one WebSocket per room (lib/realtime); never writes game state. Firebase Auth only.
+src/                Vite + React Router SPA: main.tsx, pages/, components/, lib/ (`@/` = src/). Talks to the
+                    Worker over HTTP + one WebSocket per room (lib/realtime); never writes game state.
+public/             Static assets (icons, manifest, sw.js). Firebase Auth only on the client.
+e2e/                Playwright specs + playwright.config.ts (no backend) and playwright.emulator.config.ts.
 wrangler.jsonc      Worker config: DIRECTORY/ROOM DO bindings, assets (dist/), FIREBASE_PROJECT_ID, AUTH_EMULATOR.
 firebase.json       Auth emulator only (local dev + E2E).
 ```
@@ -109,7 +111,7 @@ re-deriving the turn holder.
 ## Game rules
 
 Last Card is THE ruleset; what you tune is **deck composition** (per-card counts) + a few settings, all
-in `RuleConfig`. The lobby Deck Config screen edits these (`lib/config-fields.ts`). Resolved rules are
+in `RuleConfig`. The lobby Deck Config screen edits these (`src/lib/config-fields.ts`). Resolved rules are
 documented as RD1–RD22 in `docs/last-card-design.md` (referenced throughout the engine, e.g. "RD19:
 cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`.
 
@@ -119,7 +121,7 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
 2. Add a `CARD_TRAITS` entry (`card-traits.ts`: name, points, colorChoice, targeted, drawLike, stackOnly, ownMove); a missing kind is a type error. `needsColor`/`isTargeted`/`cardName`/`cardPoints` and the client helpers read it.
 3. Add an `EFFECTS` function (`effects.ts`) if the card does more than advance one seat (recycle is wired in `moves.ts`).
 4. Teach `classifySet` (if it changes multi-card rules) and `isMoveLegal` (`rules.ts`).
-5. Add a `CONFIG_FIELDS` entry (`lib/config-fields.ts`) and render it in the game-card UI.
+5. Add a `CONFIG_FIELDS` entry (`src/lib/config-fields.ts`) and render it in the game-card UI.
 6. Write engine tests first.
 
 ## Gotchas
@@ -129,8 +131,9 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
 - **`dist/` must exist** for `wrangler dev` (assets binding): run `npm run build` once first (CI builds before E2E).
 - **Chat rate limit:** one message per second per sender, enforced in `chat.ts`; tests that send twice in a row
   must wait.
-- **Repo layout:** the Vite app lives at the **repo root** (`src/`, `components/`, `lib/`), not in an
-  `apps/web/` subdir. The per-feature plan docs under `docs/<feature>/` describe the code as it was when
+- **Repo layout:** the whole Vite app lives under `src/` (`src/components`, `src/lib`), not an `apps/web/`
+  subdir; vite.config.ts and index.html stay at the root. `npm run test:web` is `vitest run --dir src` (a bare
+  `src` filter would also match `packages/engine/src`). The per-feature plan docs under `docs/<feature>/` describe the code as it was when
   they were written - trust the live code for paths.
 - Immutability is enforced by convention: `applyMove`/`skipTurn`/`forfeit`/`seatPlayer` all `clone()`
   the state first and return a new object. Never mutate the input `GameState`.

@@ -16,9 +16,7 @@ dist/
 .env*.local
 
 # firebase
-.firebase/
 firebase-debug.log
-database-debug.log
 *.log
 
 # editor / os

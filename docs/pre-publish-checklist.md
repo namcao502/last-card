@@ -5,7 +5,7 @@ nothing here has been measured on a live deployment yet.
 
 ## Security / abuse
 
-- [x] **Fix the HIGH items in `docs/audit-2026-12-10.md` first**: unvalidated `submitMove` input
+- [x] **Fix the HIGH items from the 2026-12-10 audit first**: unvalidated `submitMove` input
       (invalid color, duplicate card ids) and the guessable shuffle seed. Both allow cheating.
 
 - [ ] **Edge abuse protection (optional).** Abuse protection today is the per-account rate limits in

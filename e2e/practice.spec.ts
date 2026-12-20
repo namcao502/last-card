@@ -109,7 +109,7 @@ test('multi-card play: tapping the lead again cancels the selection', async ({ p
   await expect(handCards(page)).toHaveCount(7);
 });
 
-test('an unplayable card is greyed by a filter and stays opaque', async ({ page }) => {
+test('an unplayable card is darkened by a filter, keeps its colour and stays opaque', async ({ page }) => {
   await startPractice(page);
   const card = unplayableCard(page).first();
   await expect(card).toBeVisible();
@@ -120,7 +120,10 @@ test('an unplayable card is greyed by a filter and stays opaque', async ({ page 
   // Opaque, so overlapping hand cards never show through each other.
   expect(style.opacity).toBe(1);
   await expect(card).toHaveAttribute('data-dimmed', 'true');
-  expect(await card.evaluate((el) => getComputedStyle(el).filter)).toMatch(/grayscale/);
+  // Darkened, not greyed: the player must still see each card's colour.
+  const filter = await card.evaluate((el) => getComputedStyle(el).filter);
+  expect(filter).toMatch(/brightness/);
+  expect(filter).not.toMatch(/grayscale/);
 });
 
 test.describe('sound', () => {

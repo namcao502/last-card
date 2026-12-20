@@ -7,6 +7,8 @@ import { LanguageProvider } from '@/lib/i18n/context';
 import type { SeatRow } from '@/lib/hooks/useRoom';
 import { TargetPicker } from './TargetPicker';
 import { PeekOverlay } from './PeekOverlay';
+import { PlayDraftOverlay } from './PlayDraftOverlay';
+import type { PlayDraft } from './helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -53,5 +55,34 @@ describe('table pickers', () => {
     render(<PeekOverlay peek={{ targetId: 'a', cards: [] }} seats={[seat('a', 'Ann', 0)]} onClose={() => {}} />);
     expect(host.textContent).toContain('0 cards');
     expect(host.querySelectorAll('[data-testid="peek-cards"] [data-glyph]')).toHaveLength(0);
+  });
+
+  const minusDraft = (lead: Card): PlayDraft => ({ cardIds: [lead.id], lead, effective: card('m', 'red', 'minus', null) });
+  const discardAllButton = (): HTMLButtonElement | undefined =>
+    Array.from(host.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.startsWith('Discard all'));
+
+  it('MinusPicker_DiscardAll_SubmitsEverySameColorCard', () => {
+    const submit = vi.fn();
+    const lead = card('m', 'red', 'minus', null);
+    const hand = [lead, card('r1', 'red', 'number', 3), card('r2', 'red', 'number', 7), card('b1', 'blue', 'number', 4)];
+    render(<PlayDraftOverlay draft={minusDraft(lead)} setDraft={vi.fn()} finalizeDraft={vi.fn()} submit={submit} hand={hand} activeOpponents={[]} myId="me" />);
+    const btn = discardAllButton();
+    expect(btn?.textContent).toBe('Discard all (2)');
+    act(() => btn!.click());
+    expect(submit).toHaveBeenCalledWith({ type: 'play', playerId: 'me', cardIds: ['m'], minusDiscardIds: ['r1', 'r2'] });
+  });
+
+  it('MinusPicker_RecycleWouldEmptyHand_DiscardAllDisabled', () => {
+    const lead = card('rc', 'black', 'recycle', null);
+    const draft: PlayDraft = { ...minusDraft(lead), chosenColor: 'red' };
+    const hand = [lead, card('r1', 'red', 'number', 3)];
+    render(<PlayDraftOverlay draft={draft} setDraft={vi.fn()} finalizeDraft={vi.fn()} submit={vi.fn()} hand={hand} activeOpponents={[]} myId="me" />);
+    expect(discardAllButton()?.disabled).toBe(true);
+  });
+
+  it('MinusPicker_NoSameColorCards_NoDiscardAll', () => {
+    const lead = card('m', 'red', 'minus', null);
+    render(<PlayDraftOverlay draft={minusDraft(lead)} setDraft={vi.fn()} finalizeDraft={vi.fn()} submit={vi.fn()} hand={[lead, card('b1', 'blue', 'number', 4)]} activeOpponents={[]} myId="me" />);
+    expect(discardAllButton()).toBeUndefined();
   });
 });

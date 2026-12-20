@@ -3,7 +3,7 @@ import type { Card } from '@last-card/engine';
 import { CARD_SIZE, CARD_SIZE_LARGE, Glyph } from './CardBack';
 import { cn } from '@/lib/utils';
 import { CardIcon, hasCardIcon } from '@/lib/card-icons';
-import { CARD_COLORS, CARD_SUITS, COLORS, TIMING } from '@/lib/constants';
+import { CARD_COLORS, COLORS, TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
 import { cardInfo } from '@/lib/card-info';
 import type { Dict } from '@/lib/i18n';
@@ -62,13 +62,14 @@ export function GameCard({ card, selected, playable, dimmed, small, large, onCli
 
   // 6 and 9 read the same upside down, so the corner value is underlined.
   const underline = card.kind === 'number' && (card.value === 6 || card.value === 9);
-  const suit = CARD_SUITS[card.color];
-  const cornerMark = (
-    <span className="flex flex-col items-center font-heading text-[17px] font-bold leading-[1.05] sm:text-[19px]">
+  // Big corner index: in an overlapped hand only the left strip shows, so it must identify the card alone.
+  // Icon cards repeat their icon in that top-left corner only; at bottom-right it would hit the name label.
+  const cornerMark = (withIcon: boolean) => (
+    <span className="flex flex-col items-center font-heading text-[21px] font-black leading-[1.0] sm:text-[25px]">
       {corner && (
         <span className={cn(underline && 'underline decoration-2 underline-offset-2')}><Glyph text={corner} /></span>
       )}
-      <Glyph text={suit} />
+      {!corner && withIcon && showIcon && <CardIcon card={card} className="h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]" />}
     </span>
   );
 
@@ -85,8 +86,8 @@ export function GameCard({ card, selected, playable, dimmed, small, large, onCli
         <span className={cn('pointer-events-none absolute border-current opacity-35', small ? 'inset-[3px] rounded-md border' : 'inset-1 rounded-[7px] border-[1.5px]')} />
         {!small && (
           <>
-            <span className="absolute left-1.5 top-1">{cornerMark}</span>
-            <span className="absolute bottom-1 right-1.5 rotate-180">{cornerMark}</span>
+            <span className="absolute left-1.5 top-1">{cornerMark(true)}</span>
+            <span className="absolute bottom-1 right-1.5 rotate-180">{cornerMark(false)}</span>
           </>
         )}
         <span className="flex flex-col items-center justify-center font-heading leading-none [text-shadow:0_3px_0_rgba(0,0,0,0.15)]">
@@ -100,7 +101,6 @@ export function GameCard({ card, selected, playable, dimmed, small, large, onCli
           )}
         </span>
       </span>
-      {dimmed && <span className={cn('pointer-events-none absolute inset-0 bg-[rgba(251,246,236,.42)]', small ? 'rounded-xl' : 'rounded-[14px]')} />}
     </span>
   );
 
@@ -113,8 +113,9 @@ export function GameCard({ card, selected, playable, dimmed, small, large, onCli
 
   const style = {
     color: textColor,
-    // A filter plus an opaque wash (not opacity): overlapped hand cards must not show through each other.
-    filter: dimmed ? 'grayscale(.9)' : undefined,
+    // Darken with a filter, not opacity (overlapped hand cards must not show through each other),
+    // and never grey: the player still needs each unplayable card's colour.
+    filter: dimmed ? 'brightness(.55) saturate(.85)' : undefined,
   };
 
   // Long-press to inspect, without interfering with tap-to-select.

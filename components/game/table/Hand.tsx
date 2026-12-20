@@ -8,10 +8,12 @@ import { comboMates, setLegality, type ComboContext } from './combo';
 import { nextSelection } from './hand-select';
 import { handStep } from './layout';
 import { arcPose } from './hand-arc';
+import { useTableShape } from './Stage';
 
 const HAND_SPRING = { type: 'spring', stiffness: 500, damping: 35 } as const;
 const SIDE_GAP = 24;       // felt width the hand never uses
-const ARC_OVERHANG = 0.75; // x cardW: both sides' tilt overhang
+const TABLE_SHARE = 0.9;   // share of the table's width the hand may span
+const ARC_OVERHANG = 0.3; // x cardW: both sides' tilt overhang (the fan is nearly flat)
 const SM_QUERY = '(min-width: 640px)';
 
 interface HandProps {
@@ -39,14 +41,16 @@ interface HandProps {
 }
 
 const barButton = 'min-h-11 whitespace-nowrap rounded-full border-[3px] px-4 py-1.5 font-serif font-black shadow-[var(--paper-lift)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-ivory/70 sm:px-5';
-const frameButton = `${barButton} border-lc-ivory bg-[var(--frame2)] text-lc-ink disabled:cursor-not-allowed disabled:opacity-55`;
-const cancelButton = 'min-h-11 rounded-full px-3 font-serif text-[15px] font-bold text-lc-ivory underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-ivory/70';
+/** Table pill buttons: gold for the main action, ivory paper (ink text) for the secondary one. */
+export const frameButton = `${barButton} border-lc-ivory bg-[var(--frame2)] text-lc-ink disabled:cursor-not-allowed disabled:opacity-55`;
+// Secondary to the frame button: same pill, ivory paper instead of gold.
+export const cancelButton = `${barButton} border-lc-ivory bg-lc-ivory text-lc-ink`;
 
 /** Fits the hand to the felt: measured card width and usable width, as inputs for handStep. */
 function useHandSize(rootRef: React.RefObject<HTMLDivElement | null>, hasCards: boolean) {
   const [size, setSize] = useState(() => ({
     avail: Math.min(window.innerWidth, 840) - SIDE_GAP,
-    cardW: window.matchMedia(SM_QUERY).matches ? 96 : 74,
+    cardW: window.matchMedia(SM_QUERY).matches ? 110 : 84,
   }));
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -73,7 +77,11 @@ export function Hand(props: HandProps) {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
   const faceEls = useRef(new Map<string, HTMLElement>());
-  const { avail, cardW } = useHandSize(rootRef, cards.length !== 0);
+  const size = useHandSize(rootRef, cards.length !== 0);
+  const shape = useTableShape();
+  const cardW = size.cardW;
+  // Keep the hand on the round felt: no wider than the table, less the side gap.
+  const avail = shape ? Math.min(size.avail, Math.round(2 * shape.e.rx * TABLE_SHARE) - SIDE_GAP) : size.avail;
 
   // Tilted edge cards overhang by about 0.25 * card height; keep that inside the felt.
   const step = handStep(cards.length, cardW, avail - Math.round(cardW * ARC_OVERHANG));
@@ -163,11 +171,11 @@ export function Hand(props: HandProps) {
                         // GameCard's own selected lift is -16px; this makes the picked card -26px in total.
                         isPicked && '-translate-y-2.5',
                         isMate && 'shadow-[0_0_0_3px_var(--color-lc-ivory),0_0_20px_var(--frame2)]',
-                        combo !== null && dim && 'relative after:pointer-events-none after:absolute after:inset-0 after:rounded-2xl after:bg-lc-ivory/60',
                       )}
                     >
                       <GameCard
                         card={c}
+                        large
                         selected={isPicked}
                         dimmed={dim}
                         onClick={() => onCardClick(c)}
@@ -194,13 +202,14 @@ interface HandBarProps {
   onPlay: (ids: string[]) => void;
 }
 
-/** Row above the hand: combo controls in combo mode, otherwise the contextual actions. */
+/** Row above the hand: combo controls in combo mode, otherwise the contextual actions.
+ *  z-30 keeps it over the tray, which it can reach on short screens. */
 function HandBar({ cards, comboCtx, combo, actions, onComboChange, onPlay }: HandBarProps) {
   const t = useT();
   if (combo === null) {
     if (!actions) return null;
     return (
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="relative z-30 flex flex-wrap items-center justify-center gap-2">
         {actions}
       </div>
     );
@@ -227,7 +236,7 @@ function HandBar({ cards, comboCtx, combo, actions, onComboChange, onPlay }: Han
   const aria = label.startsWith(t.game.playCount(chosen.length)) ? label : `${t.game.playCount(chosen.length)}: ${label}`;
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2">
+    <div className="relative z-30 flex flex-wrap items-center justify-center gap-2">
       <button type="button" disabled={!ok} aria-label={aria} className={`${frameButton} text-base sm:text-[17px]`} onClick={() => onPlay(combo)}>
         {label}
       </button>

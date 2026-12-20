@@ -38,39 +38,56 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
       role="dialog"
       aria-modal="true"
       aria-label={t.roundEnd.gameOver}
-      className="fixed inset-0 z-50 grid place-items-center p-4"
+      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4"
       style={{ background: 'var(--paper-grain), var(--frame)' }}
     >
-      <div className="victory-rise flex max-h-full w-full max-w-md flex-col items-center overflow-y-auto text-center text-lc-ivory">
-        <Stars />
-        {winner && (
-          <PlayerAvatar
-            id={winner.id}
-            name={winner.name}
-            photoUrl={winner.photoUrl}
-            className="mx-auto h-[140px] w-[140px] border-[5px] border-lc-ivory shadow-[var(--paper-lift)]"
-          />
-        )}
-        <h2 className="relative isolate mt-4 px-10 py-2 font-serif text-[28px] font-black text-lc-ivory sm:text-[32px]">
-          <span aria-hidden className="absolute -left-5 top-3 -z-10 h-full w-12 bg-black/35 [clip-path:polygon(0_0,100%_0,100%_100%,0_100%,35%_50%)]" />
-          <span aria-hidden className="absolute -right-5 top-3 -z-10 h-full w-12 bg-black/35 [clip-path:polygon(0_0,100%_0,65%_50%,100%_100%,0_100%)]" />
-          <span aria-hidden className="absolute inset-0 -z-10 bg-black/55 shadow-[var(--paper-lift)]" />
-          {winner ? t.roundEnd.wins(winner.name) : t.roundEnd.winnerDecided}
-        </h2>
-        <p className="mt-5 font-serif text-sm font-bold uppercase tracking-[0.12em] text-lc-ivory/80">{t.roundEnd.nextRound}</p>
-        <ul className="mt-2 flex flex-wrap justify-center gap-3">
-          {standings.map((s) => (
-            <li key={s.id} className="flex w-20 flex-col items-center gap-0.5 text-xs font-bold">
-              <PlayerAvatar id={s.id} name={s.name} photoUrl={s.photoUrl} className="h-[46px] w-[46px] border-[3px] border-lc-ivory" />
-              <span className="max-w-full truncate">{s.name}</span>
-              <span className="font-semibold opacity-80">
-                {s.status === 'out' ? t.roundEnd.out : t.roundEnd.cards(s.handCount)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-5 flex justify-center">
-          <Button size="lg" disabled={busy} onClick={backToLobby} className="rounded-full border-[3px] border-lc-ivory bg-[var(--frame2)] px-8 font-serif text-lg font-black text-lc-ink shadow-[var(--paper-lift)] hover:bg-[var(--frame2)] hover:brightness-110">
+      <div className="victory-rise flex w-full max-w-sm flex-col items-center pt-14">
+        {/* Ivory paper sheet, like the table's notice cards; the winner's avatar sits on its top edge. */}
+        <div
+          className="relative flex w-full flex-col items-center rounded-2xl border-[3px] border-lc-ink bg-lc-ivory px-5 pb-5 pt-20 text-center text-lc-ink"
+          style={{ backgroundImage: 'var(--paper-grain)', boxShadow: 'var(--paper-lift)' }}
+        >
+          <div className="absolute -top-14 left-1/2 -translate-x-1/2">
+            <Stars />
+            {winner && (
+              <PlayerAvatar
+                id={winner.id}
+                name={winner.name}
+                photoUrl={winner.photoUrl}
+                className="h-[120px] w-[120px] border-[5px] border-[var(--frame2)] shadow-[var(--paper-lift)]"
+              />
+            )}
+          </div>
+          <h2 className="mt-3 font-heading text-[30px] font-black leading-tight tracking-[-0.01em] sm:text-[34px]">
+            {winner ? t.roundEnd.wins(winner.name) : t.roundEnd.winnerDecided}
+          </h2>
+          {winner && (
+            <p className="mt-1 text-sm text-lc-ink/70">
+              {winner.handCount === 0 ? t.roundEnd.emptiedHand : t.roundEnd.lastStanding}
+            </p>
+          )}
+
+          <p className="mt-5 self-start font-heading text-xs font-bold uppercase tracking-[0.12em] text-lc-ink/60">{t.roundEnd.results}</p>
+          <ol className="mt-1.5 flex w-full flex-col gap-1">
+            {standings.map((s, i) => {
+              const isWinner = s.id === winnerId;
+              return (
+                <li
+                  key={s.id}
+                  className={`flex items-center gap-3 rounded-xl px-2.5 py-1.5 text-left ${isWinner ? 'bg-[var(--frame2)]/35 shadow-[inset_0_0_0_2px_var(--frame2)]' : ''}`}
+                >
+                  <span className="w-5 text-center font-heading text-lg font-black tabular-nums text-lc-ink/60">{i + 1}</span>
+                  <PlayerAvatar id={s.id} name={s.name} photoUrl={s.photoUrl} className="h-9 w-9 border-2 border-lc-ink/15" />
+                  <span className="min-w-0 flex-1 truncate font-semibold">{s.name}</span>
+                  <span className={`text-sm font-semibold tabular-nums ${s.status === 'out' ? 'text-lc-red' : 'text-lc-ink/70'}`}>
+                    {s.status === 'out' ? t.roundEnd.out : t.roundEnd.cards(s.handCount)}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+
+          <Button size="lg" disabled={busy} onClick={backToLobby} className="mt-5 h-12 w-full rounded-full border-[3px] border-lc-ink bg-[var(--frame2)] font-heading text-lg font-black text-lc-ink shadow-[var(--paper-lift)] hover:bg-[var(--frame2)] hover:brightness-105">
             {roundEnd.primaryLabel}
           </Button>
         </div>
@@ -81,11 +98,11 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
 
 const STAR = 'M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.2 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z';
 
-/** Three paper stars, the middle one bigger. */
+/** Three paper stars fanned over the winner's avatar, the middle one bigger. */
 function Stars() {
   return (
-    <div aria-hidden className="mb-2 flex items-end justify-center gap-2">
-      {[48, 68, 48].map((size, i) => (
+    <div aria-hidden className="absolute -top-9 left-1/2 flex -translate-x-1/2 items-end justify-center gap-1">
+      {[34, 50, 34].map((size, i) => (
         <svg key={i} viewBox="0 0 24 24" width={size} height={size} className={i === 1 ? '' : 'mb-1'}>
           <path d={STAR} fill="var(--frame2)" stroke="var(--color-lc-ivory)" strokeWidth="1.4" strokeLinejoin="round" />
         </svg>

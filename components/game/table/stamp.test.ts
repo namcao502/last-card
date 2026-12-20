@@ -47,4 +47,16 @@ describe('stampFor', () => {
   it('stampFor_DetailEntry', () => {
     expect(stampFor(play([card('1', 'black', 'bomb', 4)], { detail: true }), vi)).toBeNull();
   });
+  it.each([
+    ['duel', 'Đấu tay đôi!'],
+    ['swap', 'Đổi bài!'],
+    ['steal', 'Cướp!'],
+  ] as [CardKind, string][])('stampFor_Special_%s', (kind, text) => {
+    expect(stampFor(play([card('1', 'black', kind, null)]), vi)).toEqual({ text, color: 'black' });
+  });
+  it('stampFor_ShieldAndCounterMoves', () => {
+    const move = (kind: LogEntry['kind']): LogEntry => ({ seq: 3, actorId: 'a', actorName: 'A', kind, text: '' });
+    expect(stampFor(move('shield'), vi)).toEqual({ text: 'Khiên!', color: 'black' });
+    expect(stampFor(move('counter'), vi)).toEqual({ text: 'Phản!', color: 'black' });
+  });
 });

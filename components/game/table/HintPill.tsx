@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { motion, useAnimationControls } from 'motion/react';
 import type { Card, CardColor } from '@last-card/engine';
 import { cn } from '@/lib/utils';
-import { CARD_COLORS, CARD_SUITS, COLORS } from '@/lib/constants';
+import { CARD_COLORS, COLORS } from '@/lib/constants';
 import { CardIcon, hasCardIcon } from '@/lib/card-icons';
 import { cardInfo } from '@/lib/card-info';
 import { useT } from '@/lib/i18n/context';
@@ -22,7 +22,8 @@ interface HintPillProps {
   myTurn: boolean;
 }
 
-function Chip({ color, children }: { color: CardColor; children: ReactNode }) {
+/** A colour chip; with no children it is a plain swatch standing for "any card of this colour". */
+function Chip({ color, children }: { color: CardColor; children?: ReactNode }) {
   return (
     <span
       className="inline-grid h-6 min-w-6 place-items-center rounded-lg border-2 border-lc-ivory px-1 font-serif text-sm font-black sm:h-[30px] sm:min-w-[30px] sm:text-base"
@@ -93,12 +94,12 @@ function HintBody({ hint, message }: { hint: Hint; message: string }) {
         <>
           <Chip color={hint.top.color}>{topFace(hint.top, t)}</Chip>
           <Small>{h.or}</Small>
-          <Chip color={hint.color}>{CARD_SUITS[hint.color]}</Chip>
+          <Chip color={hint.color} />
           <Small>{h.orBlack}</Small>
         </>
       );
     case 'locked':
-      return <><Small>{h.only}</Small><Chip color={hint.color}>{CARD_SUITS[hint.color]}</Chip></>;
+      return <><Small>{h.only}</Small><Chip color={hint.color} /></>;
     case 'stack':
       return (
         <>
@@ -109,7 +110,7 @@ function HintBody({ hint, message }: { hint: Hint; message: string }) {
         </>
       );
     case 'until':
-      return <><span>{h.drawUntil}</span><Chip color={hint.color}>{CARD_SUITS[hint.color]}</Chip><Small>{h.untilDodge}</Small></>;
+      return <><span>{h.drawUntil}</span><Chip color={hint.color} /><Small>{h.untilDodge}</Small></>;
     case 'bomb':
       return <><span>{h.bomb}</span><Small>·</Small><span>{h.bombOptions}</span></>;
     case 'duel':
@@ -147,14 +148,20 @@ export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillPr
     lastKey.current = key;
     void bounce.start({ scale: [0.92, 1], transition: { duration: 0.25, ease: 'easeOut' } });
   }, [key, bounce]);
+  // Bottom ledge, apart from the hand: my avatar and timer on the left, the status box centred.
+  // The right cell mirrors the avatar's width so the status box stays centred on the table.
   return (
-    <div className="flex shrink-0 items-center justify-center gap-2">
-      {avatar && (
+    <div
+      data-testid="status-dock"
+      className="mx-auto grid w-full max-w-3xl shrink-0 grid-cols-[auto_1fr_auto] items-center gap-2 rounded-2xl border-[3px] border-[var(--frame2)] bg-lc-ink/85 px-2 py-1 shadow-[var(--paper-lift)] sm:gap-3 sm:px-3 sm:py-1"
+    >
+      {avatar ? (
         <span
           data-testid="my-avatar"
           data-turn={myTurn ? 'true' : undefined}
           className={cn(
-            'relative grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full border-4 border-[var(--frame2)] bg-lc-ivory shadow-[0_8px_14px_-6px_rgba(0,0,0,.5)] sm:h-16 sm:w-16',
+            // -my: the avatar rises out of the slim dock rather than setting its height.
+            'relative -my-3 grid h-[50px] w-[50px] shrink-0 place-items-center rounded-full border-4 border-[var(--frame2)] bg-lc-ivory shadow-[0_8px_14px_-6px_rgba(0,0,0,.5)] sm:-my-5 sm:h-16 sm:w-16',
             myTurn && 'my-turn-ring border-lc-ivory shadow-[0_0_0_3px_var(--frame2),0_0_22px_var(--frame2)]',
           )}
         >
@@ -167,14 +174,14 @@ export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillPr
             </span>
           )}
         </span>
-      )}
+      ) : <span />}
       <motion.div
         data-testid="hint-pill"
         data-tone={tone}
         aria-live="polite"
         animate={bounce}
         className={cn(
-          'flex min-w-0 max-w-full items-center gap-1.5 rounded-3xl border-[3px] px-3 py-1 font-serif text-base font-black transition-[opacity,background-color,border-color] sm:gap-2.5 sm:rounded-full sm:px-[18px] sm:py-1.5 sm:text-xl',
+          'flex min-w-0 max-w-full items-center justify-self-center gap-1.5 rounded-3xl border-[3px] px-3 py-1 font-serif text-base font-black transition-[opacity,background-color,border-color] sm:gap-2.5 sm:rounded-full sm:px-[18px] sm:py-1.5 sm:text-xl',
           TONE_CLASS[tone],
         )}
         style={{ backgroundImage: 'var(--paper-grain)' }}
@@ -189,6 +196,7 @@ export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillPr
           <HintBody hint={hint} message={message} />
         </span>
       </motion.div>
+      <span aria-hidden className={avatar ? 'w-[50px] sm:w-16' : ''} />
     </div>
   );
 }

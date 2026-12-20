@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import type { LogEntry } from '@last-card/engine';
+import { vi } from '@/lib/i18n/vi';
+import { en } from '@/lib/i18n/en';
+import { logText } from './log-text';
+
+const entry = (over: Partial<LogEntry>): LogEntry => ({ seq: 1, actorId: 'a', actorName: 'An', kind: 'system', text: '', ...over });
+
+describe('logText', () => {
+  it.each([
+    [{ kind: 'play', text: 'played Red 5' }, 'đánh'],
+    [{ kind: 'play', text: 'played a pair of 7s' }, 'đánh một đôi'],
+    [{ kind: 'play', text: 'played a run 3-5' }, 'đánh sảnh 3-5'],
+    [{ kind: 'play', text: 'played 3 consecutive pairs' }, 'đánh 3 đôi liên tiếp'],
+    [{ kind: 'play', text: 'played +4 with x2' }, 'đánh lá cộng kèm x2'],
+    [{ kind: 'draw', text: 'drew 6' }, 'rút 6 lá'],
+    [{ kind: 'draw', text: 'drew a card' }, 'rút 1 lá'],
+    [{ kind: 'draw', text: 'drew 3 until green' }, 'rút 3 lá tới khi ra Xanh lá'],
+    [{ kind: 'draw', text: 'took 4 from the bomb' }, 'dính bom, rút 4 lá'],
+    [{ kind: 'draw', text: 'took 8 back from the bomb' }, 'bị dội bom, rút 8 lá'],
+    [{ kind: 'shield', text: 'shielded the bomb' }, 'giơ Khiên chặn bom'],
+    [{ kind: 'eliminate', text: 'overloaded (31) and is out' }, 'quá tải (31 lá), bị loại'],
+    [{ kind: 'system', detail: true, text: 'Bo must draw until red' }, 'Bo phải rút tới khi ra Đỏ'],
+    [{ kind: 'system', detail: true, text: '/2 - drew 3, stack cleared' }, '/2: rút 3 lá, xoá bài phạt'],
+    [{ kind: 'system', detail: true, text: 'x2 - draw stack is now 8 (black)' }, 'x2: bài phạt lên 8'],
+    [{ kind: 'system', detail: true, text: 'reversed direction; +4 stack on Bo' }, 'đảo chiều: +4 cho Bo'],
+    [{ kind: 'system', detail: true, text: "peeked at Bo's hand" }, 'xem trộm bài của Bo'],
+    [{ kind: 'system', detail: true, text: 'dumped 2 blue cards' }, 'bỏ 2 lá Xanh dương'],
+    [{ kind: 'system', detail: true, text: 'challenges Bo to a +4 duel' }, 'thách Bo đấu tay đôi +4'],
+  ] as [Partial<LogEntry>, string][])('vi: %o -> %s', (over, expected) => {
+    expect(logText(entry(over), vi)).toBe(expected);
+  });
+
+  it('english_ReadsBackNaturally', () => {
+    expect(logText(entry({ kind: 'draw', text: 'drew 6' }), en)).toBe('drew 6');
+  });
+
+  it('unknownText_FallsBackToRaw', () => {
+    expect(logText(entry({ text: 'did something new' }), vi)).toBe('did something new');
+  });
+});

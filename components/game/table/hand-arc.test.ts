@@ -26,4 +26,12 @@ describe('arcPose', () => {
   it('arcPose_CapsTheEdgeAngle', () => {
     for (let i = 0; i < 20; i++) expect(Math.abs(arcPose(i, 20).rotate)).toBeLessThanOrEqual(14);
   });
+
+  it('arcPose_NearlyFlat_SmallTiltAndDrop', () => {
+    // A near-straight row keeps every card's corner index upright and readable.
+    for (let i = 0; i < 20; i++) {
+      expect(Math.abs(arcPose(i, 20).rotate)).toBeLessThanOrEqual(5);
+      expect(arcPose(i, 20).y).toBeLessThanOrEqual(8);
+    }
+  });
 });

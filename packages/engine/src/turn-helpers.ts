@@ -1,8 +1,8 @@
-import type { CardColor } from './cards';
+import type { Card, CardColor } from './cards';
 import { nextActiveIndex, MAX_HAND, type GameState, type PlayerState, type LogEntry } from './state';
 
 /** Keep the game history bounded so the serialized state stays small. Granular per-effect logging
- *  emits several lines per action, so the cap is generous (detail lines carry no card payload). */
+ *  emits several lines per action, so the cap is generous (only plays and penalty draws carry cards). */
 const LOG_MAX = 120;
 
 /** Append a history entry (auto-assigns seq) and drop the oldest past the cap. */
@@ -12,7 +12,7 @@ export function pushLog(s: GameState, e: Omit<LogEntry, 'seq'>): void {
 }
 
 /** Push an indented consequence sub-line (rendered under the main action, without actor/glyphs). */
-export function logDetail(s: GameState, actor: PlayerState, text: string, opts?: { chosenColor?: CardColor; stackId?: number; targetId?: string }): void {
+export function logDetail(s: GameState, actor: PlayerState, text: string, opts?: { chosenColor?: CardColor; stackId?: number; targetId?: string; cards?: Card[] }): void {
   pushLog(s, { actorId: actor.id, actorName: actor.name, kind: 'system', text, detail: true, ...opts });
 }
 

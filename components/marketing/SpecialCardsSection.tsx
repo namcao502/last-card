@@ -31,8 +31,8 @@ export function SpecialCardsSection() {
       </div>
       <ul className="grid grid-cols-2 gap-2 min-[481px]:gap-3 md:grid-cols-4">
         {SPECIALS.map(({ key, card }) => (
-          <li key={key} className="flex flex-col gap-2.5 rounded-lg bg-card p-3.5 shadow-[inset_0_0_0_1px_var(--border)] min-[481px]:flex-row min-[481px]:gap-3.5 min-[481px]:p-4">
-            <div className="shrink-0"><GameCard card={card} small /></div>
+          <li key={key} className="flex flex-col gap-2.5 rounded-lg bg-card p-3.5 shadow-[inset_0_0_0_1px_var(--border)] lg:flex-row lg:gap-3.5 min-[481px]:p-4">
+            <div className="shrink-0"><GameCard card={card} large /></div>
             <div>
               <h3 className="mt-0.5 mb-[3px] text-[15px] font-semibold">{t.specials[`${key}Name`]}</h3>
               <p className="text-sm leading-[1.45] text-muted-foreground">{t.specials[key]}</p>

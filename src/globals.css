@@ -13,6 +13,8 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --font-heading: var(--font-display), var(--font-sans);
+  /* font-serif must use the bundled Source Serif (has a Vietnamese subset); system Georgia breaks stacked tone marks. */
+  --font-serif: var(--font-display);
   /* Brand palette (single source of truth). Generates bg-lc-*, text-lc-*, etc. */
   --color-lc-yellow: #dba23a;
   --color-lc-red: #d0484f;
@@ -224,7 +226,12 @@
 
 /* Tray: bouncing DRAW! tag, discard puff particles and the pulsing stack pill. */
 @keyframes draw-tag { 50% { transform: translateY(-4px); } }
-@keyframes puff-burst { to { transform: translate(var(--dx), var(--dy)) rotate(var(--spin, 0deg)) scale(0.4); opacity: 0; } }
+/* Scraps stay invisible through the delay (fill both + 0% opacity 0): stacked at the centre they read as a stray "-". */
+@keyframes puff-burst {
+  0% { transform: none; opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--spin, 0deg)) scale(0.4); opacity: 0; }
+}
 @keyframes stamp-hit {
   0% { transform: rotate(-10deg) scale(2.2); opacity: 0; }
   15% { transform: rotate(-10deg) scale(1); opacity: 1; }
@@ -235,7 +242,7 @@
 @keyframes my-turn-pulse { 50% { box-shadow: 0 0 0 5px var(--frame2), 0 0 30px var(--frame2); } }
 .my-turn-ring { animation: my-turn-pulse 1.4s ease-in-out infinite; }
 .draw-tag { animation: draw-tag 1s ease-in-out infinite; }
-.puff-dot { animation: puff-burst 0.5s ease-out 0.15s forwards; }
+.puff-dot { opacity: 0; animation: puff-burst 0.5s ease-out 0.15s both; }
 @media (prefers-reduced-motion: reduce) {
   .draw-tag, .stamp-hit, .my-turn-ring { animation: none; }
 }

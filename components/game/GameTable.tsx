@@ -17,13 +17,16 @@ import { PeekOverlay } from './table/PeekOverlay';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
 import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending-play';
 import { Seats, opponentOrder } from './table/Seats';
-import { archSeatPos } from './table/layout';
-import { Hand } from './table/Hand';
+import { seatAngle, seatParams } from './table/table-shape';
+import { Hand, cancelButton, frameButton } from './table/Hand';
 import { Tray, type PileEntry } from './table/Tray';
 import { Confetti, Stamp } from './table/Effects';
 import { stampFor, type StampInfo } from './table/stamp';
 import { HintPill, hintText } from './table/HintPill';
 import { NoticeBanner, type ShownNotice } from './table/NoticeBanner';
+import { SpectatorRail } from './table/SpectatorRail';
+import { RimArrows } from './table/RimArrows';
+import { newDrawReveals, REVEAL_HOLD_MS, type DrawReveal } from './table/draw-reveal';
 import { noticeFor, type NoticeSnapshot } from './table/notice';
 import { hintFor, pillHintFor } from './table/hint';
 
@@ -124,10 +127,11 @@ export function GameTable() {
     }
     const opponents = opponentOrder(seats, myUid);
     const k = opponents.findIndex((s) => s.id === actorId);
-    const from = archSeatPos(Math.max(0, k), opponents.length);
-    const SPAN = { x: 640, y: 480 };                    // rough felt size in px for the fly-in offset
-    const fromX = k >= 0 ? ((from.left - 50) / 100) * SPAN.x : 0;
-    const fromY = k >= 0 ? ((from.top - 34) / 100) * SPAN.y : 230;   // me / unknown: from below
+    // Rough fly-in offset from the pile toward the actor's seat on the round table.
+    const angle = (seatAngle(seatParams(opponents.length)[Math.max(0, k)] ?? 0.5, false) * Math.PI) / 180;
+    const REACH = { x: 360, y: 260 };
+    const fromX = k >= 0 ? Math.cos(angle) * REACH.x : 0;
+    const fromY = k >= 0 ? Math.sin(angle) * REACH.y : 230;   // me / unknown: from below
     const fromMe = actorId === myUid;
     // A multi-card play shows every card: take them from the newest play entry holding the top card.
     let playEntry: LogEntry | undefined;
@@ -219,6 +223,25 @@ export function GameTable() {
     if (found.tone === 'turn' && typeof navigator !== 'undefined') navigator.vibrate?.(180);
   }, [pub, meta, seats, sourceMyId, t, showInfo]);
   const dismissNotice = useCallback((id: number) => setNotice((cur) => (cur?.id === id ? null : cur)), []);
+
+  // Penalty draws are public: show the drawn cards to every seat. The first snapshot only sets the baseline,
+  // so a reconnect does not replay old draws.
+  const [drawReveals, setDrawReveals] = useState<DrawReveal[]>([]);
+  const revealSeqRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!pub) return;
+    const log = ((Array.isArray(pub.log) ? pub.log : Object.values(pub.log ?? {})) as LogEntry[]).filter((x): x is LogEntry => !!x);
+    const lastSeq = log.at(-1)?.seq ?? -1;
+    const prevSeq = revealSeqRef.current;
+    revealSeqRef.current = lastSeq;
+    if (prevSeq === null) return;
+    const reveals = newDrawReveals(log, prevSeq);
+    if (reveals.length === 0) return;
+    // A newer draw by the same seat replaces its bubble; each bubble clears itself after REVEAL_HOLD_MS.
+    setDrawReveals((cur) => [...cur.filter((r) => !reveals.some((n) => n.playerId === r.playerId)), ...reveals]);
+    const seqs = new Set(reveals.map((r) => r.seq));
+    setTimeout(() => setDrawReveals((cur) => cur.filter((r) => !seqs.has(r.seq))), REVEAL_HOLD_MS);
+  }, [pub]);
 
   // Announce the moment a player drops to a single card (rising edge only, so re-renders don't re-fire).
   const handCountsRef = useRef<Record<string, number>>({});
@@ -361,13 +384,13 @@ export function GameTable() {
   // Contextual buttons shown above the hand (not in combo mode).
   const drawMove = () => submit({ type: 'draw', playerId: myId });
   const actions = eliminated || !myTurn ? null
-    : pub.phase === 'bombResponse' ? <Button size="lg" onClick={drawMove}>{t.game.accept}</Button>
-    : pub.pending ? <Button size="lg" variant="outline" onClick={drawMove}>{t.game.drawAmount(pub.pending.total)}</Button>
-    : pub.pendingUntil ? <Button size="lg" variant="outline" onClick={drawMove}>{t.game.drawUntil(t.colors[pub.pendingUntil.color])}</Button>
+    : pub.phase === 'bombResponse' ? <button type="button" className={frameButton} onClick={drawMove}>{t.game.accept}</button>
+    : pub.pending ? <button type="button" className={frameButton} onClick={drawMove}>{t.game.drawAmount(pub.pending.total)}</button>
+    : pub.pendingUntil ? <button type="button" className={frameButton} onClick={drawMove}>{t.game.drawUntil(t.colors[pub.pendingUntil.color])}</button>
     : drawnPlayableCardId ? (
       <>
-        <Button size="lg" variant="outline" onClick={drawMove}>{t.game.keepCard}</Button>
-        <span className="text-sm opacity-80">{t.game.drewPlayable}</span>
+        <button type="button" className={cancelButton} onClick={drawMove}>{t.game.keepCard}</button>
+        <span className="rounded-full bg-lc-ink/70 px-3 py-1 text-sm font-semibold text-lc-ivory">{t.game.drewPlayable}</span>
       </>
     )
     : null;
@@ -384,20 +407,14 @@ export function GameTable() {
     : '';
   const overlay = (
     <>
-      <Seats seats={seats} myId={myId} presence={presence} deadline={timerDeadline} callout={lastAction} />
-      {seats.some((s) => s.isAudience) && (
-        <div className="absolute left-3 top-3 z-30 flex max-w-[40%] flex-wrap items-center gap-1 text-[11px] sm:left-6">
-          <span className="font-semibold">{t.game.spectatorsLabel}</span>
-          {seats.filter((s) => s.isAudience).map((s) => (
-            <span key={s.id} className="rounded-full border border-white/40 bg-lc-ivory px-2 py-0.5 text-lc-ink">{s.name}</span>
-          ))}
-        </div>
-      )}
+      <RimArrows opponents={opponentOrder(seats, myId).length} direction={pub.direction} />
+      <Seats seats={seats} myId={myId} presence={presence} deadline={timerDeadline} callout={lastAction} drawReveals={drawReveals} />
+      {seats.some((s) => s.isAudience) && <SpectatorRail spectators={seats.filter((s) => s.isAudience)} />}
       <Tray
         pile={pileView}
         drawCount={pub.drawCount}
         pendingTotal={pub.pending ? pub.pending.total : null}
-        direction={pub.direction}
+        currentColor={pub.currentColor}
         canDraw={myTurn && !eliminated && !pendingPlay}
         showDrawTag={showDrawTag}
         dropActive={dragId !== null}
@@ -412,7 +429,7 @@ export function GameTable() {
         onInspect={setInspect}
       />
       <NoticeBanner notice={notice} onDismiss={dismissNotice} />
-      <div className="pointer-events-none absolute left-1/2 top-[37%] z-40 h-0 w-0">
+      <div className="pointer-events-none absolute left-1/2 top-[40%] z-40 h-0 w-0 sm:top-[37%]">
         <Stamp stamp={stamp?.info ?? null} stampKey={stamp?.seq ?? 0} />
       </div>
     </>

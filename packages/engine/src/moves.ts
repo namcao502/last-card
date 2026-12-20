@@ -42,13 +42,17 @@ function reshuffle(s: GameState): void {
   s.discardPile = [top];
 }
 
-export function drawCards(s: GameState, p: PlayerState, count: number): void {
+/** Moves up to `count` cards from the draw pile into the hand; returns the cards actually drawn. */
+export function drawCards(s: GameState, p: PlayerState, count: number): Card[] {
+  const drawn: Card[] = [];
   for (let i = 0; i < count; i++) {
     if (s.drawPile.length === 0) reshuffle(s);
     if (s.drawPile.length === 0) break;
-    p.hand.push(s.drawPile.pop()!);
+    const c = s.drawPile.pop()!;
+    p.hand.push(c); drawn.push(c);
   }
   eliminateIfOverloaded(s, p);
+  return drawn;
 }
 
 /** Win checks: any active player emptied, or only one active player remains (RD18, RD20). */
@@ -86,15 +90,15 @@ const acting = (s: GameState): PlayerState =>
 function resolveDrawUntil(s: GameState): GameState {
   const p = acting(s);
   const color = s.pendingUntil!.color;
-  let n = 0;
+  const drawn: Card[] = [];
   for (let i = 0; i < 200; i++) {
     if (s.drawPile.length === 0) reshuffle(s);
     if (s.drawPile.length === 0) break;
-    const c = s.drawPile.pop()!; p.hand.push(c); n++;
+    const c = s.drawPile.pop()!; p.hand.push(c); drawn.push(c);
     if (c.color === color) break;
   }
   eliminateIfOverloaded(s, p);
-  pushLog(s, { actorId: p.id, actorName: p.name, kind: 'draw', text: `drew ${n} until ${color}`, drawCount: n });
+  pushLog(s, { actorId: p.id, actorName: p.name, kind: 'draw', text: `drew ${drawn.length} until ${color}`, drawCount: drawn.length, cards: drawn });
   s.pendingUntil = null;
   s.currentColor = color;
   advance(s, 1);                                             // turn consumed: the victim is skipped
@@ -106,8 +110,8 @@ function resolveDraw(s: GameState): GameState {
   if (s.pendingUntil) return resolveDrawUntil(s);            // a plain draw = accept the threat
   if (s.pending) {
     const total = s.pending.total;
-    drawCards(s, p, total);
-    pushLog(s, { actorId: p.id, actorName: p.name, kind: 'draw', text: `drew ${total}`, drawCount: total, stackId: s.chainId });
+    const drawn = drawCards(s, p, total);
+    pushLog(s, { actorId: p.id, actorName: p.name, kind: 'draw', text: `drew ${total}`, drawCount: total, stackId: s.chainId, cards: drawn });
     s.pending = null; s.colorLocked = false;
     if (s.phase === 'duel') return endDuel(s);   // drawing ends a duel
     advance(s, 1);
@@ -184,8 +188,8 @@ function applyPlay(s: GameState, move: Extract<Move, { type: 'play' }>): GameSta
       advance(s, 1);
     } else if (combo.lead.kind === 'div') {                // RD5: halve, then this player draws
       s.pending.total = Math.floor(s.pending.total / 2);
-      drawCards(s, actor, s.pending.total);
-      logDetail(s, actor, `/2 - drew ${s.pending.total}, stack cleared`, { stackId: s.chainId });
+      const drawn = drawCards(s, actor, s.pending.total);
+      logDetail(s, actor, `/2 - drew ${s.pending.total}, stack cleared`, { stackId: s.chainId, cards: drawn });
       s.pending = null; s.colorLocked = false;
       if (s.phase === 'duel') return endDuel(s);            // RD11: /2 resolves the stack -> duel ends
       advance(s, 1);
@@ -245,8 +249,8 @@ function resolveBombResponse(s: GameState, move: Move): GameState {
     br.bomberDraw += 4;                                     // 4 per responder who bounces
     pushLog(s, { actorId: responder.id, actorName: responder.name, kind: move.type, text: `${move.type === 'shield' ? 'shielded' : 'countered'} the bomb` });
   } else {                                                  // any other move (draw) = accept
-    drawCards(s, responder, 4);
-    pushLog(s, { actorId: responder.id, actorName: responder.name, kind: 'draw', text: 'took 4 from the bomb', drawCount: 4 });
+    const drawn = drawCards(s, responder, 4);
+    pushLog(s, { actorId: responder.id, actorName: responder.name, kind: 'draw', text: 'took 4 from the bomb', drawCount: 4, cards: drawn });
   }
   br.pending.shift();
   return br.pending.length > 0 ? s : finishBomb(s);
@@ -255,7 +259,10 @@ function resolveBombResponse(s: GameState, move: Move): GameState {
 function finishBomb(s: GameState): GameState {
   const br = s.bombResponse!;
   const bomber = s.players.find(p => p.id === br.bomberId)!;
-  if (br.bomberDraw > 0) drawCards(s, bomber, br.bomberDraw);
+  if (br.bomberDraw > 0) {
+    const drawn = drawCards(s, bomber, br.bomberDraw);
+    pushLog(s, { actorId: bomber.id, actorName: bomber.name, kind: 'draw', text: `took ${br.bomberDraw} back from the bomb`, drawCount: br.bomberDraw, cards: drawn });
+  }
   s.currentColor = br.endColor;
   s.phase = 'playing'; s.bombResponse = null;
   s.turnIndex = s.players.findIndex(p => p.id === br.bomberId);

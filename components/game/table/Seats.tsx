@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TIMING } from '@/lib/constants';
@@ -6,7 +7,10 @@ import { useT } from '@/lib/i18n/context';
 import { useServerNow } from '../source/useServerNow';
 import { PieTimer } from './TurnTimer';
 import { PlayerAvatar } from '../PlayerAvatar';
-import { archSeatPos } from './layout';
+import { onEllipse, seatAngle, seatParams } from './table-shape';
+import { useTableShape } from './Stage';
+import { GameCard } from '../GameCard';
+import type { DrawReveal } from './draw-reveal';
 import type { SeatRow, PresenceInfo } from '@/lib/hooks/useRoom';
 
 interface SeatsProps {
@@ -15,11 +19,14 @@ interface SeatsProps {
   presence: Record<string, PresenceInfo>;
   deadline: number | null;                // pub.turnDeadline while the phase is actionable, else null
   callout?: { seatId: string; text: string; seq: number } | null;
+  /** Penalty draws to show face up over the drawer's seat. */
+  drawReveals?: readonly DrawReveal[];
 }
 
-const FAN_MAX = 5;
+const FAN_MAX = 7;
 const RING_MS = 900;
 const HIT_MIN = 2;
+const SEAT_INSET_COMPACT = 34;
 
 /** Opponents in play order, starting after me; a spectator sees every participant in seat order. */
 export function opponentOrder(seats: SeatRow[], myId: string): SeatRow[] {
@@ -28,24 +35,33 @@ export function opponentOrder(seats: SeatRow[], myId: string): SeatRow[] {
   return mi >= 0 ? [...participants.slice(mi + 1), ...participants.slice(0, mi)] : participants;
 }
 
-/** Opponents spread along the arch of the felt; render inside the (relative) felt box. */
-export function Seats({ seats, myId, presence, deadline, callout }: SeatsProps) {
+/** Opponents seated on the table's rim, which is the turn ring; render inside the (relative) felt box. */
+export function Seats({ seats, myId, presence, deadline, callout, drawReveals = [] }: SeatsProps) {
   const ordered = opponentOrder(seats, myId);
   const rings = useHitRings(ordered);
+  const shape = useTableShape();
+  if (!shape) return null;
+  const params = seatParams(ordered.length);
+  // Wide: avatars ride the middle of the rim. Phones: side seats move inside it so their names stay on
+  // screen; the pull fades out toward the top, where seats have room and the tray sits just below.
+  const offsetAt = (deg: number): number =>
+    shape.compact ? -SEAT_INSET_COMPACT * Math.abs(Math.cos((deg * Math.PI) / 180)) : shape.e.band / 2;
   return (
     <>
       {ordered.map((s, k) => {
-        const wide = archSeatPos(k, ordered.length);
-        const compact = archSeatPos(k, ordered.length, true);
+        const deg = seatAngle(params[k], shape.compact);
+        const pos = onEllipse(shape.e, deg, offsetAt(deg));
         const offline = !s.isBot && s.status === 'active' && presence[s.id]?.online === false;
         const ring = rings.find((r) => r.id === s.id);
+        const reveal = drawReveals.find((r) => r.playerId === s.id);
         return (
           <div
             key={s.id}
-            className="absolute left-[var(--l)] top-[var(--t)] z-30 -translate-x-1/2 -translate-y-1/2 sm:left-[var(--wl)] sm:top-[var(--wt)]"
-            style={{ '--l': `${compact.left}%`, '--t': `${compact.top}%`, '--wl': `${wide.left}%`, '--wt': `${wide.top}%` } as CSSProperties}
+            className="absolute z-30 -translate-x-1/2 -translate-y-1/2"
+            style={{ left: pos.x, top: pos.y }}
           >
             {callout && callout.seatId === s.id && <SeatCallout key={callout.seq} text={callout.text} />}
+            {reveal && <SeatDrawReveal key={reveal.seq} reveal={reveal} />}
             {ring && (
               <span
                 key={ring.key}
@@ -81,6 +97,36 @@ function useHitRings(ordered: SeatRow[]): { id: string; key: number }[] {
   return rings;
 }
 
+// Small cards (GameCard small is 40px wide) overlap to stay within ROW_MAX.
+const REVEAL_CARD_W = 40;
+const REVEAL_ROW_MAX = 220;
+
+/** The cards a penalty draw pulled, face up over the seat; ignores the pointer so it never blocks the table. */
+function SeatDrawReveal({ reveal }: { reveal: DrawReveal }) {
+  const t = useT();
+  const n = reveal.cards.length;
+  const step = n <= 1 ? 0 : Math.min(REVEAL_CARD_W + 4, (REVEAL_ROW_MAX - REVEAL_CARD_W) / (n - 1));
+  return (
+    <motion.div
+      data-testid="draw-reveal"
+      initial={{ opacity: 0, y: 8, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+      className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-9 flex -translate-x-1/2 flex-col items-center gap-1 rounded-xl border-2 border-lc-ink bg-lc-ivory px-2 pb-2 pt-1 text-lc-ink sm:mb-11"
+      style={{ backgroundImage: 'var(--paper-grain)', boxShadow: 'var(--paper-lift)' }}
+    >
+      <p role="status" className="whitespace-nowrap font-heading text-xs font-bold">{t.game.drewReveal(reveal.playerName, n)}</p>
+      <div className="relative h-14" style={{ width: REVEAL_CARD_W + step * (n - 1) }}>
+        {reveal.cards.map((c, i) => (
+          <div key={c.id} className="absolute top-0" style={{ left: i * step }}>
+            <GameCard card={c} small />
+          </div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
 /** Screen-reader only: the newest action of this seat (the card flight shows it visually). */
 function SeatCallout({ text }: { text: string }) {
   return <span role="status" className="sr-only">{text}</span>;
@@ -95,7 +141,7 @@ function ReconnectCountdown({ lastSeen }: { lastSeen: number | undefined }) {
   return <div className="text-[10px] font-semibold text-lc-red">{t.game.offline(left)}</div>;
 }
 
-/** Up to FAN_MAX striped backs behind the avatar, rotated -12..12 deg like the mockup. */
+/** Up to FAN_MAX striped backs fanned wide behind the avatar, so a hand's size reads at a glance. */
 function CardFan({ count }: { count: number }) {
   const shown = Math.min(count, FAN_MAX);
   return (
@@ -103,12 +149,12 @@ function CardFan({ count }: { count: number }) {
       {Array.from({ length: shown }, (_, i) => (
         <i
           key={i}
-          className="absolute -left-[11px] -top-[38px] h-[34px] w-[22px] rounded-[5px] border-2 border-lc-ivory sm:-left-[15px] sm:-top-[46px] sm:h-[42px] sm:w-[30px]"
+          className="absolute -left-[14px] -top-[44px] h-[42px] w-[28px] rounded-[5px] border-2 border-lc-ivory sm:-left-[19px] sm:-top-[56px] sm:h-[54px] sm:w-[38px]"
           style={{
             background: 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.18) 3px 4px), var(--frame)',
             boxShadow: 'var(--paper-lift)',
-            transform: `rotate(${(i - (shown - 1) / 2) * 12}deg)`,
-            transformOrigin: '50% 120%',
+            transform: `rotate(${(i - (shown - 1) / 2) * 14}deg)`,
+            transformOrigin: '50% 135%',
           }}
         />
       ))}

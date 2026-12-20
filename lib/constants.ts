@@ -26,15 +26,6 @@ export const CARD_COLORS: Record<'red' | 'green' | 'blue' | 'yellow' | 'black', 
   black: COLORS.black,
 };
 
-/** Suit glyph shown in the card corners, one per card color. */
-export const CARD_SUITS: Record<'red' | 'green' | 'blue' | 'yellow' | 'black', string> = {
-  red: '♥',
-  yellow: '♦',
-  green: '♣',
-  blue: '♠',
-  black: '★',
-};
-
 export const TIMING = {
   /** Long-press duration to open card inspect. */
   longPressMs: 400,

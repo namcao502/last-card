@@ -1,11 +1,12 @@
 import { motion, type useAnimationControls } from 'motion/react';
-import type { Card } from '@last-card/engine';
+import type { Card, CardColor } from '@last-card/engine';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n/context';
 import { GameCard } from '../GameCard';
 import { CardBack, CARD_SIZE_LARGE } from '../CardBack';
 import { Puff } from './Effects';
 import { pilePose } from './helpers';
+import { CARD_COLORS } from '@/lib/constants';
 
 const PILE_SPRING = { type: 'spring', stiffness: 260, damping: 26 } as const;
 const FLY_TILT_DEG = -18;
@@ -28,7 +29,8 @@ interface TrayProps {
   pile: PileEntry[];                      // oldest first, newest on top
   drawCount: number;
   pendingTotal: number | null;            // size of the draw stack I must answer, if any
-  direction: 1 | -1;
+  /** Active colour: what the next card must match. */
+  currentColor: CardColor;
   canDraw: boolean;
   showDrawTag: boolean;
   dropActive: boolean;                    // a hand card is being dragged
@@ -42,38 +44,35 @@ interface TrayProps {
 
 /** Centre of the felt: draw pile and fanned discard pile side by side, faint direction arrows behind. */
 export function Tray(props: TrayProps) {
-  const { pile, drawCount, pendingTotal, direction, canDraw, showDrawTag, dropActive, shake, puffKey, onDraw, onDropCard, onInspect } = props;
+  const { pile, drawCount, pendingTotal, currentColor, canDraw, showDrawTag, dropActive, shake, puffKey, onDraw, onDropCard, onInspect } = props;
   const t = useT();
   // The deck count is a tooltip and screen-reader text only, not a label on the felt.
   const deckLabel = `${drawCount} ${t.game.deckSuffix}`;
   const poses = pilePose(pile, window.matchMedia(WIDE_QUERY).matches ? PILE_SPREAD_WIDE : PILE_SPREAD_NARROW);
   return (
-    <div data-testid="tray" className="absolute left-1/2 top-[37%] z-20 -translate-x-1/2 -translate-y-1/2">
+    <div data-testid="tray" className="absolute left-1/2 top-[40%] z-20 sm:top-[37%] -translate-x-1/2 -translate-y-1/2">
       <motion.div
         animate={shake}
         className={cn(
-          'relative flex items-center justify-center gap-[22px] rounded-[22px] p-2.5 transition-shadow sm:gap-[34px] sm:p-3.5',
+          // A framed tray holds both piles, so the place to draw and to play reads as one spot.
+          'relative flex items-center justify-center gap-[22px] rounded-[22px] border-[3px] border-[var(--frame2)] bg-black/20 p-3 pb-5 shadow-[inset_0_3px_12px_rgba(0,0,0,.35),var(--paper-lift)] transition-shadow sm:gap-[34px] sm:p-4 sm:pb-6',
           dropActive && 'ring-2 ring-lc-yellow ring-offset-2 ring-offset-lc-table',
         )}
         onDragOver={(e) => { if (dropActive) e.preventDefault(); }}
         onDrop={(e) => { e.preventDefault(); onDropCard(e.dataTransfer.getData('text/plain')); }}
       >
-        <svg
-          role="img"
-          aria-label={direction === 1 ? 'clockwise' : 'counter-clockwise'}
-          viewBox="0 0 400 270"
-          className={cn(
-            'pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[236px] w-[350px] -translate-x-1/2 -translate-y-1/2 fill-none stroke-lc-ivory opacity-20 sm:h-[365px] sm:w-[540px]',
-            direction === -1 && '-scale-x-100',
-          )}
-          strokeWidth={3}
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <span aria-hidden className="pointer-events-none absolute inset-1.5 rounded-[16px] border-2 border-dashed border-[var(--frame2)] opacity-40" />
+        <span
+          data-testid="current-color"
+          className="pointer-events-none absolute -bottom-3.5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-[var(--frame2)] bg-lc-ink py-0.5 pl-1 pr-2.5 text-xs font-bold text-lc-ivory sm:-bottom-4 sm:text-sm"
+          style={{ boxShadow: 'var(--paper-lift)' }}
         >
-          <g><path d="M70 80 Q200 10 330 80" /><path d="M314 80 L330 80 L321 67" /></g>
-          <g transform="rotate(180 200 135)"><path d="M70 80 Q200 10 330 80" /><path d="M314 80 L330 80 L321 67" /></g>
-        </svg>
+          <span aria-hidden className="h-4 w-4 rounded-full border-2 border-lc-ivory sm:h-5 sm:w-5" style={{ backgroundColor: CARD_COLORS[currentColor] }} />
+          {t.game.currentColor(t.colors[currentColor])}
+        </span>
         <div className={SLOT}>
+          {/* The bouncing draw tag says the same thing louder, so the engraved label steps aside for it. */}
+          {!showDrawTag && <PileLabel text={t.game.drawPileLabel} />}
           {showDrawTag && (
             <span
               className="draw-tag absolute -top-4 left-1/2 z-20 -translate-x-1/2 -rotate-[4deg] rounded bg-[var(--frame2)] px-2.5 py-0.5 text-xs font-bold tracking-[.06em] text-lc-ink"
@@ -91,12 +90,13 @@ export function Tray(props: TrayProps) {
             className={cn(SLOT, 'block rounded-xl transition-transform duration-150 enabled:hover:brightness-110 enabled:active:scale-95 disabled:opacity-60')}
           >
             {[2, 1, 0].map((i) => (
-              <CardBack key={i} large className="absolute inset-0" style={{ transform: `translate(${i * 2}px, ${i * 2}px)` }} />
+              <CardBack key={i} large label={t.game.drawPileLabel} className="absolute inset-0" style={{ transform: `translate(${i * 2}px, ${i * 2}px)` }} />
             ))}
           </button>
         </div>
         {/* Fanned discard pile: older cards scattered underneath, newest on top flies in from the hand. */}
         <div data-testid="discard-pile" className={SLOT}>
+          <PileLabel text={t.game.playPileLabel} />
           {/* Current-colour glow; --accent is set on the felt. */}
           <span
             aria-hidden
@@ -132,5 +132,17 @@ export function Tray(props: TrayProps) {
         )}
       </motion.div>
     </div>
+  );
+}
+
+/** Engraved tab on the tray's top edge naming the pile under it. */
+function PileLabel({ text }: { text: string }) {
+  return (
+    <span
+      aria-hidden
+      className="absolute -top-[26px] left-1/2 z-10 -translate-x-1/2 rounded-md border-2 border-[var(--frame2)] bg-lc-ink px-2 font-sans text-[10px] font-extrabold uppercase leading-4 tracking-[.12em] text-[var(--frame2)] sm:-top-[30px] sm:text-[11px]"
+    >
+      {text}
+    </span>
   );
 }

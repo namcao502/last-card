@@ -26,9 +26,13 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
 
   // RD19: a recycled minus is black, so dumping every remaining card would empty the hand on a black
   // card - illegal. (A direct, colored minus may empty the hand to win, so this only guards recycle.)
-  const minusWouldEmpty =
+  const wouldEmpty = (discardIds: readonly string[]): boolean =>
     draft.lead.kind === 'recycle'
-    && hand.filter((c) => !draft.cardIds.includes(c.id) && !(draft.minusDiscardIds ?? []).includes(c.id)).length === 0;
+    && hand.filter((c) => !draft.cardIds.includes(c.id) && !discardIds.includes(c.id)).length === 0;
+  const minusWouldEmpty = wouldEmpty(draft.minusDiscardIds ?? []);
+  // Same-colour cards the minus may dump; "discard all" plays at once with every one of them.
+  const minusCandidates = hand.filter((c) => c.color === draft.effective.color && !draft.cardIds.includes(c.id)).sort(compareHand);
+  const allIds = minusCandidates.map((c) => c.id);
 
   // A recycle always lets you pick the active color (it wins over the copied card's color), so the
   // color step is required for it as well as for the usual color-choosing cards.
@@ -64,7 +68,7 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
       {colorReady && draft.effective.kind === 'minus' && (
         <Picker title={t.game.dumpColor(t.colors[draft.effective.color])} icon={<GameCard card={draft.effective} small />}>
           <div className="flex max-w-md flex-wrap gap-2">
-            {hand.filter((c) => c.color === draft.effective.color && !draft.cardIds.includes(c.id)).sort(compareHand).map((c) => {
+            {minusCandidates.map((c) => {
               const picked = (draft.minusDiscardIds ?? []).includes(c.id);
               return (
                 <button
@@ -84,14 +88,25 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
               );
             })}
           </div>
-          <Button
-            size="lg"
-            className="mt-3"
-            disabled={minusWouldEmpty}
-            onClick={() => submit({ type: 'play', playerId: myId, cardIds: draft.cardIds, minusDiscardIds: draft.minusDiscardIds ?? [] })}
-          >
-            {(draft.minusDiscardIds?.length ?? 0) > 0 ? t.game.discardN(draft.minusDiscardIds!.length) : t.game.keepAll}
-          </Button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {allIds.length > 0 && (
+              <Button
+                size="lg"
+                disabled={wouldEmpty(allIds)}
+                onClick={() => submit({ type: 'play', playerId: myId, cardIds: draft.cardIds, minusDiscardIds: allIds })}
+              >
+                {t.game.discardAll(allIds.length)}
+              </Button>
+            )}
+            <Button
+              size="lg"
+              variant={allIds.length > 0 ? 'outline' : 'default'}
+              disabled={minusWouldEmpty}
+              onClick={() => submit({ type: 'play', playerId: myId, cardIds: draft.cardIds, minusDiscardIds: draft.minusDiscardIds ?? [] })}
+            >
+              {(draft.minusDiscardIds?.length ?? 0) > 0 ? t.game.discardN(draft.minusDiscardIds!.length) : t.game.keepAll}
+            </Button>
+          </div>
           {minusWouldEmpty && (
             <span className="mt-2 block text-xs text-lc-red">{t.game.minusKeepOne}</span>
           )}

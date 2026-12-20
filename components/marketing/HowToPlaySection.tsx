@@ -1,5 +1,7 @@
 import { Link } from 'react-router';
 import { useT } from '@/lib/i18n/context';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 export function HowToPlaySection() {
   const t = useT();
@@ -23,15 +25,13 @@ export function HowToPlaySection() {
             {s.hint && (
               <span className="mt-3.5 inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-[13px] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
                 {t.howTo.step2Hint}
-                <b className="font-heading text-lc-red">7</b>, <b className="font-heading text-lc-red">♥</b> {t.howTo.step2HintBlack}
+                <b className="font-heading text-lc-red">7</b>, <span className="inline-flex items-center gap-1"><span aria-hidden className="inline-block h-3 w-3 rounded-sm bg-lc-red" /><b className="font-heading text-foreground">{t.colors.red}</b></span> {t.howTo.step2HintBlack}
               </span>
             )}
           </li>
         ))}
       </ol>
-      <Link to="/?rules" className="mt-[22px] inline-block text-[15px] text-primary underline underline-offset-[3px]">
-        {t.howTo.seeRules}
-      </Link>
+      <Link to="/?rules" className={cn(buttonVariants({ variant: 'outline' }), 'mt-[22px]')}>{t.howTo.seeRules}</Link>
     </section>
   );
 }

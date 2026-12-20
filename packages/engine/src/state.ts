@@ -24,7 +24,7 @@ export interface LogEntry {
   actorName: string;
   kind: 'play' | 'draw' | 'shield' | 'counter' | 'skip' | 'eliminate' | 'win' | 'system';
   text: string;
-  cards?: Card[];         // cards played (kind 'play')
+  cards?: Card[];         // cards played (kind 'play'), or drawn by a penalty draw (public by design)
   drawCount?: number;     // cards drawn (kind 'draw')
   stackId?: number;       // present -> part of a draw-stack chain (grouped in the UI)
   targetId?: string;      // the seat a targeted effect (swap / steal / gift / eye) was aimed at

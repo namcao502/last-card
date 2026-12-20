@@ -1,7 +1,8 @@
-const MAX_EDGE_DEG = 14;
-const DEG_PER_CARD = 2.5;
-const MAX_DROP_PX = 24;
-const DROP_PER_CARD = 3;
+// Nearly straight: a slight curve for depth, but corner indices stay upright and easy to read.
+const MAX_EDGE_DEG = 5;
+const DEG_PER_CARD = 1;
+const MAX_DROP_PX = 8;
+const DROP_PER_CARD = 1.5;
 
 /** Fan pose of card `index` in a hand of `count`: edges tilt outward and sit lower than the centre. */
 export function arcPose(index: number, count: number): { rotate: number; y: number } {

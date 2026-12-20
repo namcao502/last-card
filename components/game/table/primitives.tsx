@@ -50,8 +50,13 @@ export function Overlay({ children, onClose, label, step, backdropClass, boxClas
   }, []);
 
   return (
-    <div className={`fixed inset-0 z-50 ${backdropClass ?? 'flex items-center justify-center bg-black/60 p-4'}`} onClick={onClose}>
-      <div ref={box} role="dialog" aria-modal="true" aria-label={label} className={boxClass} style={boxStyle} onClick={(e) => e.stopPropagation()}>{children}</div>
+    // Any click outside the box closes it, right-click too (card details open on right-click).
+    <div
+      className={`fixed inset-0 z-50 ${backdropClass ?? 'flex items-center justify-center bg-black/60 p-4'}`}
+      onClick={onClose}
+      onContextMenu={(e) => { e.preventDefault(); onClose(); }}
+    >
+      <div ref={box} role="dialog" aria-modal="true" aria-label={label} className={boxClass} style={boxStyle} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>{children}</div>
     </div>
   );
 }

@@ -1,12 +1,13 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { motion } from 'motion/react';
 import { Mascot } from './Mascot';
+import { tableEllipse, type TableEllipse } from './table-shape';
 
 interface StageProps {
   /** Hex of the current colour: tints the felt's inner ring. */
   accent: string;
   cheerKey: number;
-  /** Absolutely positioned pieces (seats, piles) placed in percent of the felt box. */
+  /** Absolutely positioned pieces (seats, piles) placed in the table box. */
   overlay?: ReactNode;
   children: ReactNode;
 }
@@ -46,10 +47,46 @@ function useStageFit(): StageFit | null {
   return fit;
 }
 
+/** The round table's ellipse in the table box's own (unscaled) pixels, and whether the phone layout is on. */
+export interface TableShape { e: TableEllipse; compact: boolean }
+
+const TableShapeContext = createContext<TableShape | null>(null);
+
+/** The table's shape for seats, arrows and the hand; null until the box has been measured. */
+export function useTableShape(): TableShape | null {
+  return useContext(TableShapeContext);
+}
+
+const WIDE_QUERY = '(min-width: 640px)';
+
+function useMeasuredShape(ref: RefObject<HTMLDivElement | null>): TableShape | null {
+  const [shape, setShape] = useState<TableShape | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const compact = !window.matchMedia(WIDE_QUERY).matches;
+      setShape({ e: tableEllipse(el.offsetWidth, el.offsetHeight, compact), compact });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return shape;
+}
+
+/** Absolute px box for an ellipse grown by `grow` around the table's centre. */
+function ellipseBox(e: TableEllipse, grow: number): CSSProperties {
+  return { left: e.cx - e.rx - grow, top: e.cy - e.ry - grow, width: 2 * (e.rx + grow), height: 2 * (e.ry + grow), borderRadius: '50%' };
+}
+
 const HILL_SHADOW = 'drop-shadow(0 -2px 0 rgba(255,255,255,.35)) drop-shadow(0 6px 8px rgba(50,30,20,.18))';
 
 export function Stage({ accent, cheerKey, overlay, children }: StageProps) {
   const fit = useStageFit();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const shape = useMeasuredShape(boxRef);
   return (
     <div
       className="absolute inset-0 overflow-hidden text-[color:var(--ink)]"
@@ -79,49 +116,54 @@ export function Stage({ accent, cheerKey, overlay, children }: StageProps) {
           flights (layoutId) correct for it; under zoom they start offset by the zoom factor. */}
       <div className="absolute inset-x-0 bottom-0 flex justify-center">
       <motion.div
+        ref={boxRef}
         layoutRoot
         className={fit ? 'relative shrink-0' : 'relative h-[min(92dvh,760px)] w-[min(980px,100vw)]'}
         style={fit ? { width: fit.width, height: BASE_H, scale: fit.zoom, originX: 0.5, originY: 1 } : undefined}
       >
-        <div
-          aria-hidden
-          className="absolute inset-x-[6px] bottom-0 top-[30px] sm:inset-x-10 sm:top-10"
-          style={{
-            borderRadius: '48% 48% 0 0 / 38% 38% 0 0',
-            background: 'var(--paper-grain), var(--frame)',
-            boxShadow: 'inset 0 0 0 1.5px rgba(0,0,0,.25), 0 2px 0 rgba(0,0,0,.15), 0 24px 50px -16px rgba(50,30,20,.55)',
-          }}
-        >
-          <div
-            className="absolute inset-x-3 bottom-0 top-3 border-2 border-b-0 border-dashed border-[var(--frame2)] opacity-85"
-            style={{ borderRadius: 'inherit' }}
-          />
-        </div>
-        <div
-          data-testid="felt"
-          className="absolute inset-x-[22px] bottom-0 top-[52px] sm:inset-x-[70px] sm:top-[70px]"
-          style={{
-            borderRadius: '46% 46% 0 0 / 36% 36% 0 0',
-            background: 'radial-gradient(ellipse at 50% 35%, var(--felt), var(--felt2) 75%)',
-            boxShadow: 'inset 0 0 0 1.5px rgba(0,0,0,.35), inset 0 12px 30px rgba(0,0,0,.35)',
-            '--accent': accent,
-          } as CSSProperties}
-        >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-[inherit] mix-blend-screen"
-            style={{ background: 'var(--paper-grain)' }}
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-[inherit] transition-[box-shadow] duration-[400ms]"
-            style={{ boxShadow: 'inset 0 0 0 4px color-mix(in oklab, var(--accent), transparent 40%)' }}
-          />
-          {overlay}
-          {/* Interim: later tasks replace this column with seats, piles and hand. */}
-          <div className="absolute inset-0 flex flex-col overflow-hidden rounded-[inherit] px-3 pb-2 pt-8 sm:px-6">
-            <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2">{children}</div>
-          </div>
+        {shape && (
+          <>
+            {/* Rim: a top-lit gloss over the theme colour, tinted toward the active card colour. */}
+            <div
+              aria-hidden
+              className="absolute"
+              style={{
+                ...ellipseBox(shape.e, shape.e.band),
+                background: `linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 18%, rgba(0,0,0,.12) 60%), var(--paper-grain), color-mix(in oklab, var(--frame), ${accent} 18%)`,
+                transition: 'background 400ms',
+                boxShadow: 'inset 0 0 0 1.5px rgba(0,0,0,.25), 0 2px 0 rgba(0,0,0,.15), 0 24px 50px -16px rgba(50,30,20,.55)',
+              }}
+            />
+            <div
+              aria-hidden
+              className="absolute border-2 border-dashed opacity-85 transition-[border-color] duration-[400ms]"
+              style={{ ...ellipseBox(shape.e, shape.e.band * 0.55), borderColor: `color-mix(in oklab, var(--frame2), ${accent} 45%)` }}
+            />
+            <div
+              aria-hidden
+              className="absolute overflow-hidden"
+              style={{
+                ...ellipseBox(shape.e, 0),
+                background: 'radial-gradient(ellipse at 50% 35%, var(--felt), var(--felt2) 75%)',
+                boxShadow: 'inset 0 0 0 1.5px rgba(0,0,0,.35), inset 0 12px 30px rgba(0,0,0,.35)',
+              }}
+            >
+              <div className="pointer-events-none absolute inset-0 mix-blend-screen" style={{ background: 'var(--paper-grain)' }} />
+              <div
+                className="pointer-events-none absolute inset-0 rounded-[inherit] transition-[box-shadow] duration-[400ms]"
+                style={{ borderRadius: '50%', boxShadow: 'inset 0 0 0 4px color-mix(in oklab, var(--accent), transparent 40%)', '--accent': accent } as CSSProperties}
+              />
+            </div>
+          </>
+        )}
+        {/* The layout box covers the whole table box; the round felt above is only its picture. */}
+        <div data-testid="felt" className="absolute inset-0" style={{ '--accent': accent } as CSSProperties}>
+          <TableShapeContext.Provider value={shape}>
+            {overlay}
+            <div className="absolute inset-0 flex flex-col overflow-hidden px-3 pb-2 pt-8 sm:px-6">
+              <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2">{children}</div>
+            </div>
+          </TableShapeContext.Provider>
         </div>
         <Mascot cheerKey={cheerKey} />
       </motion.div>

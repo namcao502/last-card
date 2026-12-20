@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type { CardColor } from '@last-card/engine';
-import { CARD_SUITS, COLORS } from '@/lib/constants';
+import { COLORS } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
 import { Overlay } from './primitives';
 import { WILD_COLORS, colorHex } from './helpers';
@@ -48,9 +48,7 @@ export function ColorDiamond({ onPick, onClose }: ColorDiamondProps) {
               onClick={() => onPick(c)}
               className="cursor-pointer rounded-[18px] border-[5px] border-lc-ivory font-serif text-[32px] shadow-[var(--paper-lift)] transition-[filter] hover:brightness-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-ivory sm:text-[40px]"
               style={{ background: `var(--paper-grain), ${colorHex(c)}`, color: c === 'yellow' ? COLORS.ink : 'var(--color-lc-ivory)' }}
-            >
-              <span aria-hidden className="inline-block -rotate-45">{CARD_SUITS[c]}</span>
-            </button>
+            />
           ))}
         </motion.div>
     </Overlay>

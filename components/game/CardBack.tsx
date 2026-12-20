@@ -6,6 +6,8 @@ interface CardBackProps {
   large?: boolean;
   className?: string;
   style?: CSSProperties;
+  /** Word in the oval; the draw pile says what tapping it does instead of the "LC" monogram. */
+  label?: string;
 }
 
 /** Normal-size card footprint: 74x106 below the sm breakpoint, 96x136 from it up. */
@@ -26,8 +28,9 @@ export function Glyph({ text, className }: { text: string; className?: string })
   return <span aria-hidden data-glyph={text} className={cn("before:content-[attr(data-glyph)]", className)} />;
 }
 
-/** Face-down card: ivory stock, themed crosshatch panel and an upright "LC" oval. Same footprint as GameCard. */
-export function CardBack({ small, large, className, style }: CardBackProps) {
+/** Face-down card: ivory stock, themed crosshatch panel and an upright oval ("LC" unless labelled). Same footprint as GameCard. */
+export function CardBack({ small, large, className, style, label }: CardBackProps) {
+  const word = label !== undefined && label.length > 2;
   return (
     <span
       aria-hidden
@@ -46,9 +49,10 @@ export function CardBack({ small, large, className, style }: CardBackProps) {
           className={cn(
             'flex items-center justify-center rounded-[50%] bg-lc-ivory font-heading font-bold italic leading-none text-[var(--frame,#c9474f)]',
             small ? 'h-5 w-6 text-[8px] shadow-[0_0_0_2px_var(--frame2,#e2b04a)]' : 'h-[38px] w-[54px] text-[17px] shadow-[0_0_0_3px_var(--frame2,#e2b04a)]',
+            word && !small && 'w-[64px] text-[15px] not-italic tracking-[.04em] sm:w-[72px] sm:text-[17px]',
           )}
         >
-          <Glyph text="LC" />
+          <Glyph text={label ?? 'LC'} />
         </span>
       </span>
     </span>

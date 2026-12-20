@@ -61,7 +61,7 @@ export function ChatPanel({ chat, blockedUsers, myId, isHost, embedded }: ChatPa
           isBlocked(blocked, m.uid) ? (
             <div key={m.id} className="flex items-center gap-2 text-xs italic text-muted-foreground/70">
               <span>{t.chat.hidden}</span>
-              <button type="button" className="underline not-italic hover:text-foreground" onClick={() => unblock(m.uid)}>{t.chat.unblock}</button>
+              <Button type="button" variant="outline" size="xs" className="not-italic" onClick={() => unblock(m.uid)}>{t.chat.unblock}</Button>
             </div>
           ) : m.kind === 'emote' ? (
             <div key={m.id} className="text-2xl"><span className="text-xs text-muted-foreground">{m.name}: </span>{m.body}{menuFor(m)}</div>

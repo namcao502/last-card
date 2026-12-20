@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth';
-import { callAddBot, callRemoveBot, callStartGame, callDeleteRoom } from '@/lib/functions';
+import { callAddBot, callRemoveBot, callStartGame, callDeleteRoom } from '@/lib/room-actions';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { LeaveRoomButton } from './LeaveRoomButton';

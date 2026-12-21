@@ -11,7 +11,7 @@ import { GameLog } from './GameLog';
 import { VictoryOverlay } from './VictoryOverlay';
 import { useT } from '@/lib/i18n/context';
 import { ServerError, translateServerError } from '@/lib/server-errors';
-import { playSound } from '@/lib/sound';
+import { playSound, type SoundName } from '@/lib/sound';
 import { Overlay } from './table/primitives';
 import { PeekOverlay } from './table/PeekOverlay';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
@@ -22,6 +22,8 @@ import { Hand, cancelButton, frameButton } from './table/Hand';
 import { Tray, type PileEntry } from './table/Tray';
 import { Confetti, Stamp } from './table/Effects';
 import { stampFor, type StampInfo } from './table/stamp';
+import { stackFxFrom, type StackFxKind } from './table/stack-fx';
+import { TableFx, type TableFxEvent } from './table/TableFx';
 import { impactSpec, impactTier, LAND_DELAY_S, stackGrowth } from './table/impact';
 import type { Impact } from './table/Effects';
 import { HintPill, hintText } from './table/HintPill';
@@ -50,6 +52,10 @@ import {
   ACTIONABLE_PHASES, DISCARD_PILE_MAX, compareHand,
   isCardPlayable, colorHex, seatName, type PlayDraft,
 } from './table/helpers';
+
+const STACK_FX_SOUND: Record<StackFxKind, SoundName> = {
+  shield: 'shield', counter: 'counter', reverse: 'whoosh', x2: 'x2', halve: 'halve',
+};
 
 // Online-only pieces pull in the Firebase SDKs; load them only when mode === 'online'.
 const OnlineDrawer = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.OnlineDrawer })));
@@ -81,6 +87,9 @@ export function GameTable() {
   // Stamp for the newest log entry that earns one; `seq` remounts it.
   const [stamp, setStamp] = useState<{ info: StampInfo; seq: number } | null>(null);
   const lastSeqRef = useRef<number | null>(null);
+  const [tableFx, setTableFx] = useState<TableFxEvent | null>(null);
+  const turnId = pub?.turnId;
+  const stackTotal = pub?.pending?.total;
   useEffect(() => {
     const raw = (Array.isArray(pub?.log) ? pub?.log : Object.values(pub?.log ?? {})) as LogEntry[];
     const entries = raw.filter((x): x is LogEntry => !!x);
@@ -88,6 +97,17 @@ export function GameTable() {
     const prev = lastSeqRef.current;
     lastSeqRef.current = entries[entries.length - 1].seq;
     if (prev === null) return;   // entries present on mount are not new
+    // Shield / counter / reverse / x2 / /2: show the newest one where it happens on the table.
+    const fx = stackFxFrom(entries, prev).at(-1);
+    if (fx) {
+      playSound(STACK_FX_SOUND[fx.kind]);
+      const halve = fx.kind === 'halve';
+      setTableFx({
+        key: fx.seq, kind: fx.kind, actorId: fx.actorId, onStack: fx.onStack,
+        toId: halve ? fx.actorId : fx.onStack ? turnId ?? null : null,   // a /2 lands on whoever played it
+        amount: halve ? fx.drew ?? null : stackTotal ?? null,
+      });
+    }
     for (let i = entries.length - 1; i >= 0 && entries[i].seq > prev; i--) {
       const info = stampFor(entries[i], t);
       if (info) {
@@ -98,7 +118,7 @@ export function GameTable() {
         break;
       }
     }
-  }, [pub?.log, t]);
+  }, [pub?.log, t, turnId, stackTotal]);
 
   // Discard pile: keep the last few played cards on the board (newest on top), capped at
   // DISCARD_PILE_MAX. We accumulate each new discardTop client-side as it changes.
@@ -419,6 +439,7 @@ export function GameTable() {
   const overlay = (
     <>
       <RimArrows opponents={opponentOrder(seats, myId).length} direction={pub.direction} />
+      <TableFx fx={tableFx} />
       <Seats seats={seats} myId={myId} presence={presence} deadline={timerDeadline} callout={lastAction} drawReveals={drawReveals} />
       {seats.some((s) => s.isAudience) && <SpectatorRail spectators={seats.filter((s) => s.isAudience)} />}
       <Tray

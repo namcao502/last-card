@@ -133,3 +133,14 @@ describe('with no stack, a stack-only card on top leaves nothing to recycle', ()
     });
   }
 });
+
+describe('recycle logs the card it copied', () => {
+  it('attaches the copied card to the "copied" detail line, on and off a stack', () => {
+    const onStack = mk({ pending: stack(6, 4), discardPile: [SPARE('n'), B('shield', 'sh')] }, [[B('recycle', 'r'), SPARE('k')], [], []]);
+    const a = applyMove(onStack, recyclePlay({ chosenColor: 'red' }));
+    expect(a.log.find(e => e.detail && e.text.startsWith('copied'))?.cards?.map(c => c.id)).toEqual(['sh']);
+    const offStack = mk({ discardPile: [SPARE('n'), C({ id: 'sk', color: 'green', kind: 'skip', value: null })] }, [[B('recycle', 'r'), SPARE('k')], [], []]);
+    const b = applyMove(offStack, recyclePlay({ chosenColor: 'red' }));
+    expect(b.log.find(e => e.detail && e.text.startsWith('copied'))?.cards?.map(c => c.id)).toEqual(['sk']);
+  });
+});

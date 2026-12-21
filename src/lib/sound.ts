@@ -1,4 +1,5 @@
-export type SoundName = 'play' | 'draw' | 'turn' | 'win' | 'impact1' | 'impact2' | 'impact3' | 'impact4';
+export type SoundName = 'play' | 'draw' | 'turn' | 'win' | 'impact1' | 'impact2' | 'impact3' | 'impact4'
+  | 'shield' | 'counter' | 'whoosh' | 'x2' | 'halve';
 
 const STORAGE_KEY = 'lc-sound';
 
@@ -39,6 +40,28 @@ const TONES: Record<SoundName, Tone[]> = {
     { freq: 100, start: 0, dur: 0.26, type: 'sine', gain: 0.16 },
     { freq: 62, start: 0.02, dur: 0.34, type: 'triangle', gain: 0.09 },
     { freq: 45, start: 0.05, dur: 0.4, type: 'sawtooth', gain: 0.03 },
+  ],
+  // Stack cards: a bright shimmer for a shield, a hard bounce for a counter, a sweep for a reverse.
+  shield: [
+    { freq: 880, start: 0, dur: 0.12, type: 'sine', gain: 0.05 },
+    { freq: 1320, start: 0.05, dur: 0.18, type: 'sine', gain: 0.04 },
+  ],
+  counter: [
+    { freq: 420, start: 0, dur: 0.06, type: 'square', gain: 0.03 },
+    { freq: 620, start: 0.07, dur: 0.1, type: 'triangle', gain: 0.06 },
+  ],
+  whoosh: [
+    { freq: 300, start: 0, dur: 0.12, type: 'sawtooth', gain: 0.025 },
+    { freq: 450, start: 0.08, dur: 0.12, type: 'sawtooth', gain: 0.025 },
+    { freq: 650, start: 0.16, dur: 0.14, type: 'sawtooth', gain: 0.02 },
+  ],
+  x2: [
+    { freq: 520, start: 0, dur: 0.08, type: 'square', gain: 0.03 },
+    { freq: 1040, start: 0.08, dur: 0.12, type: 'square', gain: 0.03 },
+  ],
+  halve: [
+    { freq: 700, start: 0, dur: 0.08, type: 'triangle', gain: 0.06 },
+    { freq: 350, start: 0.08, dur: 0.14, type: 'triangle', gain: 0.06 },
   ],
 };
 

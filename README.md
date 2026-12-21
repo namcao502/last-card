@@ -31,7 +31,7 @@ Firebase or Cloudflare account is needed. Requires Java 21+ (the Auth emulator r
 
 ```
 npm install
-cp .env.local.example .env.local   # demo-last-card config, already pointed at the Auth emulator
+cp env/.env.local.example env/.env.local # demo-last-card config, already pointed at the Auth emulator
 npm run build                      # once: wrangler serves dist/ through its assets binding
 
 npm run dev:auth                   # shell 1: Auth emulator

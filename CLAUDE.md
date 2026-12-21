@@ -2,8 +2,6 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-@AGENTS.md
-
 ## What this is
 
 Real-time, **server-authoritative** multiplayer "Last Card" (an expanded UNO-like card game). A pure
@@ -29,7 +27,7 @@ npm run test:e2e               # Playwright smoke + practice (no backend)
 npm run test:e2e:gameplay      # gameplay + online specs: starts Auth emulator, wrangler dev and vite itself (needs Java 21)
 npx vitest run packages/engine/src/moves.special.test.ts   # a single engine test file
 
-# Local end-to-end (3 terminals, requires Java 21 for the Auth emulator); .env.local from .env.local.example
+# Local end-to-end (3 terminals, requires Java 21 for the Auth emulator); env/.env.local from env/.env.local.example
 npm run dev:auth               # shell 1: Firebase Auth emulator, project demo-last-card
 npm run dev:worker             # shell 2: wrangler dev on 8787 (AUTH_EMULATOR, aud demo-last-card); run `npm run build` first
 npm run dev                    # shell 3: http://127.0.0.1:3000 (not localhost: Auth emulator popup)

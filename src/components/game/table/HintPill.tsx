@@ -158,6 +158,7 @@ export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillPr
       {avatar ? (
         <span
           data-testid="my-avatar"
+          data-seat-id={avatar.id}
           data-turn={myTurn ? 'true' : undefined}
           className={cn(
             // -my: the avatar rises out of the slim dock rather than setting its height.

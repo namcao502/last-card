@@ -196,6 +196,7 @@ function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
       )}
       {!out && <CardFan count={seat.handCount} />}
       <div
+        data-seat-id={seat.id}
         className={cn(
           'relative grid h-[50px] w-[50px] place-items-center rounded-full border-4 border-[var(--frame2)] bg-lc-ivory shadow-[0_8px_14px_-6px_rgba(0,0,0,.5)] sm:h-16 sm:w-16',
           onTurn && 'my-turn-ring border-lc-ivory shadow-[0_0_0_3px_var(--frame2),0_0_22px_var(--frame2)]',

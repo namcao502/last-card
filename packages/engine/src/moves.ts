@@ -172,7 +172,7 @@ function recycleOnStack(s: GameState, actor: PlayerState, move: Extract<Move, { 
   const p = s.pending!;
   p.source = 'blackDraw';
   s.currentColor = move.chosenColor ?? s.currentColor;
-  logDetail(s, actor, `copied ${cardName(copied)}`, { stackId: s.chainId });
+  logDetail(s, actor, `copied ${cardName(copied)}`, { stackId: s.chainId, cards: [copied] });
   if (copied.kind === 'counter') {
     logDetail(s, actor, 'bounced the stack (now black) to the previous player', { stackId: s.chainId });
     stepBack(s);
@@ -329,7 +329,7 @@ function applyRecycle(s: GameState, move: Extract<Move, { type: 'play' }>): void
   if (!target) { advance(s, 1); return; }                   // nothing to copy (legality guards this)
   const copied = target.card;
   const actor = s.players.find(p => p.id === move.playerId)!;
-  logDetail(s, actor, `copied ${cardName(copied)}`);
+  logDetail(s, actor, `copied ${cardName(copied)}`, { cards: [copied] });  // the client reads the copied kind for effects
   // RD14: a recycle lets the player pick the active color (it wins over the copied card's own color);
   // if no color was chosen, fall back to the copied card's color (colored) or the current color (black).
   const recycledColor = move.chosenColor ?? (isBlack(copied) ? s.currentColor : copied.color);

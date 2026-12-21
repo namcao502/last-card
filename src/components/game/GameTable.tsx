@@ -22,8 +22,9 @@ import { Hand, cancelButton, frameButton } from './table/Hand';
 import { Tray, type PileEntry } from './table/Tray';
 import { Confetti, Stamp } from './table/Effects';
 import { stampFor, type StampInfo } from './table/stamp';
-import { stackFxFrom, type StackFxKind } from './table/stack-fx';
+import { fxEventsFrom, type FxKind } from './table/fx-events';
 import { TableFx, type TableFxEvent } from './table/TableFx';
+import { DuelLink } from './table/SpecialFx';
 import { impactSpec, impactTier, LAND_DELAY_S, stackGrowth } from './table/impact';
 import type { Impact } from './table/Effects';
 import { HintPill, hintText } from './table/HintPill';
@@ -53,8 +54,10 @@ import {
   isCardPlayable, colorHex, seatName, type PlayDraft,
 } from './table/helpers';
 
-const STACK_FX_SOUND: Record<StackFxKind, SoundName> = {
+const FX_SOUND: Record<FxKind, SoundName> = {
   shield: 'shield', counter: 'counter', reverse: 'whoosh', x2: 'x2', halve: 'halve',
+  skip: 'skip', playAgain: 'again', wild: 'wave', bomb: 'bomb', duel: 'duel',
+  steal: 'flick', gift: 'flick', swap: 'flick', eye: 'eye', drawUntil: 'wave', recycle: 'whoosh',
 };
 
 // Online-only pieces pull in the Firebase SDKs; load them only when mode === 'online'.
@@ -90,6 +93,7 @@ export function GameTable() {
   const [tableFx, setTableFx] = useState<TableFxEvent | null>(null);
   const turnId = pub?.turnId;
   const stackTotal = pub?.pending?.total;
+  const currentColor = pub?.currentColor;
   useEffect(() => {
     const raw = (Array.isArray(pub?.log) ? pub?.log : Object.values(pub?.log ?? {})) as LogEntry[];
     const entries = raw.filter((x): x is LogEntry => !!x);
@@ -97,13 +101,15 @@ export function GameTable() {
     const prev = lastSeqRef.current;
     lastSeqRef.current = entries[entries.length - 1].seq;
     if (prev === null) return;   // entries present on mount are not new
-    // Shield / counter / reverse / x2 / /2: show the newest one where it happens on the table.
-    const fx = stackFxFrom(entries, prev).at(-1);
+    // Special cards: show the newest effect where it happens on the table.
+    const fx = fxEventsFrom(entries, prev).at(-1);
     if (fx) {
-      playSound(STACK_FX_SOUND[fx.kind]);
+      playSound(FX_SOUND[fx.kind]);
       const halve = fx.kind === 'halve';
       setTableFx({
-        key: fx.seq, kind: fx.kind, actorId: fx.actorId, onStack: fx.onStack,
+        key: fx.seq, kind: fx.kind, actorId: fx.actorId, onStack: fx.onStack, targetId: fx.targetId, recycled: fx.recycled,
+        // A recycle always picks the colour, but its log line carries none: read it off the table.
+        color: fx.color ?? (fx.recycled ? currentColor : undefined),
         toId: halve ? fx.actorId : fx.onStack ? turnId ?? null : null,   // a /2 lands on whoever played it
         amount: halve ? fx.drew ?? null : stackTotal ?? null,
       });
@@ -118,7 +124,7 @@ export function GameTable() {
         break;
       }
     }
-  }, [pub?.log, t, turnId, stackTotal]);
+  }, [pub?.log, t, turnId, stackTotal, currentColor]);
 
   // Discard pile: keep the last few played cards on the board (newest on top), capped at
   // DISCARD_PILE_MAX. We accumulate each new discardTop client-side as it changes.
@@ -440,7 +446,8 @@ export function GameTable() {
     <>
       <RimArrows opponents={opponentOrder(seats, myId).length} direction={pub.direction} />
       <TableFx fx={tableFx} />
-      <Seats seats={seats} myId={myId} presence={presence} deadline={timerDeadline} callout={lastAction} drawReveals={drawReveals} />
+      {pub.duel && <DuelLink ids={[pub.duel.challengerId, pub.duel.opponentId]} />}
+      <Seats spotlight={pub.duel ? [pub.duel.challengerId, pub.duel.opponentId] : undefined} seats={seats} myId={myId} presence={presence} deadline={timerDeadline} callout={lastAction} drawReveals={drawReveals} />
       {seats.some((s) => s.isAudience) && <SpectatorRail spectators={seats.filter((s) => s.isAudience)} />}
       <Tray
         pile={pileView}

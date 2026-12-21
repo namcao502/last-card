@@ -13,6 +13,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-24.04  # Playwright 1.60 has no chromium build for ubuntu 26.04 (ubuntu-latest)
+    timeout-minutes: 30   # a hung step fails the run instead of holding it for 6 hours
     env:
       # Dummy Firebase config so the client SDK initializes during build + smoke tests without real
       # credentials. The smoke tests are logged-out and never make real Firebase calls.
@@ -62,6 +63,7 @@ jobs:
         run: npm run build
 
       - name: Install Playwright browsers
+        timeout-minutes: 8   # it once hung 20+ min downloading; a retry usually passes
         run: npx playwright install --with-deps chromium webkit
 
       - name: E2E smoke tests

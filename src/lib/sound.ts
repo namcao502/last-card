@@ -1,5 +1,6 @@
 export type SoundName = 'play' | 'draw' | 'turn' | 'win' | 'impact1' | 'impact2' | 'impact3' | 'impact4'
-  | 'shield' | 'counter' | 'whoosh' | 'x2' | 'halve';
+  | 'shield' | 'counter' | 'whoosh' | 'x2' | 'halve'
+  | 'skip' | 'again' | 'bomb' | 'duel' | 'flick' | 'eye' | 'wave';
 
 const STORAGE_KEY = 'lc-sound';
 
@@ -62,6 +63,36 @@ const TONES: Record<SoundName, Tone[]> = {
   halve: [
     { freq: 700, start: 0, dur: 0.08, type: 'triangle', gain: 0.06 },
     { freq: 350, start: 0.08, dur: 0.14, type: 'triangle', gain: 0.06 },
+  ],
+  // Special cards: a buzzer for a skip, a hop for play again, fuse + boom for a bomb, a clash for a duel,
+  // a card flick for steal / gift / swap, a soft rise for eye, a shimmer for a colour change.
+  skip: [
+    { freq: 180, start: 0, dur: 0.16, type: 'square', gain: 0.03 },
+  ],
+  again: [
+    { freq: 600, start: 0, dur: 0.07, type: 'triangle', gain: 0.06 },
+    { freq: 900, start: 0.07, dur: 0.1, type: 'triangle', gain: 0.06 },
+  ],
+  bomb: [
+    { freq: 2200, start: 0, dur: 0.12, type: 'sawtooth', gain: 0.012 },
+    { freq: 80, start: 0.12, dur: 0.3, type: 'sine', gain: 0.17 },
+    { freq: 50, start: 0.14, dur: 0.3, type: 'sawtooth', gain: 0.05 },
+  ],
+  duel: [
+    { freq: 1500, start: 0, dur: 0.09, type: 'square', gain: 0.025 },
+    { freq: 1900, start: 0.1, dur: 0.12, type: 'square', gain: 0.025 },
+  ],
+  flick: [
+    { freq: 1200, start: 0, dur: 0.05, type: 'triangle', gain: 0.04 },
+    { freq: 800, start: 0.05, dur: 0.07, type: 'triangle', gain: 0.03 },
+  ],
+  eye: [
+    { freq: 440, start: 0, dur: 0.2, type: 'sine', gain: 0.05 },
+    { freq: 660, start: 0.1, dur: 0.22, type: 'sine', gain: 0.04 },
+  ],
+  wave: [
+    { freq: 990, start: 0, dur: 0.18, type: 'sine', gain: 0.035 },
+    { freq: 1320, start: 0.06, dur: 0.2, type: 'sine', gain: 0.03 },
   ],
 };
 

@@ -48,6 +48,7 @@ function cardFace(card: Card, t: ReturnType<typeof useT>): string {
 import { Stage } from './table/Stage';
 import { CornerControls } from './table/CornerControls';
 import { TableDrawer } from './table/TableDrawer';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useTableTheme } from '@/lib/theme';
 import {
   ACTIONABLE_PHASES, DISCARD_PILE_MAX, compareHand,
@@ -61,6 +62,9 @@ const FX_SOUND: Record<FxKind, SoundName> = {
 };
 
 // Online-only pieces pull in the Firebase SDKs; load them only when mode === 'online'.
+/** From this width the side panel docks beside the table (below it, a drawer behind the chat button). */
+const DOCK_QUERY = '(min-width: 1440px)';
+
 const OnlineDrawer = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.OnlineDrawer })));
 const ConnectionBanner = lazy(() => import('./OnlineOnly').then((m) => ({ default: m.ConnectionBanner })));
 
@@ -83,6 +87,8 @@ export function GameTable() {
   const [inspect, setInspect] = useState<Card | null>(null);
   const [pauseBusy, setPauseBusy] = useState(false);
   const [theme, setTheme] = useTableTheme();
+  // Wide screens keep the history / chat panel open beside the table.
+  const docked = useMediaQuery(DOCK_QUERY);
   // Bumped with every stamp so the mascot cheers (a winner adds one more).
   const [cheerKey, setCheerKey] = useState(0);
   // Id of the hand card currently being dragged toward the table (HTML5 drag-and-drop, desktop).
@@ -326,6 +332,8 @@ export function GameTable() {
   const eliminated = me?.status === 'out';
   const isHost = meta.hostId === myId;
   const canPause = ACTIONABLE_PHASES.includes(meta.phase);
+  const turnSeat = canPause ? seats.find((s) => s.id === pub.turnId) : undefined;
+  const turnBadge = turnSeat ? { id: turnSeat.id, name: turnSeat.name, photoUrl: turnSeat.photoUrl, mine: turnSeat.id === myId } : null;
 
   // Newest meaningful action by another player, derived from the log (no state). Seats pops it
   // briefly over that seat, keyed by `seq` so each new action re-triggers the badge.
@@ -473,7 +481,9 @@ export function GameTable() {
   return (
     <MotionConfig reducedMotion="user">
     <LayoutGroup>
-    <div data-table-theme={theme} className="relative h-dvh overflow-hidden">
+    <div data-table-theme={theme} className="relative flex h-dvh overflow-hidden">
+    {/* The table column; a docked side panel (wide screens) takes the right edge. */}
+    <div className="relative min-w-0 flex-1">
     <Stage accent={colorHex(pub.currentColor)} cheerKey={cheerKey + (winnerId ? 1 : 0)} overlay={overlay}>
         {/* Spacer: the seats and tray are drawn in the overlay above. */}
         <div className="min-h-0 flex-1" />
@@ -521,14 +531,16 @@ export function GameTable() {
 
     <CornerControls
       roomCode={mode === 'online' ? meta.code : undefined}
+      turn={turnBadge}
       leave={mode === 'online' ? { roomId, canBecomeAudience: !iAmAudience && !eliminated } : undefined}
       onPause={setPaused && isHost && canPause && !meta.paused ? () => togglePause(true) : undefined}
       pauseBusy={pauseBusy}
       theme={theme}
       onThemeChange={setTheme}
     />
+    </div>
 
-    <TableDrawer showBadge={mode === 'online'}>
+    <TableDrawer showBadge={mode === 'online'} docked={docked}>
       {(open, setUnread) => (mode === 'online'
         ? (
           <Suspense fallback={null}>

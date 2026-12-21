@@ -206,3 +206,23 @@ test('screenshots of the table at desktop and mobile widths', async ({ page }) =
     await page.screenshot({ path: `${SCREENS_DIR}/${name}.png`, fullPage: true });
   }
 });
+
+test('a wide screen docks the history panel beside the table and shows whose turn it is', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await startPractice(page);
+  const dock = page.getByTestId('side-dock');
+  await expect(dock).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open chat' })).toHaveCount(0);
+  await expect(page.getByTestId('turn-badge')).toHaveText('Your turn');
+  // The table (felt) stays left of the docked panel instead of running under it.
+  const felt = (await page.getByTestId('felt').boundingBox())!;
+  const panel = (await dock.boundingBox())!;
+  expect(felt.x + felt.width).toBeLessThanOrEqual(panel.x + 1);
+  mkdirSync(SCREENS_DIR, { recursive: true });
+  await page.screenshot({ path: `${SCREENS_DIR}/docked-panel.png` });
+
+  // Narrower than the dock width: back to the chat button and drawer.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(dock).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open chat' })).toBeVisible();
+});

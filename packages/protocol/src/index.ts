@@ -33,6 +33,8 @@ export interface LobbyRoom {
   startingHandSize: number;
   phase?: 'lobby' | 'playing' | 'duel' | 'bombResponse';
 }
+/** One player's online record: finished games with at least two humans (bots-only wins do not count). */
+export interface LeaderboardEntry { uid: string; name: string; photoUrl: string | null; games: number; wins: number }
 
 // ---- Error codes ------------------------------------------------------------------------------
 
@@ -60,6 +62,7 @@ export const createRoomRequestSchema = z.object({
 export type CreateRoomRequest = z.infer<typeof createRoomRequestSchema>;
 export interface CreateRoomResponse { code: string }
 export type LobbiesResponse = LobbyRoom[];
+export type LeaderboardResponse = LeaderboardEntry[];
 export interface ErrorResponse { error: string; code?: ServerErrorCode; details?: ReasonDetails }
 
 // ---- WebSocket: client -> server --------------------------------------------------------------

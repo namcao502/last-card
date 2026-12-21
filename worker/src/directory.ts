@@ -1,13 +1,16 @@
 // Singleton directory: allocates room codes and keeps the public lobby list.
 import { DurableObject } from 'cloudflare:workers';
-import type { LobbyRoom, ServerErrorCode } from '@last-card/protocol';
+import type { LeaderboardEntry, LobbyRoom, ServerErrorCode } from '@last-card/protocol';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
+import type { GameResultRow } from './stats';
 
 /** The one DirectoryDO instance's name. */
 export const DIRECTORY_NAME = 'directory';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_ATTEMPTS = 10;
+/** Rows the leaderboard returns. */
+export const LEADERBOARD_SIZE = 50;
 
 function genCode(): string {
   return Array.from({ length: 4 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join('');
@@ -24,6 +27,8 @@ export class DirectoryDO extends DurableObject<Env> {
     this.sql.exec('CREATE TABLE IF NOT EXISTS room_code (code TEXT PRIMARY KEY, created_at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS lobby (code TEXT PRIMARY KEY, created_at INTEGER NOT NULL, entry TEXT NOT NULL)');
     this.sql.exec(RATE_LIMIT_TABLE_SQL);
+    // Keyed by uid so per-player settings can join it later.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS player_stats (uid TEXT PRIMARY KEY, name TEXT NOT NULL, photo_url TEXT, games INTEGER NOT NULL, wins INTEGER NOT NULL, updated_at INTEGER NOT NULL)');
   }
 
   /** Rate-limit the creator (createRoom window) and reserve an unused code. One DO serializes the check-then-insert. */
@@ -59,5 +64,24 @@ export class DirectoryDO extends DurableObject<Env> {
   listLobbies(): LobbyRoom[] {
     return this.sql.exec<{ entry: string }>('SELECT entry FROM lobby ORDER BY created_at DESC').toArray()
       .map((row) => JSON.parse(row.entry) as LobbyRoom);
+  }
+
+  /** Add one finished game to each player's record; name and photo follow the latest game. */
+  recordGame(rows: GameResultRow[]): void {
+    const now = Date.now();
+    for (const r of rows) {
+      this.sql.exec(
+        `INSERT INTO player_stats (uid, name, photo_url, games, wins, updated_at) VALUES (?, ?, ?, 1, ?, ?)
+         ON CONFLICT(uid) DO UPDATE SET name = excluded.name, photo_url = excluded.photo_url,
+           games = games + 1, wins = wins + excluded.wins, updated_at = excluded.updated_at`,
+        r.uid, r.name, r.photoUrl, r.won ? 1 : 0, now);
+    }
+  }
+
+  /** Most wins first; fewer games breaks a tie (better win rate), then the earlier record. */
+  leaderboard(): LeaderboardEntry[] {
+    return this.sql.exec<{ uid: string; name: string; photo_url: string | null; games: number; wins: number }>(
+      'SELECT uid, name, photo_url, games, wins FROM player_stats ORDER BY wins DESC, games ASC, updated_at ASC LIMIT ?', LEADERBOARD_SIZE,
+    ).toArray().map((r) => ({ uid: r.uid, name: r.name, photoUrl: r.photo_url, games: r.games, wins: r.wins }));
   }
 }

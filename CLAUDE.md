@@ -61,11 +61,13 @@ bundle them directly; there is no build step for either package.
 ### Worker and Durable Objects (worker/src)
 
 - `index.ts`: `/api/*` router (`run_worker_first`); everything else is served from `dist/` (SPA fallback).
-  `POST /api/rooms` (create), `GET /api/lobbies`, `GET /api/rooms/:code/ws` (WebSocket upgrade, forwarded to the room DO).
+  `POST /api/rooms` (create), `GET /api/lobbies`, `GET /api/leaderboard`, `GET /api/rooms/:code/ws` (WebSocket upgrade, forwarded to the room DO).
 - `auth-proxy.ts`: reverse-proxies Firebase's `/__/auth/*` and `/__/firebase/*` (also in `run_worker_first`) so
   Google sign-in shows our own domain instead of `<project>.firebaseapp.com`.
 - `directory.ts` `DirectoryDO` (singleton): allocates unique 4-char room codes, rate-limits room creation,
-  keeps the public lobby list.
+  keeps the public lobby list and the leaderboard (`player_stats`, keyed by uid: the place for per-player data).
+- `stats.ts`: which humans played a finished game and who won. `RoomDO.recordResult` sends it to the directory once
+  per game (the game seed marks it recorded); games with fewer than 2 humans are not counted.
 - `room.ts` `RoomDO` (one per room code): all room records in SQLite-backed KV (`room-store.ts`), presence =
   open hibernatable WebSockets. One DO serializes every action, so there are no transactions to retry.
 - `room-actions.ts`: the action table (join, leave, start, move, pause, resume, chat, report, setChatMuted, ...).
@@ -93,7 +95,7 @@ freeze/restamp the deadline. A removed room closes its sockets with `CLOSE_ROOM_
 ### Auth
 
 `requireHuman` (worker/src/auth.ts) rejects unauthenticated and **anonymous** callers; only non-anonymous
-(Google) users may act; the one exception is `GET /api/lobbies` (`allowAnonymous`). Mirrored on the client (`SignInGate`). With `AUTH_EMULATOR=true` the Worker accepts the
+(Google) users may act; the exceptions are `GET /api/lobbies` and `GET /api/leaderboard` (`allowAnonymous`). Mirrored on the client (`SignInGate`). With `AUTH_EMULATOR=true` the Worker accepts the
 emulator's unsigned tokens; their `aud` must equal `FIREBASE_PROJECT_ID` (E2E uses `demo-last-card`).
 
 ### Engine module map (packages/engine/src)

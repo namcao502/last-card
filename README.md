@@ -11,7 +11,7 @@ packages/engine    Pure TypeScript rule engine - the single source of truth (no 
 packages/protocol  Shared wire types + zod schemas (WebSocket messages, HTTP bodies).
 worker             Cloudflare Worker + Durable Objects - authoritative. One RoomDO per room validates every
                    action, deals cards, does all randomness (steal) and the Eye reveal against state clients
-                   cannot read; a singleton DirectoryDO allocates room codes and lists public lobbies.
+                   cannot read; a singleton DirectoryDO allocates room codes, lists public lobbies and keeps the leaderboard.
                    Also proxies Firebase's /__/auth/* so Google sign-in shows our own domain.
 src                Vite + React Router SPA - pages/, components/, lib/ (`@/` points here): landing page,
                    lobby + deck config, game table, chat. Built to dist/ and served by the Worker's assets binding.

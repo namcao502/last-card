@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { SeasonPicker } from '@/components/season/SeasonPicker';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { SoundToggle } from '../SoundToggle';
+import { PlayerAvatar } from '../PlayerAvatar';
 import { readHidePhoto, writeHidePhoto } from '@/lib/avatar';
 import { useT } from '@/lib/i18n/context';
 import { TABLE_THEMES, type TableTheme } from '@/lib/theme';
@@ -18,9 +19,14 @@ const SWATCH: Record<TableTheme, string> = {
   tea: 'linear-gradient(135deg, #8a5a3c, #d6a84c)',
 };
 
+/** Who must act now, shown top-left; `mine` highlights it. */
+export interface TurnBadgeInfo { id: string; name: string; photoUrl?: string; mine: boolean }
+
 interface CornerControlsProps {
   /** Room code shown top-left; undefined in practice. */
   roomCode?: string;
+  /** Null between games or while nobody acts. */
+  turn: TurnBadgeInfo | null;
   /** Present only for the online game: renders the leave button. */
   leave?: { roomId: string; canBecomeAudience: boolean };
   /** Present only when the host may pause now. */
@@ -30,6 +36,8 @@ interface CornerControlsProps {
   onThemeChange: (theme: TableTheme) => void;
 }
 
+// Room code / turn: a 44px ivory paper tile with serif text.
+const TILE = 'flex h-11 items-center rounded-xl bg-lc-ivory px-3.5 font-serif text-base font-semibold text-lc-ink shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)]';
 // Each control is a 44px ivory paper tile with an ink icon.
 const PILL = [
   'flex items-center gap-2',
@@ -45,7 +53,7 @@ const TEXT_TILE = [
 // The popover sits inside PILL: its rows are not tiles.
 const SHEET_ROW = '[&_button]:h-auto [&_button]:min-w-0 [&_button]:rounded-lg [&_button]:bg-transparent [&_button]:shadow-none [&_button:hover]:bg-black/10';
 
-export function CornerControls({ roomCode, leave, onPause, pauseBusy, theme, onThemeChange }: CornerControlsProps) {
+export function CornerControls({ roomCode, turn, leave, onPause, pauseBusy, theme, onThemeChange }: CornerControlsProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -66,11 +74,19 @@ export function CornerControls({ roomCode, leave, onPause, pauseBusy, theme, onT
 
   return (
     <>
-      {roomCode && (
-        <div className="absolute left-3 top-3 z-40 flex h-11 items-center rounded-xl bg-lc-ivory px-3.5 font-serif text-base font-semibold text-lc-ink shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)]">
-          {t.game.room(roomCode)}
-        </div>
-      )}
+      <div className="absolute left-3 top-3 z-40 flex items-center gap-2">
+        {roomCode && <div className={TILE}>{t.game.room(roomCode)}</div>}
+        {/* Phones already show the turn in the hint pill under the hand. */}
+        {turn && (
+          <div
+            data-testid="turn-badge"
+            className={cn(TILE, 'hidden max-w-56 gap-2 pl-1.5 sm:flex', turn.mine && 'bg-lc-yellow')}
+          >
+            <PlayerAvatar id={turn.id} name={turn.name} photoUrl={turn.photoUrl} className="h-8 w-8 shrink-0 ring-2 ring-lc-ink/20" />
+            <span className="truncate">{turn.mine ? t.game.yourTurn : t.game.turnOf(turn.name)}</span>
+          </div>
+        )}
+      </div>
       <div className="absolute right-3 top-3 z-40 flex flex-wrap items-center justify-end gap-2">
         <div className={TEXT_TILE}>
           {onPause && (

@@ -37,6 +37,7 @@ export function SiteHeader() {
         <a href="/#how-to-play" className="hidden hover:text-foreground md:inline">{t.header.howToPlay}</a>
         <a href="/#cards" className="hidden hover:text-foreground md:inline">{t.header.specialCards}</a>
         <Link to="/?rules" className="hidden hover:text-foreground md:inline">{t.header.rules}</Link>
+        {ONLINE_ENABLED && <Link to="/leaderboard" className="hidden hover:text-foreground md:inline">{t.header.leaderboard}</Link>}
         <LanguageToggle />
         <SeasonPicker />
         <ThemeToggle />

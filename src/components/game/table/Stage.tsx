@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { motion } from 'motion/react';
 import { Mascot } from './Mascot';
 import { tableEllipse, type TableEllipse } from './logic/table-shape';
@@ -37,13 +37,18 @@ export function stageFit(vw: number, vh: number): StageFit | null {
   return { zoom, width: Math.min(vw / zoom, BASE_H * MAX_ASPECT) };
 }
 
-function useStageFit(): StageFit | null {
-  const [fit, setFit] = useState(() => stageFit(window.innerWidth, window.innerHeight));
-  useEffect(() => {
-    const onResize = () => setFit(stageFit(window.innerWidth, window.innerHeight));
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
+/** Fit for the stage's own box (not the window): a docked side panel leaves the table less width. */
+function useStageFit(ref: RefObject<HTMLDivElement | null>): StageFit | null {
+  const [fit, setFit] = useState<StageFit | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setFit(stageFit(el.clientWidth, el.clientHeight));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
   return fit;
 }
 
@@ -84,11 +89,13 @@ function ellipseBox(e: TableEllipse, grow: number): CSSProperties {
 const HILL_SHADOW = 'drop-shadow(0 -2px 0 rgba(255,255,255,.35)) drop-shadow(0 6px 8px rgba(50,30,20,.18))';
 
 export function Stage({ accent, cheerKey, overlay, children }: StageProps) {
-  const fit = useStageFit();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const fit = useStageFit(stageRef);
   const boxRef = useRef<HTMLDivElement>(null);
   const shape = useMeasuredShape(boxRef);
   return (
     <div
+      ref={stageRef}
       className="absolute inset-0 overflow-hidden text-[color:var(--ink)]"
       style={{ background: 'linear-gradient(var(--sky1), var(--sky2))' }}
     >
@@ -118,7 +125,7 @@ export function Stage({ accent, cheerKey, overlay, children }: StageProps) {
       <motion.div
         ref={boxRef}
         layoutRoot
-        className={fit ? 'relative shrink-0' : 'relative h-[min(92dvh,760px)] w-[min(980px,100vw)]'}
+        className={fit ? 'relative shrink-0' : 'relative h-[min(92dvh,760px)] w-full max-w-[980px]'}
         style={fit ? { width: fit.width, height: BASE_H, scale: fit.zoom, originX: 0.5, originY: 1 } : undefined}
       >
         {shape && (

@@ -12,6 +12,7 @@ import { isAbandoned, nextIdleCheck, ROOM_IDLE_MS } from './lifecycle';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
 import { ACTION_RATE_KEYS, ActionError, runAction, withSeatPhoto, type ActionResult } from './room-actions';
 import { RoomStore, type DueTimes } from './room-store';
+import { gameResults } from './stats';
 
 export type { RoomRecord, SeatRecord, ParticipantRecord } from './room-store';
 
@@ -159,8 +160,18 @@ export class RoomDO extends DurableObject<Env> {
   /** After every change: lobby entry in sync, then a fresh snapshot to every member. */
   private async changed(): Promise<void> {
     if (this.store.takeGameDirty()) await this.scheduleTurn(true);
+    await this.recordResult();
     await this.syncLobby();
     this.broadcastState();
+  }
+
+  /** A game that just ended goes to the leaderboard once (the seed marks it recorded). */
+  private async recordResult(): Promise<void> {
+    const game = this.store.game();
+    if (!game || game.phase !== 'gameOver' || this.store.statsRecorded() === game.seed) return;
+    this.store.putStatsRecorded(game.seed);
+    const rows = gameResults(game, this.store.seats());
+    if (rows) await this.env.DIRECTORY.getByName(DIRECTORY_NAME).recordGame(rows);
   }
 
   /** Arm bot / turn / grace timers for whoever is on turn. `restamp`: a committed action starts a fresh deadline. */

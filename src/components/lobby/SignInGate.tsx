@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth-context';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 

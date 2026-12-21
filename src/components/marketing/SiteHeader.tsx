@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ThemeToggle } from '@/components/theme-toggle';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { SeasonPicker } from '@/components/season/SeasonPicker';
 import { LanguageToggle } from '@/components/LanguageToggle';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth-context';
 import { ONLINE_ENABLED } from '@/lib/online';
 import { useT } from '@/lib/i18n/context';
 import { cn } from '@/lib/utils';

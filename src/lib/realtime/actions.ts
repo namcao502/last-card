@@ -1,8 +1,8 @@
 import type { Move, RuleConfig } from '@last-card/engine';
-import { withLoading } from './loading/loading-store';
-import { createRoom } from './realtime/api';
-import { withConnection } from './realtime/useRoomConnection';
-import type { ActionArgs } from './realtime/client';
+import { withLoading } from '../loading/loading-store';
+import { createRoom } from './api';
+import { withConnection } from './useRoomConnection';
+import type { ActionArgs } from './client';
 import type { ActionName } from '@last-card/protocol';
 
 // Thin wrappers over the room WebSocket / HTTP API. The `{ data }` result envelope and the

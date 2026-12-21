@@ -2,7 +2,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ONLINE_ENABLED } from '@/lib/online';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth-context';
 import { useT } from '@/lib/i18n/context';
 import { CreateJoin } from './CreateJoin';
 import { RoomBrowser } from './RoomBrowser';

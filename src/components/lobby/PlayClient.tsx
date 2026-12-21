@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth-context';
 import { useT } from '@/lib/i18n/context';
 import { Lobby } from './Lobby';
 import { SignInGate } from './SignInGate';

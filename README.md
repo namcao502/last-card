@@ -12,6 +12,7 @@ packages/protocol  Shared wire types + zod schemas (WebSocket messages, HTTP bod
 worker             Cloudflare Worker + Durable Objects - authoritative. One RoomDO per room validates every
                    action, deals cards, does all randomness (steal) and the Eye reveal against state clients
                    cannot read; a singleton DirectoryDO allocates room codes and lists public lobbies.
+                   Also proxies Firebase's /__/auth/* so Google sign-in shows our own domain.
 src                Vite + React Router SPA - pages/, components/, lib/ (`@/` points here): landing page,
                    lobby + deck config, game table, chat. Built to dist/ and served by the Worker's assets binding.
 public             Static assets (icons, manifest, service worker).
@@ -53,10 +54,13 @@ these (see `src/lib/config-fields.ts`). The resolved rules are documented in
 
 ### Adding a new card kind
 
-1. Add it to `CardKind` and `DeckCounts` (+ `DEFAULT_DECK`, `deckTotal`) in `packages/engine/src/cards.ts` / `config.ts`.
-2. Teach `classifySet` (if it changes multi-card rules), `isMoveLegal`, and `applyEffect` (`rules.ts` / `moves.ts`).
-3. Add a `CONFIG_FIELDS` entry (`src/lib/config-fields.ts`) and render it in `GameCard`.
-4. Write engine tests first (TDD) and keep `npm run test:engine` green.
+1. Add it to `CardKind` and `DeckCounts` (+ `DEFAULT_DECK`, `buildDeck`, `deckTotal`, `deckCountsSchema`) in
+   `packages/engine/src/cards.ts` / `config.ts`.
+2. Add its `CARD_TRAITS` entry (`card-traits.ts`) and, if it does more than advance one seat, an `EFFECTS`
+   function (`effects.ts`).
+3. Teach `classifySet` (if it changes multi-card rules) and `isMoveLegal` (`combos.ts` / `rules.ts`).
+4. Add a `CONFIG_FIELDS` entry (`src/lib/config-fields.ts`) and render it in `GameCard`.
+5. Write engine tests first (TDD) and keep `npm run test:engine` green.
 
 ## Tests
 

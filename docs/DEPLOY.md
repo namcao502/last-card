@@ -10,7 +10,7 @@ routes, and the `DirectoryDO` / `RoomDO` Durable Objects. Firebase is used only 
 npx wrangler login                      # opens the browser; pick the Cloudflare account that owns the domain
 ```
 
-- Firebase web config: the `VITE_FIREBASE_*` values in `.env.production` (publishable, inlined by
+- Firebase web config: the `VITE_FIREBASE_*` values in `env/.env.production` (publishable, inlined by
   `npm run build`). `VITE_FIREBASE_PROJECT_ID` must equal `FIREBASE_PROJECT_ID` in `wrangler.jsonc`,
   otherwise every ID token fails the `aud` check.
 - `wrangler.jsonc` `vars.AUTH_EMULATOR` must stay `"false"` in production.

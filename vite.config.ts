@@ -11,6 +11,7 @@ const serverOptions = { host: '127.0.0.1', port: 3000, headers: securityHeaders,
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  envDir: 'env', // .env.production, .env.local(.example)
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

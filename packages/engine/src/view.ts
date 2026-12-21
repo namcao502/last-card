@@ -1,5 +1,6 @@
 import type { Card, CardColor } from './cards';
-import { recycleTarget, activeId, type GameState, type GamePhase, type PendingDraw, type PendingUntil, type DuelState, type BombResponse, type LogEntry } from './state';
+import { activeId, type GameState, type GamePhase, type PendingDraw, type PendingUntil, type DuelState, type BombResponse, type LogEntry } from './state';
+import { recycleSource } from './rules';
 
 export interface PublicPlayer {
   id: string; name: string; isBot: boolean; connected: boolean;
@@ -9,7 +10,7 @@ export interface PublicView {
   phase: GamePhase;
   players: PublicPlayer[];
   discardTop: Card;
-  recycleCopies: Card | null;   // the card a recycle played now would copy (sees through recycles)
+  recycleCopies: Card | null;   // the card a recycle played now would copy (sees through recycles); null = none
   currentColor: CardColor;
   colorLocked: boolean;
   turnId: string;
@@ -36,7 +37,7 @@ export function redactFor(state: GameState, viewerId: string | null): PublicView
       status: p.status, handCount: p.hand.length,
     })),
     discardTop: state.discardPile[state.discardPile.length - 1],
-    recycleCopies: recycleTarget(state.discardPile)?.card ?? null,
+    recycleCopies: recycleSource(state.discardPile),   // null on a lone opener: nothing to recycle
     currentColor: state.currentColor,
     colorLocked: state.colorLocked,
     turnId,

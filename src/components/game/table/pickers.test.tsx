@@ -40,6 +40,16 @@ describe('table pickers', () => {
     expect(onPick).toHaveBeenCalledWith('b');
   });
 
+  it('TargetPicker_Steal_DisablesOneCardOpponents', () => {
+    const onPick = vi.fn();
+    render(<TargetPicker card={card('s', 'black', 'steal', null)} opponents={[seat('a', 'Ann', 3), seat('b', 'Ben', 1)]} onPick={onPick} />);
+    const options = host.querySelectorAll<HTMLButtonElement>('[data-testid="target-option"]');
+    expect(options[0].disabled).toBe(false);
+    expect(options[1].disabled).toBe(true);
+    act(() => options[1].click());
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
   it('PeekOverlay_UnsortedHand_ShowsCardsInHandOrderWithCount', () => {
     const cards = [card('w', 'black', 'wild', null), card('b7', 'blue', 'number', 7), card('r2', 'red', 'number', 2)];
     render(<PeekOverlay peek={{ targetId: 'a', cards }} seats={[seat('a', 'Ann', 3)]} onClose={() => {}} />);

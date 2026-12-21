@@ -25,8 +25,10 @@ export function TargetPicker({ card, opponents, onPick }: TargetPickerProps) {
             key={o.id}
             type="button"
             data-testid="target-option"
+            // Steal may not take a player's last card (engine 'stealLastCard').
+            disabled={card.kind === 'steal' && o.handCount < 2}
             onClick={() => onPick(o.id)}
-            className="flex min-h-14 items-center gap-3 rounded-xl border-2 border-lc-ink/15 bg-white/70 px-3 py-2 text-left transition-colors hover:border-[var(--frame2)] hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-yellow"
+            className="flex min-h-14 items-center gap-3 rounded-xl border-2 border-lc-ink/15 bg-white/70 px-3 py-2 text-left transition-colors hover:border-[var(--frame2)] hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-yellow disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-lc-ink/15 disabled:hover:bg-white/70"
           >
             <PlayerAvatar id={o.id} name={o.name} photoUrl={o.photoUrl} className="h-11 w-11 shrink-0 ring-2 ring-[var(--frame2)]" />
             <span className="min-w-0 flex-1">

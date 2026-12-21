@@ -152,6 +152,10 @@ play any ordinary card, and you may not play a multi-card set (pair / run) onto 
   **black-only** for whoever continues it. (Not allowed as your last card.)
 - **Counter** - bounce the stack back to the **previous** player. Counter is black, so the stack is now
   **black-only**. (Not allowed as your last card.)
+- **Recycle** - copy the stack card on top: a +draw or Reverse adds its value again (a Reverse also
+  flips direction), an x2 adds the top value again, a Shield passes the stack on, a Counter bounces it
+  back. It cannot copy any other card here, the stack becomes **black-only**, and you pick the color.
+  (Not allowed as your last card.)
 
 Once the stack is finally drawn, the active color is the color of the **last +draw** played onto it -
 its own color for a colored draw, or the chooser's color for a black draw.
@@ -221,7 +225,8 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
   starts with a **+4** stack aimed at your target.
 - The duel's +4 is a **black** stack, so the two duelists trade stack responses - draw, stack a
   **black** +draw (equal-or-higher), x2, /2, Shield, Counter - until one of them **draws the stack** or
-  **plays /2**, which ends the duel. Shield / Counter just pass the stack to the other duelist.
+  **plays /2**, which ends the duel. Shield / Counter just pass the stack to the other duelist, and a
+  Reverse only adds its value: it does **not** flip the table's direction.
 - When the duel ends, normal play resumes from the player **after the challenger**, in the chosen color.
 
 ### 💣 ++4 (Bomb)
@@ -236,14 +241,20 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
 ### 🔄 Recycle
 
 - Repeats the **effect of the card directly beneath it** on the discard pile (including special effects).
-  If it copies a **+draw**, it opens a fresh draw stack; if it copies a **minus**, you choose which
-  cards (of the copied minus's color) to dump - but you cannot empty your hand, since recycle is black.
+  If it copies a **+draw**, it opens a fresh **black-only** draw stack (recycle is black); if it copies a
+  **minus**, you choose which cards (of the copied minus's color) to dump - but you cannot empty your
+  hand, since recycle is black.
+- On a live draw stack aimed at you, Recycle is also a stack response: see Section 7.
+- With **no** stack, an **x2, /2, Shield or Counter** on top has nothing left to copy (the stack it
+  answered was already drawn), so you cannot recycle it. A /2 always clears its stack, so it can never
+  be recycled.
 - You **always choose the active color** when you recycle - your chosen color wins over the copied
   card's own color (so a recycle doubles as a color change). You also supply any **target** or **gift**
   card the copied card needs.
 - You **can** recycle onto another Recycle: it is treated as the card that Recycle copied, so it
-  **sees through** the recycle(s) to the nearest real card beneath and repeats that. You still cannot
-  recycle the opening card (there is nothing real to copy).
+  **sees through** the recycle(s) to the nearest real card beneath and repeats that. You cannot recycle
+  a lone card on the discard pile - the opening card, whatever it is, or the single card left right
+  after a reshuffle.
 
 ### 👁 Eye
 
@@ -256,6 +267,8 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
 ### 🥷 Steal
 
 - Choose an opponent and take **one random card** from their hand (you do not see it first).
+- You cannot steal a player's **last card** (it would empty their hand and hand them the win), so an
+  opponent holding one card cannot be targeted.
 
 ### 🎁 Gift
 
@@ -350,7 +363,7 @@ the top discard, but **not** on a +2 that is a live stack aimed at you).
 | Wild | any top | **picks** color | ❌ |
 | +4T Duel | any top | **picks** color; starts a 1v1 duel | ❌ |
 | ++4 Bomb | **number top only** | **picks** color | ❌ |
-| Recycle | any top | copies the card beneath it | ❌ |
+| Recycle | any top, except a lone opener or an x2 / /2 / Shield / Counter left after a stack | copies the card beneath it | ❌ |
 | Eye / Swap / Steal / Gift | any top | keeps color | ❌ (Gift also not 2nd-to-last) |
 | Draw-until-color | any top | **picks** color; aims the threat | ❌ |
 | x2 / /2 | **never a normal lead** - stack response only | - | ❌ |
@@ -360,13 +373,13 @@ the top discard, but **not** on a +2 that is a live stack aimed at you).
 
 | Live threat | Legal responses |
 |-------------|-----------------|
-| **+draw stack, top is colored** | Draw all · stack a +draw (colored **or** black, value ≥ top) · Reverse +draw (flips direction) · x2 · /2 · Shield · Counter |
-| **+draw stack, top is black / reverse / duel** | Draw all · stack a **black** +draw or Reverse (value ≥ top) · x2 · /2 · Shield · Counter · (a **colored** +draw is **not** allowed) |
+| **+draw stack, top is colored** | Draw all · stack a +draw (colored **or** black, value ≥ top) · Reverse +draw (flips direction) · x2 · /2 · Shield · Counter · Recycle (copies the stack card on top) |
+| **+draw stack, top is black / reverse / duel** | Draw all · stack a **black** +draw or Reverse (value ≥ top) · x2 · /2 · Shield · Counter · Recycle (copies the stack card on top) · (a **colored** +draw is **not** allowed) |
 | **Bomb (++4)** | Accept (draw 4) · Shield · Counter — *not* with your last card |
 | **Draw-until-color** | Play Draw-until-color · Recycle · or take it (draw until the chosen color, then skipped) |
 
 Reminders: a stacked +draw must be **≥ the current top value**; once a **black** +draw (incl. Reverse)
-is on the stack, only black +draws may continue; **Shield / Counter / x2 / /2 / Reverse** are black, so
+is on the stack, only black +draws may continue; **Shield / Counter / x2 / /2 / Reverse / Recycle** are black, so
 none may be your **last** card.
 
 > These two tables are locked to the engine by `packages/engine/src/legality.matrix.test.ts`: 13.1 by

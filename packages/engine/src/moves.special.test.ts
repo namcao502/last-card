@@ -193,7 +193,7 @@ describe('draw-until-color (defendable)', () => {
     expect(isMoveLegal(last, { type: 'play', playerId: 'p2', cardIds: ['b'], chosenColor: 'blue' }).ok).toBe(false);
 
     // Recycle bounce is legal when the draw-until-color is on top to copy.
-    const rec = mk({ pendingUntil: { color: 'green' }, turnIndex: 1, discardPile: [DUC('duc-top')] },
+    const rec = mk({ pendingUntil: { color: 'green' }, turnIndex: 1, discardPile: [C({ id: 'beneath', color: 'red', value: 4 }), DUC('duc-top')] },
       [[], [RECYCLE('r'), C({ id: 'sp', color: 'red', value: 1 })], []]);
     expect(isMoveLegal(rec, { type: 'play', playerId: 'p2', cardIds: ['r'], chosenColor: 'blue' }).ok).toBe(true);
   });

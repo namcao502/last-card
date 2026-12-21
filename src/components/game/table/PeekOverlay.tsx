@@ -6,7 +6,7 @@ import type { Peek } from '@/lib/hooks/usePeek';
 import { GameCard } from '../GameCard';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { Overlay, Picker } from './primitives';
-import { compareHand, seatName } from './helpers';
+import { compareHand, seatName } from './logic/helpers';
 
 interface PeekOverlayProps {
   peek: Peek;

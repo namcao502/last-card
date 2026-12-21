@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, type MotionProps } from 'motion/react';
 import { useTableShape } from './Stage';
-import { arrowSpans, onEllipse, seatAngle, type TableEllipse } from './table-shape';
+import { arrowSpans, onEllipse, seatAngle, type TableEllipse } from './logic/table-shape';
 
 // Straight-line room kept between an arrow and any seat: avatar, card fan and name label.
 const CLEAR_WIDE = 96;

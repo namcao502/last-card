@@ -6,8 +6,8 @@ import { useT } from '@/lib/i18n/context';
 import { GameCard } from '../GameCard';
 import { CardBack, CARD_SIZE_LARGE } from '../CardBack';
 import { ImpactFx, Puff, type Impact } from './Effects';
-import { impactSpec, LAND_DELAY_S, stackHeat, type StackHeat } from './impact';
-import { pilePose } from './helpers';
+import { impactSpec, LAND_DELAY_S, stackHeat, type StackHeat } from './logic/impact';
+import { pilePose } from './logic/helpers';
 import { CARD_COLORS } from '@/lib/constants';
 
 const PILE_SPRING = { type: 'spring', stiffness: 260, damping: 26 } as const;

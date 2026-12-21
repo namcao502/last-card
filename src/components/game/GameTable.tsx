@@ -6,7 +6,7 @@ import { classifySet, needsColor, isTargeted, type Card, type Move, type LogEntr
 import { useGameSource } from './source/GameSource';
 import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from './GameCard';
-import { cardInfo } from '@/lib/card-info';
+import { cardInfo } from '@/lib/cards/info';
 import { GameLog } from './GameLog';
 import { VictoryOverlay } from './VictoryOverlay';
 import { useT } from '@/lib/i18n/context';
@@ -15,25 +15,25 @@ import { playSound, type SoundName } from '@/lib/sound';
 import { Overlay } from './table/primitives';
 import { PeekOverlay } from './table/PeekOverlay';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
-import { visibleHand, isPendingSettled, type PendingPlay } from './table/pending-play';
+import { visibleHand, isPendingSettled, type PendingPlay } from './table/logic/pending-play';
 import { Seats, opponentOrder } from './table/Seats';
-import { seatAngle, seatParams } from './table/table-shape';
+import { seatAngle, seatParams } from './table/logic/table-shape';
 import { Hand, cancelButton, frameButton } from './table/Hand';
 import { Tray, type PileEntry } from './table/Tray';
 import { Confetti, Stamp } from './table/Effects';
-import { stampFor, type StampInfo } from './table/stamp';
-import { fxEventsFrom, type FxKind } from './table/fx-events';
+import { stampFor, type StampInfo } from './table/logic/stamp';
+import { fxEventsFrom, type FxKind } from './table/logic/fx-events';
 import { TableFx, type TableFxEvent } from './table/TableFx';
 import { DuelLink } from './table/SpecialFx';
-import { impactSpec, impactTier, LAND_DELAY_S, stackGrowth } from './table/impact';
+import { impactSpec, impactTier, LAND_DELAY_S, stackGrowth } from './table/logic/impact';
 import type { Impact } from './table/Effects';
 import { HintPill, hintText } from './table/HintPill';
 import { NoticeBanner, type ShownNotice } from './table/NoticeBanner';
 import { SpectatorRail } from './table/SpectatorRail';
 import { RimArrows } from './table/RimArrows';
-import { newDrawReveals, REVEAL_HOLD_MS, type DrawReveal } from './table/draw-reveal';
-import { noticeFor, type NoticeSnapshot } from './table/notice';
-import { hintFor, pillHintFor } from './table/hint';
+import { newDrawReveals, REVEAL_HOLD_MS, type DrawReveal } from './table/logic/draw-reveal';
+import { noticeFor, type NoticeSnapshot } from './table/logic/notice';
+import { hintFor, pillHintFor } from './table/logic/hint';
 
 const INFO_MS = 2600;
 
@@ -52,7 +52,7 @@ import { useTableTheme } from '@/lib/theme';
 import {
   ACTIONABLE_PHASES, DISCARD_PILE_MAX, compareHand,
   isCardPlayable, colorHex, seatName, type PlayDraft,
-} from './table/helpers';
+} from './table/logic/helpers';
 
 const FX_SOUND: Record<FxKind, SoundName> = {
   shield: 'shield', counter: 'counter', reverse: 'whoosh', x2: 'x2', halve: 'halve',
@@ -117,8 +117,6 @@ export function GameTable() {
     for (let i = entries.length - 1; i >= 0 && entries[i].seq > prev; i--) {
       const info = stampFor(entries[i], t);
       if (info) {
-        // Reacting to a new log entry is the point of this effect.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setStamp({ info, seq: entries[i].seq });
         setCheerKey((k) => k + 1);
         break;
@@ -244,7 +242,6 @@ export function GameTable() {
     noticePrevRef.current = snap;
     if (!found) return;
     // Only the elimination notice is a banner; events go to the pill, state notices already live there.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (found.channel === 'banner') setNotice({ ...found, id: ++noticeIdRef.current });
     if (found.channel === 'pill') showInfo(found.pillText);
     if (found.sound) playSound(found.sound);
@@ -278,8 +275,6 @@ export function GameTable() {
       if (s.isAudience) continue;
       const prev = handCountsRef.current[s.id];
       if (prev !== undefined && prev !== 1 && s.handCount === 1 && s.status === 'active') {
-        // Reacting to a seat change is the point of this effect.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         showInfo(t.game.lastCardLeft(s.name));
       }
       handCountsRef.current[s.id] = s.handCount;

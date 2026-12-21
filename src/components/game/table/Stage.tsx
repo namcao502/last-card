@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { motion } from 'motion/react';
 import { Mascot } from './Mascot';
-import { tableEllipse, type TableEllipse } from './table-shape';
+import { tableEllipse, type TableEllipse } from './logic/table-shape';
 
 interface StageProps {
   /** Hex of the current colour: tints the felt's inner ring. */

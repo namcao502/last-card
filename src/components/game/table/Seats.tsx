@@ -7,10 +7,10 @@ import { useT } from '@/lib/i18n/context';
 import { useServerNow } from '../source/useServerNow';
 import { PieTimer } from './TurnTimer';
 import { PlayerAvatar } from '../PlayerAvatar';
-import { onEllipse, seatAngle, seatParams } from './table-shape';
+import { onEllipse, seatAngle, seatParams } from './logic/table-shape';
 import { useTableShape } from './Stage';
 import { GameCard } from '../GameCard';
-import type { DrawReveal } from './draw-reveal';
+import type { DrawReveal } from './logic/draw-reveal';
 import type { SeatRow, PresenceInfo } from '@/lib/hooks/useRoom';
 
 interface SeatsProps {

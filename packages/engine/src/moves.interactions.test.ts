@@ -153,3 +153,13 @@ describe('targeted log lines name their target', () => {
     expect(duc.log.find(e => e.detail && e.text.includes('must draw until'))?.targetId).toBe('p2');
   });
 });
+
+describe('color lock lasts until someone plays (decided 2026-12-21)', () => {
+  it('a draw-pass keeps the lock for the next player; the next play lifts it', () => {
+    const s = mk({ colorLocked: true, drawPile: [C({ id: 'g', color: 'green', value: 8 })] }, [[], [C({ id: 'r9', value: 9 }), SPARE('k')], []]);
+    const passed = applyMove(s, { type: 'draw', playerId: 'p1' });
+    expect(passed.colorLocked).toBe(true);
+    expect(isMoveLegal(passed, { type: 'play', playerId: 'p2', cardIds: ['k'] })).toMatchObject({ ok: false, code: 'notPlayable' });
+    expect(applyMove(passed, { type: 'play', playerId: 'p2', cardIds: ['r9'] }).colorLocked).toBe(false);
+  });
+});

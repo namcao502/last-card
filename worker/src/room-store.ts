@@ -23,6 +23,7 @@ export const ROOM_KEYS = {
   chatMuted: 'chatMuted',
   chatRate: 'chatRate',
   reports: 'reports',
+  statsRecorded: 'statsRecorded',
 } as const;
 
 export class RoomStore {
@@ -61,6 +62,9 @@ export class RoomStore {
   }
   lastSeen(): Record<string, number> { return this.kv.get<Record<string, number>>(ROOM_KEYS.lastSeen) ?? {}; }
   game(): GameState | undefined { return this.kv.get<GameState>(ROOM_KEYS.game); }
+  /** Seed of the last game already sent to the leaderboard (each game is counted once). */
+  statsRecorded(): string | undefined { return this.kv.get<string>(ROOM_KEYS.statsRecorded); }
+  putStatsRecorded(seed: string): void { this.kv.put(ROOM_KEYS.statsRecorded, seed); }
   due(): DueTimes { return this.kv.get<DueTimes>(ROOM_KEYS.due) ?? {}; }
 
   putMeta(meta: RoomRecord): void { this.kv.put(ROOM_KEYS.meta, meta); }

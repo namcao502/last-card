@@ -7,13 +7,18 @@ interface TableDrawerProps {
   /** Receives the open flag and a setter for the unread badge (online chat only). */
   children: (open: boolean, setUnread: (n: number) => void) => ReactNode;
   showBadge: boolean;
+  /** Wide screen: the panel is a fixed right column of the page instead of a drawer behind a button. */
+  docked?: boolean;
 }
 
-/** Bottom-right chat button + right-side drawer on every screen size. Children stay mounted while closed. */
-export function TableDrawer({ children, showBadge }: TableDrawerProps) {
+/** Bottom-right chat button + right-side drawer, or a docked column on wide screens. Children stay mounted while closed. */
+export function TableDrawer({ children, showBadge, docked = false }: TableDrawerProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  // Leaving docked mode starts closed, so the drawer does not pop over the table.
+  const [wasDocked, setWasDocked] = useState(docked);
+  if (wasDocked !== docked) { setWasDocked(docked); setOpen(false); }
 
   useEffect(() => {
     if (!open) return;
@@ -21,6 +26,19 @@ export function TableDrawer({ children, showBadge }: TableDrawerProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
+
+  if (docked) {
+    return (
+      <aside
+        aria-label={t.game.tabChat}
+        data-testid="side-dock"
+        style={{ backgroundImage: 'var(--paper-grain)' }}
+        className="relative z-[45] h-full w-[340px] shrink-0 bg-lc-ivory p-2 text-lc-ink shadow-[-1px_0_0_rgba(0,0,0,.12),-24px_0_40px_-20px_rgba(50,30,20,.45)]"
+      >
+        {children(true, setUnread)}
+      </aside>
+    );
+  }
 
   return (
     <>

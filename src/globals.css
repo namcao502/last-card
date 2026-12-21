@@ -255,6 +255,8 @@
 .impact-flash { opacity: 0; background: radial-gradient(closest-side, rgba(0,0,0,.38), transparent); animation: impact-flash 0.45s ease-out both; }
 .impact-cracks { opacity: 0; animation: impact-cracks 0.65s ease-out both; }
 .stack-blaze { animation: stack-blaze 0.9s ease-in-out infinite; }
+@keyframes duel-link-dash { to { stroke-dashoffset: -44; } }
+.duel-link-dash { animation: duel-link-dash 0.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .draw-tag, .stamp-hit, .my-turn-ring, .stack-blaze { animation: none; }
 }

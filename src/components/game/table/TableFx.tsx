@@ -2,40 +2,33 @@ import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { CornerUpLeft, RefreshCcw, Shield } from 'lucide-react';
-import type { StackFxKind } from './stack-fx';
+import type { Card, CardColor } from '@last-card/engine';
+import type { FxKind } from './fx-events';
+import { At, CHIP, otherSeatBoxes, pileBox, seatBox, type Box } from './fx-place';
+import { BombBlast, CardFlight, ColorWave, DuelClash, RecycleGhost, SeatMark } from './SpecialFx';
 
-/** A stack effect placed on the table: who played it, and where the stack goes next. */
+/** A card effect placed on the table: who played it, who it hit, and where a stack goes next. */
 export interface TableFxEvent {
   key: number;
-  kind: StackFxKind;
+  kind: FxKind;
   actorId: string;
   /** Seat the stack (or the /2 draw) travels to; null when it does not travel. */
   toId: string | null;
   /** Number on the travelling chip: the stack total, or what a /2 drew. */
   amount: number | null;
   onStack: boolean;
+  /** The seat a targeted card hit. */
+  targetId?: string;
+  /** Colour the play chose: washes across the table. */
+  color?: CardColor;
+  /** The card a recycle copied. */
+  recycled?: Card;
 }
-
-/** Centre of an element on screen and its larger side. */
-interface Box { x: number; y: number; size: number }
 
 const FX_MS = 950;
+const BOMB_MS = 1300;
 const FLIGHT_DELAY = 0.12;
 const FLIGHT_S = 0.55;
-const CHIP = 'flex h-9 min-w-9 items-center justify-center rounded-full border-2 border-lc-ivory px-2 text-sm font-black shadow-lg';
-
-function boxOf(el: Element | null): Box | null {
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2, size: Math.max(r.width, r.height) };
-}
-const seatBox = (id: string | null): Box | null => (id ? boxOf(document.querySelector(`[data-seat-id="${id}"]`)) : null);
-const pileBox = (): Box | null => boxOf(document.querySelector('[data-testid="discard-pile"]'));
-
-/** Absolutely placed at a screen point, centred on it. */
-function At({ box, children }: { box: Box; children: ReactNode }) {
-  return <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: box.x, top: box.y }}>{children}</div>;
-}
 
 /** The stack chip travelling between two points: an arc for a shield or a /2 draw, a recoil-then-throw for a counter. */
 function Flight({ from, to, text, ricochet, className }: { from: Box; to: Box; text: string; ricochet: boolean; className: string }) {
@@ -151,55 +144,88 @@ function ReverseSwirl({ box }: { box: Box }) {
   );
 }
 
-/** Shield / counter / reverse / x2 / /2 effects drawn over the whole screen at the seats and the pile they
+/** Card effects drawn over the whole screen at the seats and the pile they
  *  involve (measured from the DOM, so the stage's scaling does not matter). Hidden under reduced motion. */
 export function TableFx({ fx }: { fx: TableFxEvent | null }) {
   const reduced = useReducedMotion();
-  const [placed, setPlaced] = useState<{ key: number; actor: Box | null; to: Box | null; pile: Box | null } | null>(null);
+  const [placed, setPlaced] = useState<Placed | null>(null);
   const [doneKey, setDoneKey] = useState<number | null>(null);
   const key = fx?.key ?? null;
+  const lasts = fx?.kind === 'bomb' ? BOMB_MS : FX_MS;
 
   // Measure where the pieces go once per effect, after the table has rendered it.
   useLayoutEffect(() => {
     if (!fx) return;
     // Placing the effect needs the seats' on-screen boxes, which only exist after render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPlaced({ key: fx.key, actor: seatBox(fx.actorId), to: seatBox(fx.toId), pile: pileBox() });
+    setPlaced({
+      key: fx.key, actor: seatBox(fx.actorId), to: seatBox(fx.toId), target: seatBox(fx.targetId), pile: pileBox(),
+      others: fx.kind === 'bomb' ? otherSeatBoxes(fx.actorId) : [],
+    });
     // Only a new effect (key) is re-measured.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   useEffect(() => {
     if (key === null) return;
-    const id = setTimeout(() => setDoneKey(key), FX_MS);
+    const id = setTimeout(() => setDoneKey(key), lasts);
     return () => clearTimeout(id);
-  }, [key]);
+  }, [key, lasts]);
 
   if (!fx || reduced || doneKey === fx.key || !placed || placed.key !== fx.key) return null;
-  const { actor, to, pile } = placed;
-  const chip = fx.amount !== null ? `+${fx.amount}` : '';
-  let body: ReactNode = null;
-  if (fx.kind === 'shield' || fx.kind === 'counter') {
-    const ricochet = fx.kind === 'counter';
-    body = (
-      <>
-        {actor && (ricochet ? <CounterBurst box={actor} /> : <ShieldBubble box={actor} />)}
-        {fx.onStack && actor && to && chip && (
-          <Flight from={actor} to={to} text={chip} ricochet={ricochet} className="bg-lc-ink text-lc-ivory" />
-        )}
-      </>
-    );
-  } else if (fx.kind === 'halve') {
-    body = (
-      <>
-        {pile && <HalveSplit box={pile} />}
-        {pile && to && chip && <Flight from={pile} to={to} text={chip} ricochet={false} className="bg-lc-yellow text-lc-ink" />}
-      </>
-    );
-  } else if (pile) {
-    body = fx.kind === 'x2' ? <X2Pop box={pile} /> : <ReverseSwirl box={pile} />;
-  }
+  const { pile } = placed;
   return createPortal(
-    <div data-testid="table-fx" aria-hidden className="pointer-events-none fixed inset-0 z-[55]">{body}</div>,
+    <div data-testid="table-fx" aria-hidden className="pointer-events-none fixed inset-0 z-[55]">
+      {fx.color && pile && <ColorWave pile={pile} color={fx.color} />}
+      {fx.recycled && pile && <RecycleGhost pile={pile} card={fx.recycled} />}
+      {effectBody(fx, placed)}
+    </div>,
     document.body,
   );
+}
+
+/** Where an effect's pieces land on screen, measured once per effect. */
+interface Placed { key: number; actor: Box | null; to: Box | null; target: Box | null; pile: Box | null; others: Box[] }
+
+/** The pieces of one effect; a piece whose seat or pile is not on screen is skipped. */
+function effectBody(fx: TableFxEvent, p: Placed): ReactNode {
+  const { actor, to, target, pile } = p;
+  const chip = fx.amount !== null ? `+${fx.amount}` : '';
+  switch (fx.kind) {
+    case 'shield':
+    case 'counter': {
+      const ricochet = fx.kind === 'counter';
+      return (
+        <>
+          {actor && (ricochet ? <CounterBurst box={actor} /> : <ShieldBubble box={actor} />)}
+          {fx.onStack && actor && to && chip && <Flight from={actor} to={to} text={chip} ricochet={ricochet} className="bg-lc-ink text-lc-ivory" />}
+        </>
+      );
+    }
+    case 'halve':
+      return (
+        <>
+          {pile && <HalveSplit box={pile} />}
+          {pile && to && chip && <Flight from={pile} to={to} text={chip} ricochet={false} className="bg-lc-yellow text-lc-ink" />}
+        </>
+      );
+    case 'x2': return pile && <X2Pop box={pile} />;
+    case 'reverse': return pile && <ReverseSwirl box={pile} />;
+    case 'skip':
+    case 'eye': return target && <SeatMark box={target} kind={fx.kind} />;
+    case 'drawUntil': return target && <SeatMark box={target} kind="drawUntil" color={fx.color} />;
+    case 'playAgain': return actor && <SeatMark box={actor} kind="playAgain" />;
+    case 'bomb': return pile && <BombBlast pile={pile} seats={p.others} />;
+    case 'duel': return pile && <DuelClash pile={pile} />;
+    case 'steal': return actor && target && <CardFlight from={target} to={actor} />;
+    case 'gift': return actor && target && <CardFlight from={actor} to={target} sparkle />;
+    case 'swap':
+      return actor && target && (
+        <>
+          <CardFlight from={actor} to={target} count={3} />
+          <CardFlight from={target} to={actor} count={3} delay={0.05} />
+        </>
+      );
+    case 'wild':
+    case 'recycle': return null;   // the colour wave / recycle ghost above is the whole effect
+  }
 }

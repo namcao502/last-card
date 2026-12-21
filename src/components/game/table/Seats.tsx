@@ -21,6 +21,8 @@ interface SeatsProps {
   callout?: { seatId: string; text: string; seq: number } | null;
   /** Penalty draws to show face up over the drawer's seat. */
   drawReveals?: readonly DrawReveal[];
+  /** During a duel, the two duelists: every other seat dims. */
+  spotlight?: readonly string[];
 }
 
 const FAN_MAX = 7;
@@ -36,7 +38,7 @@ export function opponentOrder(seats: SeatRow[], myId: string): SeatRow[] {
 }
 
 /** Opponents seated on the table's rim, which is the turn ring; render inside the (relative) felt box. */
-export function Seats({ seats, myId, presence, deadline, callout, drawReveals = [] }: SeatsProps) {
+export function Seats({ seats, myId, presence, deadline, callout, drawReveals = [], spotlight }: SeatsProps) {
   const ordered = opponentOrder(seats, myId);
   const rings = useHitRings(ordered);
   const shape = useTableShape();
@@ -57,7 +59,8 @@ export function Seats({ seats, myId, presence, deadline, callout, drawReveals = 
         return (
           <div
             key={s.id}
-            className="absolute z-30 -translate-x-1/2 -translate-y-1/2"
+            data-dimmed={spotlight && !spotlight.includes(s.id) ? 'true' : undefined}
+            className={cn('absolute z-30 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300', spotlight && !spotlight.includes(s.id) && 'opacity-40')}
             style={{ left: pos.x, top: pos.y }}
           >
             {callout && callout.seatId === s.id && <SeatCallout key={callout.seq} text={callout.text} />}

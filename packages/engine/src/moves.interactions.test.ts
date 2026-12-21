@@ -144,3 +144,12 @@ describe('recycle logs the card it copied', () => {
     expect(b.log.find(e => e.detail && e.text.startsWith('copied'))?.cards?.map(c => c.id)).toEqual(['sk']);
   });
 });
+
+describe('targeted log lines name their target', () => {
+  it('duel and draw-until-color carry targetId on their detail line', () => {
+    const duel = applyMove(mk({}, [[B('duel', 'du'), SPARE('k')], [], []]), { type: 'play', playerId: 'p1', cardIds: ['du'], targetId: 'p3', chosenColor: 'red' });
+    expect(duel.log.find(e => e.detail && e.text.startsWith('challenges'))?.targetId).toBe('p3');
+    const duc = applyMove(mk({}, [[B('drawUntilColor', 'u'), SPARE('k')], [], []]), { type: 'play', playerId: 'p1', cardIds: ['u'], chosenColor: 'blue' });
+    expect(duc.log.find(e => e.detail && e.text.includes('must draw until'))?.targetId).toBe('p2');
+  });
+});

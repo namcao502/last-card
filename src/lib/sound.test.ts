@@ -45,7 +45,7 @@ describe('impact sounds', () => {
 
 describe('stack card sounds', () => {
   it('stackSounds_EachIsShortAndAudible', () => {
-    for (const name of ['shield', 'counter', 'whoosh', 'x2', 'halve'] as const) {
+    for (const name of ['shield', 'counter', 'whoosh', 'x2', 'halve', 'skip', 'again', 'bomb', 'duel', 'flick', 'eye', 'wave'] as const) {
       const tones = soundTones(name);
       expect(tones.length).toBeGreaterThan(0);
       expect(Math.max(...tones.map((t) => t.start + t.dur))).toBeLessThanOrEqual(0.45);

@@ -41,7 +41,7 @@ export const EFFECTS: Partial<Record<CardKind, EffectFn>> = {
     s.chainId++;                                           // the +4 duel opens a fresh draw chain
     s.duel = { challengerId: actor.id, opponentId: move.targetId!, activeId: move.targetId! };
     s.currentColor = move.chosenColor ?? s.currentColor;
-    logDetail(s, actor, `challenges ${seatName(s, move.targetId)} to a +4 duel`);
+    logDetail(s, actor, `challenges ${seatName(s, move.targetId)} to a +4 duel`, { targetId: move.targetId });
     // no advance; duel takes over
   },
   bomb: (s, actor, _lead, move) => {                       // RD12: open the sequential response phase
@@ -62,7 +62,8 @@ export const EFFECTS: Partial<Record<CardKind, EffectFn>> = {
   drawUntilColor: (s, actor, _lead, move) => {             // RD17: open OR bounce a draw-until-color threat
     s.pendingUntil = { color: move.chosenColor ?? s.currentColor };
     s.currentColor = move.chosenColor ?? s.currentColor;
-    logDetail(s, actor, `${s.players[nextActiveIndex(s, s.turnIndex, 1)].name} must draw until ${s.currentColor}`);
+    const victim = s.players[nextActiveIndex(s, s.turnIndex, 1)];
+    logDetail(s, actor, `${victim.name} must draw until ${s.currentColor}`, { targetId: victim.id });
     advance(s, 1);                                         // pass the threat to the next player to answer
   },
   swap: (s, actor, _lead, move) => {

@@ -36,6 +36,11 @@ npm run dev                    # shell 3: http://127.0.0.1:3000 (not localhost: 
 npm run cf:deploy              # build + wrangler deploy
 ```
 
+## Git workflow
+
+- Work directly on `main`: commit and push to `origin/main`, no feature branches or PRs.
+- After every push, check CI (`gh run list --limit 1`, `gh run watch <id>`) and fix a red run before moving on.
+
 ## Architecture
 
 ```

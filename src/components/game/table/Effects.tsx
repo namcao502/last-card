@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from 'motion/react';
 import type { StampInfo } from './stamp';
+import { impactSpec, IMPACT_MS, LAND_DELAY_S, type ImpactTier } from './impact';
 
 const PARTICLES = 10;
 const RADIUS = 70;
@@ -88,5 +89,52 @@ export function Stamp({ stamp, stampKey }: { stamp: StampInfo | null; stampKey: 
         {stamp.text}
       </span>
     </span>
+  );
+}
+
+/** One draw-stack landing; `key` (the new stack total's log seq) remounts it for every play. */
+export interface Impact { key: number; tier: ImpactTier }
+
+const CRACKS = [
+  'M50 50 L18 30 L6 34', 'M50 50 L78 22 L92 18', 'M50 50 L84 66 L96 78',
+  'M50 50 L30 82 L22 96', 'M50 50 L56 8', 'M50 50 L10 60',
+];
+
+/** Shockwave rings, cracks and a dark flash where a heavy +draw lands on the pile; hidden under reduced motion. */
+export function ImpactFx({ impact }: { impact: Impact | null }) {
+  const reduced = useReducedMotion();
+  const [doneKey, setDoneKey] = useState<number | null>(null);
+  const key = impact?.key ?? null;
+  useEffect(() => {
+    if (key === null) return;
+    const id = setTimeout(() => setDoneKey(key), IMPACT_MS);
+    return () => clearTimeout(id);
+  }, [key]);
+  if (!impact || impact.tier === 0 || reduced || doneKey === impact.key) return null;
+  const spec = impactSpec(impact.tier);
+  const delay = (extra = 0) => ({ animationDelay: `${LAND_DELAY_S + extra}s` });
+  return (
+    <>
+      {/* Behind the cards: the felt darkens and cracks under the pile, never across the card face. */}
+      {(spec.flash || spec.cracks) && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          {spec.flash && <i className="impact-flash absolute -inset-[120%] rounded-full" style={delay()} />}
+          {spec.cracks && (
+            <svg className="impact-cracks absolute -inset-[45%] h-[190%] w-[190%] overflow-visible" viewBox="0 0 100 100" style={delay()}>
+              {CRACKS.map((d) => <path key={d} d={d} fill="none" stroke="rgba(20,16,12,.55)" strokeWidth="1.2" strokeLinecap="round" />)}
+            </svg>
+          )}
+        </span>
+      )}
+      <span aria-hidden data-testid="impact-fx" data-tier={impact.tier} className="pointer-events-none absolute inset-0 z-30">
+        {Array.from({ length: spec.rings }, (_, i) => (
+          <i
+            key={`${impact.key}-ring-${i}`}
+            className="impact-ring absolute inset-0 rounded-2xl border-4 border-lc-ivory"
+            style={{ ...delay(i * 0.09), '--ring-scale': 1.8 + impact.tier * 0.35 } as CSSProperties}
+          />
+        ))}
+      </span>
+    </>
   );
 }

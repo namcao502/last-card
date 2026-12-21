@@ -1,10 +1,10 @@
-export type SoundName = 'play' | 'draw' | 'turn' | 'win';
+export type SoundName = 'play' | 'draw' | 'turn' | 'win' | 'impact1' | 'impact2' | 'impact3' | 'impact4';
 
 const STORAGE_KEY = 'lc-sound';
 
-interface Tone { freq: number; start: number; dur: number; type: OscillatorType; gain: number }
+export interface Tone { freq: number; start: number; dur: number; type: OscillatorType; gain: number }
 
-// 1-3 short oscillators per sound, all under 300ms in total.
+// 1-3 short oscillators per sound, all under 450ms in total.
 const TONES: Record<SoundName, Tone[]> = {
   play: [
     { freq: 520, start: 0, dur: 0.08, type: 'triangle', gain: 0.07 },
@@ -23,7 +23,29 @@ const TONES: Record<SoundName, Tone[]> = {
     { freq: 659, start: 0.09, dur: 0.09, type: 'triangle', gain: 0.07 },
     { freq: 784, start: 0.18, dur: 0.11, type: 'triangle', gain: 0.07 },
   ],
+  // Draw-stack landings: the more cards a play adds, the lower and louder the thud.
+  impact1: [
+    { freq: 240, start: 0, dur: 0.08, type: 'sine', gain: 0.06 },
+  ],
+  impact2: [
+    { freq: 190, start: 0, dur: 0.12, type: 'sine', gain: 0.09 },
+    { freq: 130, start: 0.02, dur: 0.12, type: 'triangle', gain: 0.04 },
+  ],
+  impact3: [
+    { freq: 140, start: 0, dur: 0.18, type: 'sine', gain: 0.12 },
+    { freq: 90, start: 0.02, dur: 0.22, type: 'triangle', gain: 0.06 },
+  ],
+  impact4: [
+    { freq: 100, start: 0, dur: 0.26, type: 'sine', gain: 0.16 },
+    { freq: 62, start: 0.02, dur: 0.34, type: 'triangle', gain: 0.09 },
+    { freq: 45, start: 0.05, dur: 0.4, type: 'sawtooth', gain: 0.03 },
+  ],
 };
+
+/** The oscillators a sound is made of (read-only; exposed for tests). */
+export function soundTones(name: SoundName): readonly Tone[] {
+  return TONES[name];
+}
 
 let ctx: AudioContext | null = null;
 

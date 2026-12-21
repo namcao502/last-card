@@ -243,8 +243,20 @@
 .my-turn-ring { animation: my-turn-pulse 1.4s ease-in-out infinite; }
 .draw-tag { animation: draw-tag 1s ease-in-out infinite; }
 .puff-dot { opacity: 0; animation: puff-burst 0.5s ease-out 0.15s both; }
+/* Draw-stack landings (table/impact.ts): delays come inline so they start as the card hits the pile. */
+@keyframes impact-ring {
+  0% { transform: scale(1); opacity: 0.85; }
+  100% { transform: scale(var(--ring-scale, 2)); opacity: 0; }
+}
+@keyframes impact-flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes impact-cracks { 0% { opacity: 0; transform: scale(0.6); } 15% { opacity: 1; transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
+@keyframes stack-blaze { 50% { box-shadow: 0 0 0 3px rgba(255, 120, 40, .55), 0 0 22px rgba(255, 70, 20, .8); } }
+.impact-ring { opacity: 0; animation: impact-ring 0.55s ease-out both; }
+.impact-flash { opacity: 0; background: radial-gradient(closest-side, rgba(0,0,0,.38), transparent); animation: impact-flash 0.45s ease-out both; }
+.impact-cracks { opacity: 0; animation: impact-cracks 0.65s ease-out both; }
+.stack-blaze { animation: stack-blaze 0.9s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .draw-tag, .stamp-hit, .my-turn-ring { animation: none; }
+  .draw-tag, .stamp-hit, .my-turn-ring, .stack-blaze { animation: none; }
 }
 
 /* Victory: confetti fall and the content rising in. */

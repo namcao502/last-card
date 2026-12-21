@@ -1,16 +1,26 @@
-import { motion, type useAnimationControls } from 'motion/react';
+import { useEffect } from 'react';
+import { motion, useAnimationControls } from 'motion/react';
 import type { Card, CardColor } from '@last-card/engine';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n/context';
 import { GameCard } from '../GameCard';
 import { CardBack, CARD_SIZE_LARGE } from '../CardBack';
-import { Puff } from './Effects';
+import { ImpactFx, Puff, type Impact } from './Effects';
+import { impactSpec, LAND_DELAY_S, stackHeat, type StackHeat } from './impact';
 import { pilePose } from './helpers';
 import { CARD_COLORS } from '@/lib/constants';
 
 const PILE_SPRING = { type: 'spring', stiffness: 260, damping: 26 } as const;
 const FLY_TILT_DEG = -18;
 const SLOT = cn('relative', CARD_SIZE_LARGE);
+
+/** Stack counter colours: it heats up as the running total climbs. */
+const HEAT_CLASS: Record<StackHeat, string> = {
+  calm: 'bg-black/60 text-white',
+  warm: 'bg-lc-yellow text-lc-ink',
+  hot: 'bg-orange-500 text-white',
+  blazing: 'stack-blaze bg-red-600 text-white',
+};
 
 export interface PileEntry {
   card: Card;
@@ -36,6 +46,8 @@ interface TrayProps {
   dropActive: boolean;                    // a hand card is being dragged
   shake: ReturnType<typeof useAnimationControls>;
   puffKey: string | null;
+  /** The latest draw-stack landing: how hard the top card hits the pile. */
+  impact: Impact | null;
   onDraw: () => void;
   /** `cardId` is what the drag carried ('' when the browser gave nothing). */
   onDropCard: (cardId: string) => void;
@@ -44,7 +56,23 @@ interface TrayProps {
 
 /** Centre of the felt: draw pile and fanned discard pile side by side, faint direction arrows behind. */
 export function Tray(props: TrayProps) {
-  const { pile, drawCount, pendingTotal, currentColor, canDraw, showDrawTag, dropActive, shake, puffKey, onDraw, onDropCard, onInspect } = props;
+  const { pile, drawCount, pendingTotal, currentColor, canDraw, showDrawTag, dropActive, shake, puffKey, impact, onDraw, onDropCard, onInspect } = props;
+  // The discard slot squashes when a +draw lands; heavier stacks dip it deeper. MotionConfig drops it under reduced motion.
+  const slam = useAnimationControls();
+  const impactKey = impact?.key ?? null;
+  const impactTier = impact?.tier ?? 0;
+  useEffect(() => {
+    if (impactKey === null || impactTier === 0) return;
+    const spec = impactSpec(impactTier);
+    const squash = 1 - (spec.dropScale - 1) * 0.5;
+    void slam.start({
+      scale: [1, squash, 1.02, 1],
+      y: [0, spec.dipPx, -1, 0],
+      transition: { duration: 0.32, times: [0, 0.35, 0.7, 1], delay: LAND_DELAY_S },
+    });
+  }, [impactKey, impactTier, slam]);
+  // A heavier +draw starts bigger, as if dropped from higher.
+  const dropScale = impact && impact.tier !== 0 ? impactSpec(impact.tier).dropScale : 1;
   const t = useT();
   // The deck count is a tooltip and screen-reader text only, not a label on the felt.
   const deckLabel = `${drawCount} ${t.game.deckSuffix}`;
@@ -95,7 +123,7 @@ export function Tray(props: TrayProps) {
           </button>
         </div>
         {/* Fanned discard pile: older cards scattered underneath, newest on top flies in from the hand. */}
-        <div data-testid="discard-pile" className={SLOT}>
+        <motion.div data-testid="discard-pile" className={SLOT} animate={slam}>
           <PileLabel text={t.game.playPileLabel} />
           {/* Current-colour glow; --accent is set on the felt. */}
           <span
@@ -113,7 +141,7 @@ export function Tray(props: TrayProps) {
                 layoutId={c.id}
                 className="absolute inset-0 block"
                 style={{ zIndex: i }}
-                initial={isTop && !entry.fromMe ? { x: entry.fromX, y: entry.fromY, rotate: FLY_TILT_DEG, opacity: 0 } : false}
+                initial={isTop && !entry.fromMe ? { x: entry.fromX, y: entry.fromY, rotate: FLY_TILT_DEG, scale: dropScale, opacity: 0 } : false}
                 animate={{ ...pose, opacity: 1 }}
                 transition={PILE_SPRING}
               >
@@ -122,9 +150,14 @@ export function Tray(props: TrayProps) {
             );
           })}
           <Puff burstKey={puffKey} />
-        </div>
+          <ImpactFx impact={impact} />
+        </motion.div>
         {pendingTotal !== null && (
-          <div className="absolute -right-3 -top-3 z-30 rounded-lg bg-black/60 px-2 py-1 text-center text-white shadow-lg">
+          <div
+            data-testid="stack-counter"
+            data-heat={stackHeat(pendingTotal)}
+            className={cn('absolute -right-3 -top-3 z-30 rounded-lg px-2 py-1 text-center shadow-lg transition-colors duration-300', HEAT_CLASS[stackHeat(pendingTotal)])}
+          >
             {/* Re-key on the total so the number pops each time the stack grows. */}
             <div key={pendingTotal} className="animate-badge-bump text-lg font-black motion-reduce:animate-none">+{pendingTotal}</div>
             <div className="text-[10px]">{t.game.incoming}</div>

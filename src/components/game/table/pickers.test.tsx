@@ -8,7 +8,7 @@ import type { SeatRow } from '@/lib/hooks/useRoom';
 import { TargetPicker } from './TargetPicker';
 import { PeekOverlay } from './PeekOverlay';
 import { PlayDraftOverlay } from './PlayDraftOverlay';
-import type { PlayDraft } from './helpers';
+import type { PlayDraft } from './logic/helpers';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

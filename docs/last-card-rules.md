@@ -90,8 +90,9 @@ For a Black +draw, your chosen color is the color the next player must follow af
 or otherwise resolved. (Reverse +draws are black but **keep** the current color - they do not ask you to
 choose one.)
 
-**Color lock.** Playing a run or consecutive pairs (Section 6) locks the color: the next player
-must match the locked color. Black cards still ignore the lock.
+**Color lock.** Playing a run or consecutive pairs (Section 6) locks the color: the following players
+must match the locked color until someone **plays a card** - a player who draws and passes leaves the
+lock on for the next one. Black cards still ignore the lock (and playing one lifts it).
 
 ---
 
@@ -101,7 +102,7 @@ You can play more than one card in a single turn in these shapes:
 
 - **Pair** - two cards of the **same color and same number** (e.g. two Red 7s).
 - **Run** - **3 or more** numbers of the **same color** in consecutive ascending order (e.g. Red 6-7-8).
-  A run **locks the color** for the next player.
+  A run **locks the color** (see Section 5).
 - **Consecutive pairs** - **three or more** consecutive ranks (so **6+ cards**), each rank appearing
   twice, all the **same color** (e.g. 6 6 7 7 8 8, or 6 6 7 7 8 8 9 9). Also **locks the color**.
 - **x2 with a + card** - a draw card together with an x2 (see Section 7).

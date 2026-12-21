@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from '@last-card/engine';
-import type { PileEntry } from './Tray';
+import type { PileEntry } from '../Tray';
 import { pilePose, scatter } from './helpers';
 
 const entry = (id: string, group: string): PileEntry => ({

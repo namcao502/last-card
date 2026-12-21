@@ -1,5 +1,5 @@
 import type { Card } from '@last-card/engine';
-import { cardInfo } from '@/lib/card-info';
+import { cardInfo } from '@/lib/cards/info';
 import { useT } from '@/lib/i18n/context';
 import type { SeatRow } from '@/lib/hooks/useRoom';
 import { GameCard } from '../GameCard';

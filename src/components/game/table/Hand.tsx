@@ -4,10 +4,10 @@ import { classifySet, type Card } from '@last-card/engine';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n/context';
 import { GameCard } from '../GameCard';
-import { comboMates, setLegality, type ComboContext } from './combo';
-import { nextSelection } from './hand-select';
-import { handStep } from './layout';
-import { arcPose } from './hand-arc';
+import { comboMates, setLegality, type ComboContext } from './logic/combo';
+import { nextSelection } from './logic/hand-select';
+import { handStep } from './logic/layout';
+import { arcPose } from './logic/hand-arc';
 import { useTableShape } from './Stage';
 
 const HAND_SPRING = { type: 'spring', stiffness: 500, damping: 35 } as const;

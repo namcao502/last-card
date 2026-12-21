@@ -4,7 +4,7 @@ import type { CardColor } from '@last-card/engine';
 import { COLORS } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
 import { Overlay } from './primitives';
-import { WILD_COLORS, colorHex } from './helpers';
+import { WILD_COLORS, colorHex } from './logic/helpers';
 
 interface ColorDiamondProps {
   onPick: (color: CardColor) => void;

@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Bell, Info, OctagonAlert, X } from 'lucide-react';
 import { useT } from '@/lib/i18n/context';
-import type { Notice, NoticeTone } from './notice';
+import type { Notice, NoticeTone } from './logic/notice';
 
 export interface ShownNotice extends Notice {
   /** Bumped per notice so a newer one replaces the current card. */

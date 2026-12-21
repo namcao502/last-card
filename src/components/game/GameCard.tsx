@@ -2,10 +2,10 @@ import { useRef } from 'react';
 import type { Card } from '@last-card/engine';
 import { CARD_SIZE, CARD_SIZE_LARGE, Glyph } from './CardBack';
 import { cn } from '@/lib/utils';
-import { CardIcon, hasCardIcon } from '@/lib/card-icons';
+import { CardIcon, hasCardIcon } from '@/lib/cards/icons';
 import { CARD_COLORS, COLORS, TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
-import { cardInfo } from '@/lib/card-info';
+import { cardInfo } from '@/lib/cards/info';
 import type { Dict } from '@/lib/i18n';
 
 /** Spoken/aria label for a card, from the active dictionary. */

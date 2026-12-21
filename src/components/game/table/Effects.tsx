@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from 'motion/react';
-import type { StampInfo } from './stamp';
-import { impactSpec, IMPACT_MS, LAND_DELAY_S, type ImpactTier } from './impact';
+import type { StampInfo } from './logic/stamp';
+import { impactSpec, IMPACT_MS, LAND_DELAY_S, type ImpactTier } from './logic/impact';
 
 const PARTICLES = 10;
 const RADIUS = 70;

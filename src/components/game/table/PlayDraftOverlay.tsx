@@ -7,7 +7,7 @@ import { Overlay, Picker } from './primitives';
 import { ColorDiamond } from './ColorDiamond';
 import { TargetPicker } from './TargetPicker';
 import type { SeatRow } from '@/lib/hooks/useRoom';
-import { compareHand, type PlayDraft } from './helpers';
+import { compareHand, type PlayDraft } from './logic/helpers';
 
 interface PlayDraftOverlayProps {
   draft: PlayDraft;

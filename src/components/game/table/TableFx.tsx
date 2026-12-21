@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { CornerUpLeft, RefreshCcw, Shield } from 'lucide-react';
 import type { Card, CardColor } from '@last-card/engine';
-import type { FxKind } from './fx-events';
+import type { FxKind } from './logic/fx-events';
 import { At, CHIP, otherSeatBoxes, pileBox, seatBox, type Box } from './fx-place';
 import { BombBlast, CardFlight, ColorWave, DuelClash, RecycleGhost, SeatMark } from './SpecialFx';
 

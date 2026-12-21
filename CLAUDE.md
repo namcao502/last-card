@@ -141,6 +141,8 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
 - **Repo layout:** the whole Vite app lives under `src/` (`src/components`, `src/lib`), not an `apps/web/`
   subdir; vite.config.ts and index.html stay at the root. `npm run test:web` is `vitest run --dir src` (a bare
   `src` filter would also match `packages/engine/src`).
+- **Game table code:** `src/components/game/table/` holds the components; their pure logic (hints, notices,
+  hand layout, effect events, impact tiers...) and its unit tests live in `table/logic/`.
 - Immutability is enforced by convention: `applyMove`/`skipTurn`/`forfeit`/`seatPlayer` all `clone()`
   the state first and return a new object. Never mutate the input `GameState`.
 - The history `log` is capped (`LOG_MAX` in turn-helpers.ts) and uses `seq`/`stackId`/`detail` fields the UI

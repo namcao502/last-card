@@ -1,7 +1,7 @@
 import { canStackDraw, canRecycleOnStack, canRecycleOffStack, isBlack, isPlayable, CARD_TRAITS, type Card, type CardColor } from '@last-card/engine';
 import type { PublicState } from '@/lib/hooks/useRoom';
 import { CARD_COLORS } from '@/lib/constants';
-import type { PileEntry } from './Tray';
+import type { PileEntry } from '../Tray';
 
 export const WILD_COLORS: CardColor[] = ['red', 'green', 'blue', 'yellow'];
 export const ACTIONABLE_PHASES = ['playing', 'duel', 'bombResponse'];

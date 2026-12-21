@@ -3,13 +3,13 @@ import { motion, useAnimationControls } from 'motion/react';
 import type { Card, CardColor } from '@last-card/engine';
 import { cn } from '@/lib/utils';
 import { CARD_COLORS, COLORS } from '@/lib/constants';
-import { CardIcon, hasCardIcon } from '@/lib/card-icons';
-import { cardInfo } from '@/lib/card-info';
+import { CardIcon, hasCardIcon } from '@/lib/cards/icons';
+import { cardInfo } from '@/lib/cards/info';
 import { useT } from '@/lib/i18n/context';
 import type { Dict } from '@/lib/i18n';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { PieTimer } from './TurnTimer';
-import { hintKey, type Hint } from './hint';
+import { hintKey, type Hint } from './logic/hint';
 
 interface HintPillProps {
   hint: Hint;

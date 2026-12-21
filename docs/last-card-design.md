@@ -127,7 +127,7 @@ export interface GameState {
   drawPile: Card[];
   discardPile: Card[];
   currentColor: CardColor;       // active color; black cards set it via chosenColor
-  colorLocked: boolean;          // true after a run/3-consecutive-pairs: next must match currentColor
+  colorLocked: boolean;          // true after a run/3-consecutive-pairs, until the next play (a draw-pass keeps it)
   turnIndex: number;
   direction: 1 | -1;
   pending: PendingDraw | null;   // active draw stack, or null
@@ -165,8 +165,9 @@ export type Move =
 **run** of 3+ consecutive numbers, same color (e.g. 6-7-8); or **consecutive pairs** - 3+ consecutive
 ranks each twice, same color (6-6-7-7-8-8, or 6-6-7-7-8-8-9-9). The first card of the set must be
 legally playable on the current top; the rest must
-form the valid pattern. Runs and 3-consecutive-pairs **lock the color** (`colorLocked=true`): the next
-player must play `currentColor` (or a black card). Numbers do not wrap (10 is the top; no 10-0-1). Pairs
+form the valid pattern. Runs and 3-consecutive-pairs **lock the color** (`colorLocked=true`): until someone
+plays a card, each player must play `currentColor` (or a black card); a draw-pass keeps the lock for the
+next player, and a stack resolving clears it. Numbers do not wrap (10 is the top; no 10-0-1). Pairs
 alone do not lock color. While a pending stack is on you, the only multi-card play is the x2 set
 `[draw, x2]`; pairs and runs are rejected (`isMoveLegal` 'stackPlayOnly').
 

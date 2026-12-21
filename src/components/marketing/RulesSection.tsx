@@ -1,6 +1,6 @@
 import type { Card } from '@last-card/engine';
 import { GameCard } from '@/components/game/GameCard';
-import { RULE_CARD_EXAMPLES } from '@/lib/card-examples';
+import { RULE_CARD_EXAMPLES } from '@/lib/cards/examples';
 import { useT } from '@/lib/i18n/context';
 
 interface RuleItem {

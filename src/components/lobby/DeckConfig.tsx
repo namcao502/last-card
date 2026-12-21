@@ -1,8 +1,8 @@
 import { DEFAULT_CONFIG, deckTotal, type Card, type RuleConfig } from '@last-card/engine';
 import { GameCard, cardLabel } from '@/components/game/GameCard';
 import { CONFIG_FIELDS, getPath, setPath, type ConfigField } from '@/lib/config-fields';
-import { CONFIG_FIELD_CARDS } from '@/lib/card-examples';
-import { cardInfo } from '@/lib/card-info';
+import { CONFIG_FIELD_CARDS } from '@/lib/cards/examples';
+import { cardInfo } from '@/lib/cards/info';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useT } from '@/lib/i18n/context';

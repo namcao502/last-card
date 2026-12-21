@@ -39,15 +39,16 @@ export function CreateJoin({ mode, embedded = false }: { mode: 'create' | 'join'
   const create = async () => {
     setBusy(true); setError('');
     try {
-      const res = await callCreateRoom({ name: nickname || t.createJoin.nicknamePlaceholder, config, isPublic });
-      navigate(`/?room=${res.data.roomId}`);
+      const roomCode = await callCreateRoom({ name: nickname || t.createJoin.nicknamePlaceholder, config, isPublic });
+      navigate(`/?room=${roomCode}`);
     } catch (e) { setError(errMsg(e, t)); setBusy(false); }
   };
   const join = async (role: 'player' | 'audience') => {
     setBusy(true); setError('');
     try {
-      const res = await callJoinRoom({ code: code.trim().toUpperCase(), name: nickname || t.createJoin.nicknamePlaceholder, role });
-      navigate(`/?room=${res.data.roomId}`);
+      const roomCode = code.trim().toUpperCase();
+      await callJoinRoom({ code: roomCode, name: nickname || t.createJoin.nicknamePlaceholder, role });
+      navigate(`/?room=${roomCode}`);
     } catch (e) { setError(errMsg(e, t)); setBusy(false); }
   };
 

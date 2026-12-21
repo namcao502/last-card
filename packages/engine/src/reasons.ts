@@ -9,7 +9,7 @@ export const REASON_CODES = [
   'stackOnlyCard', 'useShieldAction', 'notPlayable', 'mustContinueColor', 'chooseOpponent', 'chooseGift',
   'cannotFinishGift', 'invalidDiscard', 'discardColor', 'bombOnNumber', 'nothingToRecycle',
   'nothingToRecycleOpening', 'chooseColorRecycled', 'chooseOpponentRecycled', 'cannotFinishRecycledGift',
-  'cannotEmptyRecycledMinus',
+  'cannotEmptyRecycledMinus', 'stealLastCard', 'recycleStackCopy', 'nothingToRecycleStackCard',
 ] as const;
 
 export type ReasonCode = (typeof REASON_CODES)[number];

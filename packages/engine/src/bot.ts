@@ -11,8 +11,11 @@ function bestColor(hand: Card[]): CardColor {
   for (const c of hand) if (c.color !== 'black') counts[c.color]++;
   return NON_WILD.slice().sort((a, b) => counts[b] - counts[a])[0] ?? 'red';
 }
-function weakest(s: GameState, botId: string): PlayerState | undefined {
-  return s.players.filter(p => p.id !== botId && p.status === 'active').sort((a, b) => a.hand.length - b.hand.length)[0];
+/** The opponent with the fewest cards; a steal skips one-card hands (it may not take a last card). */
+function weakest(s: GameState, botId: string, kind?: Card['kind']): PlayerState | undefined {
+  const minHand = kind === 'steal' ? 2 : 0;
+  return s.players.filter(p => p.id !== botId && p.status === 'active' && p.hand.length >= minHand)
+    .sort((a, b) => a.hand.length - b.hand.length)[0];
 }
 const rank = (c: Card) => c.kind === 'number' ? 0 : isBlack(c) ? (c.kind === 'wild' ? 3 : 2) : 1;
 
@@ -62,14 +65,15 @@ export function botChooseMove(state: GameState, botId: string): Move {
   const effectiveOf = (c: Card): Card => (c.kind === 'recycle' && copied ? copied : c);
   const playable = getPlayableCards(state, botId)
     .filter(c => !(me.hand.length === 1 && isBlack(c)) && !(effectiveOf(c).kind === 'gift' && me.hand.length <= 2)
-      && c.kind !== 'mult' && c.kind !== 'div');
+      && c.kind !== 'mult' && c.kind !== 'div'
+      && !(isTargeted(effectiveOf(c)) && !weakest(state, botId, effectiveOf(c).kind)));
   if (playable.length === 0) return { type: 'draw', playerId: botId };
   const card = [...playable].sort((a, b) => rank(a) - rank(b))[0];
   const effective = effectiveOf(card);
 
   const m: Extract<Move, { type: 'play' }> = { type: 'play', playerId: botId, cardIds: [card.id] };
   if (needsColor(effective) || card.kind === 'recycle') m.chosenColor = bestColor(me.hand);
-  if (isTargeted(effective)) m.targetId = weakest(state, botId)?.id;
+  if (isTargeted(effective)) m.targetId = weakest(state, botId, effective.kind)?.id;
   if (effective.kind === 'gift') m.giftCardId = me.hand.find(c => c.id !== card.id)?.id;
   // A recycled minus dumps nothing: dumping could empty the hand on a black card (RD19).
   if (card.kind === 'minus') m.minusDiscardIds = me.hand.filter(c => c.id !== card.id && c.color === card.color).map(c => c.id);

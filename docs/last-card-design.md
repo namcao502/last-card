@@ -207,7 +207,8 @@ applied immediately, like any black card per RD1), then `phase:'duel'` opens wit
 the targeted opponent. Turns alternate only between challenger and opponent; both may stack draws / x2 /
 /2 / shield / counter. The duel ends when one of them resolves the stack by drawing (or /2-draws);
 `phase` returns to `'playing'` and the turn passes to the player after the challenger in the main order.
-(Black draws stacked during the duel may change `currentColor` before it ends.)
+(Black draws stacked during the duel may change `currentColor` before it ends. A reverseDraw in a duel
+only extends the stack: it does not flip the table's `direction`.)
 
 **RD12 - bomb (++4), counterable via a sequential response phase.** Playable only when the top discard
 is a number. Playing it enters `phase:'bombResponse'`: each other active player, in seat order starting
@@ -226,15 +227,20 @@ at the previous player (the new "next" in the flipped direction). That player an
 stack - draw the running total, shield, counter, `/2`, or stack a `+draw` of equal or higher value - so
 the response IS their turn (they are not separately skipped). A reverseDraw may also be played onto an
 already-active draw stack (stackable when its value >= the stack's current top): it extends the stack
-like a plain +draw and flips direction mid-chain. It is never playable on a bomb. In 2-player games the
+like a plain +draw and flips direction mid-chain (except inside a duel, RD11). It is never playable on a bomb. In 2-player games the
 flip aims the stack at the only opponent and, once answered, returns the turn to the player who played it.
 
 **RD14 - recycle.** Re-applies the effect of the copied discard card as if this player had played a copy
 of it (the recycling player supplies any required `chosenColor`/`targetId`). The copied card is resolved
 by `recycleTarget` (state.ts): the nearest non-recycle card beneath the top, **seeing through** stacked
 recycles - so recycle-on-recycle copies what the lower recycle pointed at and can never re-enter
-`applyRecycle` (no infinite recursion). Illegal only when there is no real card to copy (e.g. the lone
-opening deal card).
+`applyRecycle` (no infinite recursion). A recycled +draw opens a `blackDraw` stack (recycle is black).
+Illegal when the discard pile holds a lone card (the opener of any kind, or the card left after a
+reshuffle), and with no stack when the copied card is x2, /2, shield or counter (their stack was already
+drawn). On a live stack a recycle is also a stack response (`canRecycleOnStack`): it copies the stack card
+on top - a draw / reverseDraw adds its value again (reverse also flips outside a duel), x2 adds
+`topValue` again, shield passes the stack on, counter bounces it back - makes the stack `blackDraw` and
+sets `chosenColor`; any other copied card is rejected (`recycleStackCopy`). Not a bomb response.
 
 **RD15 - eye.** Server-mediated: the room DO sends a one-time `peek` message with a snapshot of
 `targetId`'s hand to the peeker only; it is never part of the broadcast state. Illegal while a `pending`
@@ -243,7 +249,8 @@ stack exists (`stackPlayOnly`). Turn passes.
 **RD16 - swap / steal / gift.** `swap` exchanges full hands with `targetId`. `steal` takes one
 server-chosen random card from `targetId`. `gift` moves `giftCardId` from the caller to `targetId`.
 All pass the turn after resolving; illegal while a `pending` stack exists (`stackPlayOnly`: only a draw,
-x2 or /2 is allowed on a stack). A gift cannot be the play that empties your hand (`cannotFinishGift`).
+x2 or /2 is allowed on a stack). A gift cannot be the play that empties your hand (`cannotFinishGift`). A steal (direct or recycled) may not
+target a one-card hand (`stealLastCard`): taking the last card would empty that hand and hand them the win.
 
 **RD17 - drawUntilColor.** Opens a defendable `pendingUntil = { color }` threat and passes to the next
 player instead of resolving immediately. That player may bounce it by playing their own `drawUntilColor`

@@ -1,6 +1,6 @@
 import { isBlack, isDraw, cardName, type Card, type CardColor, type CardKind } from './cards';
-import { topCard, activePlayers, recycleTarget, type GameState, type PlayerState, type PlayerSeed, type PendingDraw } from './state';
-import { isPlayable } from './rules';
+import { activePlayers, recycleTarget, type GameState, type PlayerState, type PlayerSeed, type PendingDraw } from './state';
+import { isLeadPlayable } from './rules';
 import { needsColor } from './card-traits';
 import { EFFECTS, type EffectFn } from './effects';
 import { advance, eliminateIfOverloaded, logDetail, pushLog } from './turn-helpers';
@@ -125,7 +125,7 @@ function resolveDraw(s: GameState): GameState {
     const drawn = p.hand.length > before ? p.hand[p.hand.length - 1] : undefined;
     pushLog(s, { actorId: p.id, actorName: p.name, kind: 'draw', text: 'drew a card', drawCount: 1 });
     // If the drawn card is playable, keep the turn open so the player may play it (or draw again to keep it).
-    if (drawn && p.status === 'active' && isPlayable(drawn, topCard(s), s.currentColor, s.colorLocked))
+    if (drawn && p.status === 'active' && isLeadPlayable(s, drawn))
       s.drawnPlayable = { playerId: p.id, cardId: drawn.id };
     else
       advance(s, 1);
@@ -150,9 +150,44 @@ function resolveCounter(s: GameState): GameState {          // bounce pending to
   if (s.pending) s.pending.source = 'blackDraw';           // counter is black, so it locks the stack to black-only
   pushLog(s, { actorId: p.id, actorName: p.name, kind: 'counter', text: 'countered', stackId: s.pending ? s.chainId : undefined });
   logDetail(s, p, 'bounced the stack (now black) to the previous player', { stackId: s.pending ? s.chainId : undefined });
-  const dir = s.direction; s.direction = (-dir) as 1 | -1;
-  advance(s, 1); s.direction = dir;                         // step backward one active seat (toggles in duel)
+  stepBack(s);
   return checkEnd(s);
+}
+
+/** Pass the turn backward one active seat (toggles between the duelists in a duel). */
+function stepBack(s: GameState): void {
+  const dir = s.direction; s.direction = (-dir) as 1 | -1;
+  advance(s, 1); s.direction = dir;
+}
+
+/** A reverse flips the table direction, except inside a duel, which only toggles its two players (RD11). */
+function flipOutsideDuel(s: GameState): void {
+  if (s.phase !== 'duel') s.direction = (-s.direction) as 1 | -1;
+}
+
+/** RD14: a recycle answering a live stack copies the stack card on top (legality checked which ones).
+ *  Recycle is black, so the stack becomes black-only, and it sets the chosen color. */
+function recycleOnStack(s: GameState, actor: PlayerState, move: Extract<Move, { type: 'play' }>): void {
+  const copied = recycleTarget(s.discardPile.slice(0, -1))!.card;
+  const p = s.pending!;
+  p.source = 'blackDraw';
+  s.currentColor = move.chosenColor ?? s.currentColor;
+  logDetail(s, actor, `copied ${cardName(copied)}`, { stackId: s.chainId });
+  if (copied.kind === 'counter') {
+    logDetail(s, actor, 'bounced the stack (now black) to the previous player', { stackId: s.chainId });
+    stepBack(s);
+    return;
+  }
+  if (copied.kind === 'mult') p.total += p.topValue;
+  else if (copied.kind === 'draw' || copied.kind === 'reverseDraw') {
+    p.total += copied.value ?? 0;
+    p.topValue = copied.value ?? 0;
+    if (copied.kind === 'reverseDraw') flipOutsideDuel(s);
+  }
+  logDetail(s, actor, copied.kind === 'shield'
+    ? 'passed the stack (now black) to the next player'
+    : `draw stack is now ${p.total} (black)`, { stackId: s.chainId });
+  advance(s, 1);
 }
 
 function applyPlay(s: GameState, move: Extract<Move, { type: 'play' }>): GameState {
@@ -197,9 +232,11 @@ function applyPlay(s: GameState, move: Extract<Move, { type: 'play' }>): GameSta
       s.pending.total += combo.lead.value ?? 0;
       s.pending.topValue = combo.lead.value ?? 0;
       s.pending.source = 'blackDraw';                      // reverseDraw is always black; color is unchanged
-      s.direction = (-s.direction) as 1 | -1;
+      flipOutsideDuel(s);
       logDetail(s, actor, `reversed; draw stack is now ${s.pending.total}`, { stackId: s.chainId });
       advance(s, 1);
+    } else if (combo.lead.kind === 'recycle') {            // RD14: copy the stack card on top
+      recycleOnStack(s, actor, move);
     } else {                                               // single draw extends the stack
       s.pending.total += combo.lead.value ?? 0;
       s.pending.topValue = combo.lead.value ?? 0;
@@ -297,7 +334,8 @@ function applyRecycle(s: GameState, move: Extract<Move, { type: 'play' }>): void
   // if no color was chosen, fall back to the copied card's color (colored) or the current color (black).
   const recycledColor = move.chosenColor ?? (isBlack(copied) ? s.currentColor : copied.color);
   if (isDraw(copied)) {
-    s.pending = { total: copied.value ?? 0, topValue: copied.value ?? 0, source: drawSource(copied) };
+    // Recycle is black, so like shield/counter/x2 the stack it opens is black-only.
+    s.pending = { total: copied.value ?? 0, topValue: copied.value ?? 0, source: 'blackDraw' };
     s.currentColor = recycledColor;
     s.chainId++;                                            // recycle copying a draw opens a fresh chain
     logDetail(s, actor, `opened a +${copied.value} draw stack`, { stackId: s.chainId });

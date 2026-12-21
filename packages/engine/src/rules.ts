@@ -1,10 +1,37 @@
-import { COLORS, isBlack, type Card, type CardColor } from './cards';
+import { COLORS, isBlack, type Card, type CardColor, type CardKind } from './cards';
 import { topCard, recycleTarget, activeId, type GameState, type PendingDraw } from './state';
 import { classifySet } from './combos';
 import { CARD_TRAITS, needsColor, isTargeted, isDrawLike } from './card-traits';
 import { reject, type Rejection } from './reasons';
 import type { Move, LegalityResult } from './types';
 
+/** Stack cards a recycle may copy when it answers a live draw stack (RD14). */
+const RECYCLE_ON_STACK: ReadonlySet<CardKind> = new Set<CardKind>(['draw', 'reverseDraw', 'mult', 'shield', 'counter']);
+/** Cards that only act on a live stack: on top with no stack, someone already drew, so nothing is left to copy. */
+const STACK_CARDS: ReadonlySet<CardKind> = new Set<CardKind>(['mult', 'div', 'shield', 'counter']);
+
+/** The card a recycle played now would copy, or null when the pile holds a lone card (the opener). */
+export function recycleSource(discardPile: Card[]): Card | null {
+  if (discardPile.length <= 1) return null;
+  return recycleTarget(discardPile)?.card ?? null;
+}
+
+/** Whether a recycle may answer the live stack by copying `copied` (the stack card on top). */
+export function canRecycleOnStack(pending: PendingDraw, copied: Card | null): boolean {
+  if (!copied || !RECYCLE_ON_STACK.has(copied.kind)) return false;
+  return !isDrawLike(copied) || (copied.value ?? 0) >= pending.topValue;
+}
+
+/** Whether a recycle has something to copy with no stack on the player. */
+export function canRecycleOffStack(copied: Card | null): boolean {
+  return copied != null && !STACK_CARDS.has(copied.kind);
+}
+
+/** A card the player could lead with no stack on them; adds the recycle copy check to isPlayable. */
+export function isLeadPlayable(state: GameState, card: Card): boolean {
+  if (card.kind === 'recycle' && !canRecycleOffStack(recycleSource(state.discardPile))) return false;
+  return isPlayable(card, topCard(state), state.currentColor, state.colorLocked);
+}
 
 export function canStackDraw(pending: PendingDraw, card: Card): boolean {
   return isDrawLike(card)
@@ -36,16 +63,17 @@ export function isPlayable(card: Card, top: Card, currentColor: CardColor, color
 export function getPlayableCards(state: GameState, playerId: string): Card[] {
   const p = state.players.find(x => x.id === playerId);
   if (!p) return [];
-  const top = topCard(state);
   if (state.drawnPlayable && state.drawnPlayable.playerId === playerId) {
     const c = p.hand.find(x => x.id === state.drawnPlayable!.cardId);
-    return c && isPlayable(c, top, state.currentColor, state.colorLocked) ? [c] : [];
+    return c && isLeadPlayable(state, c) ? [c] : [];
   }
   if (state.pendingUntil)
     return p.hand.filter(c => c.kind === 'drawUntilColor' || c.kind === 'recycle');
-  if (state.pending)
-    return p.hand.filter(c => canStackDraw(state.pending!, c) || CARD_TRAITS[c.kind].stackOnly);
-  return p.hand.filter(c => isPlayable(c, top, state.currentColor, state.colorLocked));
+  if (state.pending) {
+    const recycleOk = canRecycleOnStack(state.pending, recycleSource(state.discardPile));
+    return p.hand.filter(c => canStackDraw(state.pending!, c) || CARD_TRAITS[c.kind].stackOnly || (c.kind === 'recycle' && recycleOk));
+  }
+  return p.hand.filter(c => isLeadPlayable(state, c));
 }
 
 export function isMoveLegal(state: GameState, move: Move): LegalityResult {
@@ -104,7 +132,12 @@ export function isMoveLegal(state: GameState, move: Move): LegalityResult {
       return needsColor(c.lead) && !move.chosenColor ? reject('chooseColor', 'Choose a color') : { ok: true };
     }
     if (c.kind === 'single' && c.lead.kind === 'div') return { ok: true };
-    return reject('stackPlayOnly', 'Only a draw, x2, or /2 may be played on a stack');
+    if (c.kind === 'single' && c.lead.kind === 'recycle') {  // RD14: copies the stack card on top
+      if (!canRecycleOnStack(state.pending, recycleSource(state.discardPile)))
+        return reject('recycleStackCopy', 'On a stack, recycle can only copy a +draw, reverse, x2, shield or counter');
+      return { ok: true };
+    }
+    return reject('stackPlayOnly', 'Only a draw, x2, /2 or recycle may be played on a stack');
   }
 
   // A draw-until-color threat may only be bounced with a draw-until-color or a recycle
@@ -125,6 +158,7 @@ export function isMoveLegal(state: GameState, move: Move): LegalityResult {
   if (isTargeted(c.lead)) {
     const t = state.players.find(p => p.id === move.targetId);
     if (!t || t.status !== 'active' || t.id === me.id) return reject('chooseOpponent', 'Choose a valid opponent');
+    if (c.lead.kind === 'steal' && t.hand.length < 2) return reject('stealLastCard', "You cannot steal a player's last card");
   }
   if (c.lead.kind === 'gift') {
     if (!move.giftCardId || move.cardIds.includes(move.giftCardId) || !me.hand.find(x => x.id === move.giftCardId))
@@ -144,15 +178,16 @@ export function isMoveLegal(state: GameState, move: Move): LegalityResult {
   if (c.lead.kind === 'recycle') {
     // See through stacked recycles to the real card the play would copy (RD14): a recycle on a
     // recycle copies what that recycle pointed at, so it can do nothing a direct recycle couldn't.
-    const tgt = recycleTarget(state.discardPile);
-    if (!tgt) return reject('nothingToRecycle', 'Nothing to recycle');
-    const copied = tgt.card;
-    if (tgt.index === 0 && copied.kind === 'number' && state.discardPile.length === 1)
-      return reject('nothingToRecycleOpening', 'Nothing to recycle (opening card)'); // RD14
+    if (state.discardPile.length <= 1) return reject('nothingToRecycleOpening', 'Nothing to recycle (opening card)'); // RD14
+    const copied = recycleSource(state.discardPile);
+    if (!copied) return reject('nothingToRecycle', 'Nothing to recycle');
+    if (!canRecycleOffStack(copied))
+      return reject('nothingToRecycleStackCard', 'x2, /2, shield and counter do nothing without a stack - nothing to recycle');
     if (needsColor(copied) && !move.chosenColor) return reject('chooseColorRecycled', 'Choose a color for the recycled card');
     if (isTargeted(copied)) {                      // recycling a targeted card needs the same target/gift inputs
       const t = state.players.find(p => p.id === move.targetId);
       if (!t || t.status !== 'active' || t.id === me.id) return reject('chooseOpponentRecycled', 'Choose a valid opponent for the recycled card');
+      if (copied.kind === 'steal' && t.hand.length < 2) return reject('stealLastCard', "You cannot steal a player's last card");
       if (copied.kind === 'gift') {
         if (!move.giftCardId || move.cardIds.includes(move.giftCardId) || !me.hand.find(x => x.id === move.giftCardId))
           return reject('chooseGift', 'Choose a card to gift');

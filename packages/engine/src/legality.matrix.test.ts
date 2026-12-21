@@ -137,6 +137,8 @@ const CASES: Case[] = [
   { name: 'reverse +draw stacks on a colored stack (value >= top)', over: { pending: { total: 2, topValue: 2, source: 'colorDraw' } }, hand: [cardOf({ id: 'a', color: 'black', kind: 'reverseDraw', value: 4 }), spare], move: play(['a']), ok: true },
   { name: 'reverse +draw stacks on a black stack', over: { pending: { total: 4, topValue: 4, source: 'blackDraw' } }, hand: [cardOf({ id: 'a', color: 'black', kind: 'reverseDraw', value: 4 }), spare], move: play(['a']), ok: true },
   { name: 'reverse +draw too low to stack is illegal', over: { pending: { total: 10, topValue: 10, source: 'blackDraw' } }, hand: [cardOf({ id: 'a', color: 'black', kind: 'reverseDraw', value: 4 }), spare], move: play(['a']), ok: false },
+  { name: 'recycle answers a stack by copying the shield on top', over: { pending: { total: 4, topValue: 4, source: 'colorDraw' }, discardPile: [top, cardOf({ id: 'sh', color: 'black', kind: 'shield', value: null })] }, hand: [cardOf({ id: 'a', color: 'black', kind: 'recycle', value: null }), spare], move: play(['a'], { chosenColor: 'red' }), ok: true },
+  { name: 'recycle on a stack cannot copy a non-stack card', over: { pending: { total: 4, topValue: 4, source: 'blackDraw' }, discardPile: [top, cardOf({ id: 'du', color: 'black', kind: 'duel', value: null })] }, hand: [cardOf({ id: 'a', color: 'black', kind: 'recycle', value: null }), spare], move: play(['a'], { chosenColor: 'red' }), ok: false },
   { name: 'reverse +draw cannot be your last card on a stack (RD19)', over: { pending: { total: 2, topValue: 2, source: 'colorDraw' } }, hand: [cardOf({ id: 'a', color: 'black', kind: 'reverseDraw', value: 4 })], move: play(['a']), ok: false },
 
   // --- draw-until-color threat ---

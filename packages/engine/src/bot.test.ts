@@ -93,3 +93,23 @@ describe('botChooseMove recycle', () => {
     expect(isMoveLegal(s, m).ok).toBe(true);
   });
 });
+
+describe('botChooseMove steal', () => {
+  const steal = C({ id: 's', color: 'black', kind: 'steal', value: null });
+  it('never targets a player holding one card', () => {
+    const s = mk({}, [steal, C({ id: 'k', color: 'blue', value: 3 })]);
+    s.players.push({ id: 'p3', name: 'Other', isBot: false, connected: true, status: 'active',
+      hand: [C({ id: 'o1', value: 1 }), C({ id: 'o2', value: 2 }), C({ id: 'o3', value: 3 })] });
+    s.players[1].hand = [C({ id: 'h', value: 1 })];
+    const m = botChooseMove(s, 'b1');
+    expect(m).toMatchObject({ type: 'play', cardIds: ['s'], targetId: 'p3' });
+    expect(isMoveLegal(s, m).ok).toBe(true);
+  });
+  it('skips the steal when every opponent holds one card', () => {
+    const s = mk({}, [steal, C({ id: 'k', color: 'red', value: 3 })]);
+    s.players[1].hand = [C({ id: 'h', value: 1 })];
+    const m = botChooseMove(s, 'b1');
+    expect(isMoveLegal(s, m).ok).toBe(true);
+    expect(m.type === 'play' && m.cardIds).not.toEqual(['s']);
+  });
+});

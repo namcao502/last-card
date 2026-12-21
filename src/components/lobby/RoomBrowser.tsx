@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth-context';
 import { useLobbies } from '@/lib/hooks/useLobbies';
-import { callJoinRoom, callDeleteRoom } from '@/lib/room-actions';
+import { callJoinRoom, callDeleteRoom } from '@/lib/realtime/actions';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 import { translateServerError } from '@/lib/server-errors';

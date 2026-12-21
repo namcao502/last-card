@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useAuth } from '../auth';
+import { useAuth } from '../auth-context';
 import { RoomConnection, type ConnectionStatus } from './client';
 import { getIdToken } from './api';
 

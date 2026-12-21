@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { LobbyRoom } from '@last-card/protocol';
-import { useAuth } from '../auth';
+import { useAuth } from '../auth-context';
 import { listLobbies } from '../realtime/api';
 
 export type { LobbyRoom };

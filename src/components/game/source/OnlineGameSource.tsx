@@ -6,9 +6,9 @@ import { useRoom } from '@/lib/hooks/useRoom';
 import { useHand } from '@/lib/hooks/useHand';
 import { usePeek } from '@/lib/hooks/usePeek';
 import { usePresence } from '@/lib/hooks/usePresence';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth-context';
 import { useT } from '@/lib/i18n/context';
-import { callSubmitMove, callPauseGame, callResumeGame, callReturnToLobby } from '@/lib/room-actions';
+import { callSubmitMove, callPauseGame, callResumeGame, callReturnToLobby } from '@/lib/realtime/actions';
 import { GameSourceContext, type GameSourceValue } from './GameSource';
 
 /** Worker-backed game source: reads the room WebSocket hooks and forwards actions over it. */

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { DEFAULT_CONFIG, type RuleConfig } from '@last-card/engine';
-import { useAuth } from '@/lib/auth';
-import { callCreateRoom, callJoinRoom } from '@/lib/room-actions';
+import { useAuth } from '@/lib/auth-context';
+import { callCreateRoom, callJoinRoom } from '@/lib/realtime/actions';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

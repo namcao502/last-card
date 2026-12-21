@@ -3,7 +3,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { GameTable } from '@/components/game/GameTable';
 import { PracticeGameSource } from '@/components/game/source/PracticeGameSource';
 import { PracticePicker, practiceUrl } from '@/components/lobby/PracticePicker';
-import { useAuth } from '@/lib/auth';
+import { useAuth } from '@/lib/auth-context';
 import { readHidePhoto } from '@/lib/avatar';
 import { useT } from '@/lib/i18n/context';
 import { parseBots, parseSpeed } from '@/lib/practice/bot-speed';

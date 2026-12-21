@@ -138,8 +138,7 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
   must wait.
 - **Repo layout:** the whole Vite app lives under `src/` (`src/components`, `src/lib`), not an `apps/web/`
   subdir; vite.config.ts and index.html stay at the root. `npm run test:web` is `vitest run --dir src` (a bare
-  `src` filter would also match `packages/engine/src`). The per-feature plan docs under `docs/<feature>/` describe the code as it was when
-  they were written - trust the live code for paths.
+  `src` filter would also match `packages/engine/src`).
 - Immutability is enforced by convention: `applyMove`/`skipTurn`/`forfeit`/`seatPlayer` all `clone()`
   the state first and return a new object. Never mutate the input `GameState`.
 - The history `log` is capped (`LOG_MAX` in moves.ts) and uses `seq`/`stackId`/`detail` fields the UI

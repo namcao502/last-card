@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isSoundOn, setSoundOn } from './sound';
+import { isSoundOn, setSoundOn, soundTones } from './sound';
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();
@@ -27,5 +27,18 @@ describe('sound preference', () => {
     expect(isSoundOn()).toBe(false);
     setSoundOn(true);
     expect(isSoundOn()).toBe(true);
+  });
+});
+
+describe('impact sounds', () => {
+  const names = ['impact1', 'impact2', 'impact3', 'impact4'] as const;
+  const lowest = (n: (typeof names)[number]) => Math.min(...soundTones(n).map((t) => t.freq));
+  const loudest = (n: (typeof names)[number]) => Math.max(...soundTones(n).map((t) => t.gain));
+
+  it('impactSounds_HeavierTiers_AreLowerAndLouder', () => {
+    for (let i = 1; i < names.length; i++) {
+      expect(lowest(names[i])).toBeLessThan(lowest(names[i - 1]));
+      expect(loudest(names[i])).toBeGreaterThan(loudest(names[i - 1]));
+    }
   });
 });

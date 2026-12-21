@@ -22,6 +22,8 @@ import { Hand, cancelButton, frameButton } from './table/Hand';
 import { Tray, type PileEntry } from './table/Tray';
 import { Confetti, Stamp } from './table/Effects';
 import { stampFor, type StampInfo } from './table/stamp';
+import { impactSpec, impactTier, LAND_DELAY_S, stackGrowth } from './table/impact';
+import type { Impact } from './table/Effects';
 import { HintPill, hintText } from './table/HintPill';
 import { NoticeBanner, type ShownNotice } from './table/NoticeBanner';
 import { SpectatorRail } from './table/SpectatorRail';
@@ -272,15 +274,24 @@ export function GameTable() {
     winnerRef.current = winnerId;
   }, [winnerId]);
 
-  // Shake the pile when the draw stack grows; MotionConfig reducedMotion="user" drops it for those users.
+  // A play that grows the draw stack lands with weight: the more cards it adds (x2 counts double),
+  // the harder the tray shakes and the lower the thud. MotionConfig reducedMotion="user" drops the shake.
   const pileShake = useAnimationControls();
   const pendingTotal = pub?.pending?.total ?? 0;
   const pendingRef = useRef(0);
+  const [impact, setImpact] = useState<Impact | null>(null);
   useEffect(() => {
-    if (pendingTotal > pendingRef.current) {
-      void pileShake.start({ x: [0, -6, 6, -4, 4, 0], transition: { duration: 0.35 } });
-    }
+    const tier = impactTier(stackGrowth(pendingRef.current, pendingTotal));
     pendingRef.current = pendingTotal;
+    if (tier === 0) return;
+    const { shakePx: a, dipPx } = impactSpec(tier);
+    void pileShake.start({
+      x: [0, -a, a, -a * 0.6, a * 0.6, -a * 0.25, 0],
+      y: [0, dipPx, 0, 0, 0, 0, 0],
+      transition: { duration: 0.3 + tier * 0.06, delay: LAND_DELAY_S },
+    });
+    playSound(`impact${tier}`);
+    setImpact((prev) => ({ key: (prev?.key ?? 0) + 1, tier }));
   }, [pendingTotal, pileShake]);
 
   if (!pub || !meta) return <div className="p-10 text-center text-muted-foreground">{t.game.dealing}</div>;
@@ -420,6 +431,7 @@ export function GameTable() {
         dropActive={dragId !== null}
         shake={pileShake}
         puffKey={puffKey}
+        impact={impact}
         onDraw={() => submit({ type: 'draw', playerId: myId })}
         onDropCard={(cardId) => {
           const id = cardId || dragId;

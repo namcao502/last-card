@@ -62,12 +62,15 @@ bundle them directly; there is no build step for either package.
 
 - `index.ts`: `/api/*` router (`run_worker_first`); everything else is served from `dist/` (SPA fallback).
   `POST /api/rooms` (create), `GET /api/lobbies`, `GET /api/rooms/:code/ws` (WebSocket upgrade, forwarded to the room DO).
+- `auth-proxy.ts`: reverse-proxies Firebase's `/__/auth/*` and `/__/firebase/*` (also in `run_worker_first`) so
+  Google sign-in shows our own domain instead of `<project>.firebaseapp.com`.
 - `directory.ts` `DirectoryDO` (singleton): allocates unique 4-char room codes, rate-limits room creation,
   keeps the public lobby list.
 - `room.ts` `RoomDO` (one per room code): all room records in SQLite-backed KV (`room-store.ts`), presence =
   open hibernatable WebSockets. One DO serializes every action, so there are no transactions to retry.
 - `room-actions.ts`: the action table (join, leave, start, move, pause, resume, chat, report, setChatMuted, ...).
   `chat.ts` chat/mute/report, `game.ts` turn driving (bots, turn timeout, offline grace), `lifecycle.ts` idle reaping.
+  A rejected action throws `ActionError` (`action-error.ts`): message + stable `ServerErrorCode` for the client.
 - `ratelimit.ts`: per-uid fixed windows in each DO's SQLite `rate_limit` table (room actions in the room DO,
   room creation in the directory DO).
 - `auth.ts`: Firebase ID token verification (`jose`, Google JWKS); `requireHuman` rejects anonymous users.
@@ -90,7 +93,7 @@ freeze/restamp the deadline. A removed room closes its sockets with `CLOSE_ROOM_
 ### Auth
 
 `requireHuman` (worker/src/auth.ts) rejects unauthenticated and **anonymous** callers; only non-anonymous
-(Google) users may act. Mirrored on the client (`SignInGate`). With `AUTH_EMULATOR=true` the Worker accepts the
+(Google) users may act; the one exception is `GET /api/lobbies` (`allowAnonymous`). Mirrored on the client (`SignInGate`). With `AUTH_EMULATOR=true` the Worker accepts the
 emulator's unsigned tokens; their `aud` must equal `FIREBASE_PROJECT_ID` (E2E uses `demo-last-card`).
 
 ### Engine module map (packages/engine/src)
@@ -102,6 +105,7 @@ emulator's unsigned tokens; their `aud` must equal `FIREBASE_PROJECT_ID` (E2E us
 - `state.ts` — `GameState`, `PlayerState`, `LogEntry`, `createGame`, turn helpers (`nextActiveIndex`, `recycleTarget`, `activeId`).
 - `combos.ts` — `classifySet`: validates multi-card plays (pair/run/pairsRun/x2/single).
 - `rules.ts` — `isMoveLegal` (pure, exhaustive legality), `isPlayable`, `getPlayableCards`, `canStackDraw`.
+- `types.ts` — `Move` union, `parseMove`, `LegalityResult`; `reasons.ts` — `REASON_CODES`, stable rejection codes the client maps to UI text.
 - `moves.ts` — `applyMove` (immutable: always `clone()` first), effect resolution, draw stacks, duel/bomb sub-phases, `skipTurn`, `forfeit`, `seatPlayer`.
 - `view.ts` — `redactFor(state, viewerId)` -> `PublicView` (what the server projects to clients).
 - `bot.ts` — `botChooseMove` AI. `rng.ts` — seeded deterministic RNG.
@@ -139,5 +143,5 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
   `src` filter would also match `packages/engine/src`).
 - Immutability is enforced by convention: `applyMove`/`skipTurn`/`forfeit`/`seatPlayer` all `clone()`
   the state first and return a new object. Never mutate the input `GameState`.
-- The history `log` is capped (`LOG_MAX` in moves.ts) and uses `seq`/`stackId`/`detail` fields the UI
+- The history `log` is capped (`LOG_MAX` in turn-helpers.ts) and uses `seq`/`stackId`/`detail` fields the UI
   relies on for grouping draw-stack chains and rendering indented consequence lines.

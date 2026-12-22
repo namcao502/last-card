@@ -531,6 +531,7 @@ export function GameTable() {
 
     <CornerControls
       roomCode={mode === 'online' ? meta.code : undefined}
+      showExit={mode !== 'online'}
       turn={turnBadge}
       leave={mode === 'online' ? { roomId, canBecomeAudience: !iAmAudience && !eliminated } : undefined}
       onPause={setPaused && isHost && canPause && !meta.paused ? () => togglePause(true) : undefined}

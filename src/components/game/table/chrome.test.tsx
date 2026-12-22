@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LanguageProvider } from '@/lib/i18n/context';
 import { CornerControls } from './CornerControls';
@@ -30,6 +31,14 @@ describe('table chrome', () => {
   it('TurnBadge_Mine_SaysYourTurn', () => {
     render(controls({ id: 'me', name: 'Me', mine: true }));
     expect(host.querySelector('[data-testid="turn-badge"]')?.textContent).toBe('Your turn');
+  });
+
+  it('Practice_ExitLink_SitsBeforeTheTurnBadge', () => {
+    render(<MemoryRouter><CornerControls showExit turn={{ id: 'me', name: 'Me', mine: true }} pauseBusy={false} theme="sunset" onThemeChange={() => {}} /></MemoryRouter>);
+    const exit = host.querySelector('a[href="/"]');
+    expect(exit?.textContent).toBe('Exit');
+    // Same flex group as the badge, so the two never overlap.
+    expect(exit?.parentElement).toBe(host.querySelector('[data-testid="turn-badge"]')?.parentElement);
   });
 
   it('TurnBadge_NoTurn_Hidden', () => {

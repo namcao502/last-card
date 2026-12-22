@@ -34,10 +34,6 @@ export function PracticePage() {
 
   return (
     <PracticeGameSource key={`${botCount}:${speed}:${seed ?? ''}`} botCount={botCount} speed={speed} myName={nickname.trim() || t.practice.you} myPhotoUrl={readHidePhoto() ? undefined : user?.photoURL ?? undefined} seed={seed}>
-      {/* Top-left corner: the practice table has no room code there. */}
-      <div className="fixed left-3 top-3 z-40">
-        <Link to="/" className={buttonVariants({ variant: 'ghost', size: 'sm' }) + ' h-11 rounded-xl bg-lc-ivory px-3.5 font-serif text-base font-semibold text-lc-ink shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)] hover:bg-lc-ivory hover:text-lc-ink hover:brightness-95'}>{t.practice.exit}</Link>
-      </div>
       <GameTable />
     </PracticeGameSource>
   );

@@ -26,7 +26,11 @@ export interface GameSourceValue {
   forceTimeout: () => Promise<void>;
   /** null = no pause control. */
   setPaused: ((paused: boolean) => Promise<void>) | null;
-  roundEnd: { primaryLabel: string; onPrimary: () => Promise<void>; onHome: () => void };
+  roundEnd: {
+    primaryLabel: string; onPrimary: () => Promise<void>; onHome: () => void;
+    /** Online host only: deal a new game straight from the results screen (the primary becomes secondary). */
+    newGame?: () => Promise<void>;
+  };
 }
 
 export const GameSourceContext = createContext<GameSourceValue | null>(null);

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { LeaveRoomButton } from './LeaveRoomButton';
 import { useT } from '@/lib/i18n/context';
 import { translateServerError } from '@/lib/server-errors';
+import { shareInvite } from '@/lib/share';
 import type { RoomMeta, SeatRow } from '@/lib/hooks/useRoom';
 
 /** The waiting-room UI, rendered inside the lobby popup on the home page. Presentational:
@@ -32,6 +33,12 @@ export function LobbyPanel({ roomId, meta, seats }: { roomId: string; meta: Room
     finally { setBusy(false); }
   };
 
+  const invite = async () => {
+    const outcome = await shareInvite({ url: `${location.origin}/?room=${roomId}`, title: 'Last Card', text: t.lobby.inviteText(meta.code) });
+    if (outcome === 'copied') toast.success(t.lobby.linkCopied);
+    else if (outcome === 'failed') toast.error(t.lobby.copyFailed);
+  };
+
   const isHost = user?.uid === meta.hostId;
   const players = seats.filter((s) => !s.isAudience);
   const spectators = seats.filter((s) => s.isAudience);
@@ -47,7 +54,7 @@ export function LobbyPanel({ roomId, meta, seats }: { roomId: string; meta: Room
           <p className="text-2xl font-black tracking-[0.3em] text-lc-yellow">{meta.code}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => navigator.clipboard?.writeText(`${location.origin}/?room=${roomId}`)}>
+          <Button variant="outline" size="sm" onClick={() => { void invite(); }}>
             {t.lobby.copyLink}
           </Button>
           <LeaveRoomButton roomId={roomId} canBecomeAudience={!iAmAudience} />

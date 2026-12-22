@@ -1,0 +1,47 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_CONFIG } from '@last-card/engine';
+import { LanguageProvider } from '@/lib/i18n/context';
+import type { RoomMeta, SeatRow } from '@/lib/hooks/useRoom';
+import { GameSourceContext, type GameSourceValue } from './source/GameSource';
+import { VictoryOverlay } from './VictoryOverlay';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const meta: RoomMeta = { code: 'ABCD', hostId: 'me', phase: 'gameOver', maxPlayers: 4, config: DEFAULT_CONFIG };
+const seats = [{ id: 'me', name: 'Me', isBot: false, seatIndex: 0, connected: true, handCount: 0, status: 'active', turn: false }] as SeatRow[];
+
+describe('VictoryOverlay', () => {
+  let host: HTMLDivElement;
+  let root: Root;
+  beforeEach(() => { host = document.createElement('div'); document.body.append(host); root = createRoot(host); });
+  afterEach(() => { act(() => root.unmount()); host.remove(); });
+
+  const render = (roundEnd: GameSourceValue['roundEnd']): void => {
+    const source = { roundEnd } as GameSourceValue;
+    act(() => root.render(
+      <LanguageProvider initialLocale="en">
+        <GameSourceContext.Provider value={source}><VictoryOverlay meta={meta} seats={seats} winnerId="me" /></GameSourceContext.Provider>
+      </LanguageProvider>,
+    ));
+  };
+  const button = (label: string) => Array.from(host.querySelectorAll('button')).find((b) => b.textContent === label);
+
+  it('VictoryOverlay_HostOnline_NewGameFirstThenBackToLobby', async () => {
+    const newGame = vi.fn().mockResolvedValue(undefined);
+    const onPrimary = vi.fn().mockResolvedValue(undefined);
+    render({ primaryLabel: 'Back to lobby', onPrimary, onHome: vi.fn(), newGame });
+    const buttons = Array.from(host.querySelectorAll('button')).map((b) => b.textContent);
+    expect(buttons).toEqual(['New game', 'Back to lobby']);
+    await act(async () => { button('New game')!.click(); });
+    expect(newGame).toHaveBeenCalledOnce();
+    expect(onPrimary).not.toHaveBeenCalled();
+  });
+
+  it('VictoryOverlay_NotHost_OnlyTheRoundEndPrimary', () => {
+    render({ primaryLabel: 'Back to lobby', onPrimary: vi.fn(), onHome: vi.fn() });
+    expect(Array.from(host.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Back to lobby']);
+  });
+});

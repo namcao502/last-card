@@ -23,6 +23,18 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
 
   const winner = seats.find((s) => s.id === winnerId);
   const standings = [...seats].sort((a, b) => a.handCount - b.handCount);
+  const newGame = roundEnd.newGame;
+  const startNewGame = async () => {
+    if (!newGame) return;
+    setBusy(true);
+    try {
+      await newGame();
+    } catch (e) {
+      // Usually too few players left: the room is back in the lobby, where the host can add bots.
+      toast.error(translateServerError(e, t) || t.roundEnd.newGameError);
+      setBusy(false);
+    }
+  };
   const backToLobby = async () => {
     setBusy(true);
     try {
@@ -87,9 +99,14 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
             })}
           </ol>
 
-          <Button size="lg" disabled={busy} onClick={backToLobby} className="mt-5 h-12 w-full rounded-full border-[3px] border-lc-ink bg-[var(--frame2)] font-heading text-lg font-black text-lc-ink shadow-[var(--paper-lift)] hover:bg-[var(--frame2)] hover:brightness-105">
-            {roundEnd.primaryLabel}
+          <Button size="lg" disabled={busy} onClick={newGame ? startNewGame : backToLobby} className="mt-5 h-12 w-full rounded-full border-[3px] border-lc-ink bg-[var(--frame2)] font-heading text-lg font-black text-lc-ink shadow-[var(--paper-lift)] hover:bg-[var(--frame2)] hover:brightness-105">
+            {newGame ? t.roundEnd.newGame : roundEnd.primaryLabel}
           </Button>
+          {newGame && (
+            <Button variant="ghost" disabled={busy} onClick={backToLobby} className="mt-2 font-semibold text-lc-ink/80 hover:bg-black/5 hover:text-lc-ink">
+              {roundEnd.primaryLabel}
+            </Button>
+          )}
         </div>
       </div>
     </div>

@@ -4,7 +4,7 @@ import { arrowSpans, gapParams, onEllipse, seatAngle, seatParams, tableEllipse }
 describe('tableEllipse', () => {
   it('wide_RoundishAndCutOffBelow', () => {
     const e = tableEllipse(1000, 760, false);
-    expect(e.rx / e.ry).toBeGreaterThan(0.95);
+    expect(e.rx / e.ry).toBeGreaterThan(0.85);
     expect(e.rx / e.ry).toBeLessThan(1.2);
     expect(e.cx).toBe(500);
     expect(e.cy + e.ry).toBeGreaterThan(760);   // the bottom of the table runs off screen
@@ -13,6 +13,10 @@ describe('tableEllipse', () => {
   it('wide_FitsTheWidth', () => {
     const e = tableEllipse(800, 760, false);
     expect(e.cx - e.rx - e.band).toBeGreaterThanOrEqual(0);
+  });
+  it('wide_NarrowBox_LeavesHalfASeatOutsideTheRim', () => {
+    const e = tableEllipse(768, 760, false);
+    expect(e.cx - e.rx - e.band).toBeGreaterThanOrEqual(64);
   });
   it('compact_FillsTheWidthAndStaysTall', () => {
     const e = tableEllipse(390, 776, true);

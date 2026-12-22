@@ -10,8 +10,9 @@ export interface TableEllipse {
 
 export interface EllipsePoint { x: number; y: number; angle: number }
 
-// Wide screens: nearly round, as tall as the box allows with the lower part cut off.
-const WIDE = { top: 34, ryOfH: 0.6, maxRound: 1.1, band: 28, side: 8 };
+// Wide screens: nearly round, as tall as the box allows with the lower part cut off. `side` leaves room for
+// half a side seat (its fan is ~170px wide) when the width, not the height, limits the table (tablets).
+const WIDE = { top: 34, ryOfH: 0.6, maxRound: 1.1, band: 28, side: 64 };
 // Phones: as wide as the screen and taller than wide, so the hand still sits on the felt.
 const COMPACT = { top: 30, ryOfH: 0.5, band: 14, side: 4 };
 // Seats and arrows go around the top of the table between these angles (deg, y down: 270 = top).

@@ -226,3 +226,21 @@ test('a wide screen docks the history panel beside the table and shows whose tur
   await expect(dock).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Open chat' })).toBeVisible();
 });
+
+for (const size of [{ width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1366, height: 768 }]) {
+  test(`every seat stays fully on screen at ${size.width}x${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/practice?seed=e2e-4&bots=5&speed=fast');
+    await expect(handCards(page).first()).toBeVisible();
+    const seats = page.locator('[data-seat-id]');
+    const boxes = await seats.evaluateAll((els) => els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right };
+    }));
+    expect(boxes.length).toBeGreaterThanOrEqual(6);
+    for (const b of boxes) {
+      expect(b.left).toBeGreaterThanOrEqual(0);
+      expect(b.right).toBeLessThanOrEqual(size.width);
+    }
+  });
+}

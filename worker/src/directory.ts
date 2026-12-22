@@ -1,6 +1,6 @@
 // Singleton directory: allocates room codes and keeps the public lobby list.
 import { DurableObject } from 'cloudflare:workers';
-import { profileSchema, type LeaderboardEntry, type LobbyRoom, type Profile, type ServerErrorCode } from '@last-card/protocol';
+import { profileSchema, type LeaderboardEntry, type LobbyRoom, type MyStatsResponse, type Profile, type ServerErrorCode } from '@last-card/protocol';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
 import type { GameResultRow } from './stats';
 
@@ -84,6 +84,18 @@ export class DirectoryDO extends DurableObject<Env> {
     return this.sql.exec<{ uid: string; name: string; photo_url: string | null; games: number; wins: number }>(
       'SELECT uid, name, photo_url, games, wins FROM player_stats ORDER BY wins DESC, games ASC, updated_at ASC LIMIT ?', LEADERBOARD_SIZE,
     ).toArray().map((r) => ({ uid: r.uid, name: r.name, photoUrl: r.photo_url, games: r.games, wins: r.wins }));
+  }
+
+  /** One player's record and rank, ranked like `leaderboard()`; null before their first counted game. */
+  myStats(uid: string): MyStatsResponse {
+    const row = this.sql.exec<{ uid: string; name: string; photo_url: string | null; games: number; wins: number; updated_at: number }>(
+      'SELECT uid, name, photo_url, games, wins, updated_at FROM player_stats WHERE uid = ?', uid).toArray()[0];
+    if (!row) return null;
+    const ahead = this.sql.exec<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM player_stats
+       WHERE wins > ? OR (wins = ? AND games < ?) OR (wins = ? AND games = ? AND updated_at < ?)`,
+      row.wins, row.wins, row.games, row.wins, row.games, row.updated_at).one().n;
+    return { entry: { uid: row.uid, name: row.name, photoUrl: row.photo_url, games: row.games, wins: row.wins }, rank: ahead + 1 };
   }
 
   /** The saved profile, or null; a row that no longer parses (schema changed) reads as none. */

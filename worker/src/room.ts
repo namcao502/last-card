@@ -1,6 +1,6 @@
 // One Durable Object per room code: room records in SQLite-backed KV, presence = open hibernatable WebSockets.
 import { DurableObject } from 'cloudflare:workers';
-import { activeId, deckTotal, type RuleConfig } from '@last-card/engine';
+import { activeId, deckTotal, type GameState, type RuleConfig } from '@last-card/engine';
 import {
   clientMessageSchema, CLOSE_FORBIDDEN, CLOSE_ROOM_DELETED, CLOSE_UNAUTHORIZED,
   type ActionMessage, type ChatMsg, type LobbyRoom, type PresenceInfo, type RoomMeta, type SeatRow, type ServerMessage, type StateMessage,
@@ -11,7 +11,7 @@ import { botStep, offlineStep, planTurn, publicState, timeoutStep } from './game
 import { isAbandoned, nextIdleCheck, ROOM_IDLE_MS } from './lifecycle';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
 import { ACTION_RATE_KEYS, ActionError, runAction, withSeatPhoto, type ActionResult } from './room-actions';
-import { RoomStore, type DueTimes } from './room-store';
+import { RoomStore, type DueTimes, type SeatRecord } from './room-store';
 import { gameResults } from './stats';
 
 export type { RoomRecord, SeatRecord, ParticipantRecord } from './room-store';
@@ -283,15 +283,16 @@ export class RoomDO extends DurableObject<Env> {
   private snapshotFor(uid: string, presence: Record<string, PresenceInfo>): StateMessage | null {
     const meta = this.store.meta();
     if (!meta || !this.store.members()[uid]) return null;
+    const game = this.store.game();
     const clientMeta: RoomMeta = {
       code: meta.code, hostId: meta.hostId, phase: meta.phase, maxPlayers: meta.maxPlayers, config: meta.config,
       isPublic: meta.isPublic, lateJoin: meta.lateJoin !== false,
+      ...myResultFor(meta.phase === 'gameOver' ? game : undefined, this.store.seats(), uid),
       ...(meta.paused !== undefined ? { paused: meta.paused } : {}),
     };
     const seats: SeatRow[] = Object.entries(this.store.seats())
       .map(([id, s]) => ({ id, ...s }))
       .sort((a, b) => a.seatIndex - b.seatIndex);
-    const game = this.store.game();
     const me = game?.players.find((p) => p.id === uid);
     const drawn = game?.drawnPlayable;
     return {
@@ -337,6 +338,13 @@ export class RoomDO extends DurableObject<Env> {
   private send(ws: WebSocket, msg: ServerMessage): void {
     try { ws.send(JSON.stringify(msg)); } catch { /* socket went away; webSocketClose cleans up */ }
   }
+}
+
+/** The viewer's leaderboard outcome for a finished game they played (see RoomMeta.myResult). */
+function myResultFor(game: GameState | undefined, seats: Record<string, SeatRecord>, uid: string): Pick<RoomMeta, 'myResult'> {
+  if (!game || !game.players.some((p) => p.id === uid && !p.isBot)) return {};
+  const row = gameResults(game, seats)?.find((r) => r.uid === uid);
+  return { myResult: row ? (row.won ? 'won' : 'lost') : 'notCounted' };
 }
 
 function photoOf(ws: WebSocket): string | null {

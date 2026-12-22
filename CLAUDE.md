@@ -61,7 +61,7 @@ bundle them directly; there is no build step for either package.
 ### Worker and Durable Objects (worker/src)
 
 - `index.ts`: `/api/*` router (`run_worker_first`); everything else is served from `dist/` (SPA fallback).
-  `POST /api/rooms` (create), `GET /api/lobbies`, `GET /api/leaderboard`, `GET|PUT /api/profile`, `GET /api/rooms/:code/ws` (WebSocket upgrade, forwarded to the room DO).
+  `POST /api/rooms` (create), `GET /api/lobbies`, `GET /api/leaderboard`, `GET /api/stats/me`, `GET|PUT /api/profile`, `GET /api/rooms/:code/ws` (WebSocket upgrade, forwarded to the room DO).
 - `auth-proxy.ts`: reverse-proxies Firebase's `/__/auth/*` and `/__/firebase/*` (also in `run_worker_first`) so
   Google sign-in shows our own domain instead of `<project>.firebaseapp.com`.
 - `directory.ts` `DirectoryDO` (singleton): allocates unique 4-char room codes, rate-limits room creation,

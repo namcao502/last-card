@@ -292,6 +292,16 @@ export const vi: Dict = {
     playAgain: 'Chơi lại',
     you: 'Người chơi',
   },
+  tips: {
+    title: 'Cách chơi',
+    play: 'Bấm một lá sáng để đánh: cùng màu, cùng số, hoặc lá đen. Không có lá hợp? Bấm chồng bài để rút.',
+    inspectTouch: 'Chưa rõ một lá làm gì? Nhấn giữ lá đó để xem hiệu ứng.',
+    inspectMouse: 'Chưa rõ một lá làm gì? Bấm chuột phải vào lá đó để xem hiệu ứng.',
+    stack: 'Lá +2 và +4 cộng dồn: đỡ bằng một lá + khác để chuyển tiếp, không thì rút hết. Hết bài trước là thắng, nhưng không được kết thúc bằng lá đen.',
+    next: 'Tiếp',
+    skip: 'Bỏ qua',
+    done: 'Đã hiểu',
+  },
   stamp: {
     bomb: 'Bom!',
     run: 'Sảnh!',
@@ -361,6 +371,11 @@ export const vi: Dict = {
     lastStanding: 'Người cuối cùng trụ lại',
     out: 'bị loại',
     cards: (n: number) => `${n} lá`,
+    statsWon: '+1 trận thắng trên bảng xếp hạng',
+    statsLost: '+1 ván trên bảng xếp hạng',
+    statsRank: (rank: number, wins: number, games: number) => `Hạng #${rank} · thắng ${wins}/${games} ván`,
+    statsNotCounted: 'Không tính vào bảng xếp hạng: cần ít nhất hai người.',
+    statsLink: 'Bảng xếp hạng',
     returnError: 'Không về sảnh được',
   },
   chat: {

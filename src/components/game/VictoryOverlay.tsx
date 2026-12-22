@@ -5,6 +5,7 @@ import { useGameSource } from './source/GameSource';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 import { translateServerError } from '@/lib/server-errors';
+import { ResultStats } from './ResultStats';
 import { PlayerAvatar } from './PlayerAvatar';
 
 interface VictoryOverlayProps {
@@ -78,6 +79,8 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
               {winner.handCount === 0 ? t.roundEnd.emptiedHand : t.roundEnd.lastStanding}
             </p>
           )}
+
+          {meta.myResult && <ResultStats result={meta.myResult} />}
 
           <p className="mt-5 self-start font-heading text-xs font-bold uppercase tracking-[0.12em] text-lc-ink/60">{t.roundEnd.results}</p>
           <ol className="mt-1.5 flex w-full flex-col gap-1">

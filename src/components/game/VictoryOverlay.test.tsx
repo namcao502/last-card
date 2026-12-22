@@ -40,6 +40,23 @@ describe('VictoryOverlay', () => {
     expect(onPrimary).not.toHaveBeenCalled();
   });
 
+  it('VictoryOverlay_GameNotCounted_SaysWhy', () => {
+    const view = { ...meta, myResult: 'notCounted' as const };
+    act(() => root.render(
+      <LanguageProvider initialLocale="en">
+        <GameSourceContext.Provider value={{ roundEnd: { primaryLabel: 'Back', onPrimary: vi.fn(), onHome: vi.fn() } } as unknown as GameSourceValue}>
+          <VictoryOverlay meta={view} seats={seats} winnerId="me" />
+        </GameSourceContext.Provider>
+      </LanguageProvider>,
+    ));
+    expect(host.querySelector('[data-testid="result-stats"]')?.textContent).toContain('at least two people');
+  });
+
+  it('VictoryOverlay_Practice_NoLeaderboardLine', () => {
+    render({ primaryLabel: 'Play again', onPrimary: vi.fn(), onHome: vi.fn() });
+    expect(host.querySelector('[data-testid="result-stats"]')).toBeNull();
+  });
+
   it('VictoryOverlay_NotHost_OnlyTheRoundEndPrimary', () => {
     render({ primaryLabel: 'Back to lobby', onPrimary: vi.fn(), onHome: vi.fn() });
     expect(Array.from(host.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Back to lobby']);

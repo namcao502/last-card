@@ -305,6 +305,16 @@ export const en = {
     playAgain: 'Play again',
     you: 'Player',
   },
+  tips: {
+    title: 'How to play',
+    play: 'Tap a bright card to play it: same colour, same number, or a black card. Nothing fits? Tap the draw pile.',
+    inspectTouch: 'Not sure what a card does? Press and hold it to read its effect.',
+    inspectMouse: 'Not sure what a card does? Right-click it to read its effect.',
+    stack: '+2 and +4 stack: answer with another + card to pass it on, or draw the lot. Empty your hand first to win, but not on a black card.',
+    next: 'Next',
+    skip: 'Skip',
+    done: 'Got it',
+  },
   stamp: {
     bomb: 'Bomb!',
     run: 'Run!',
@@ -375,6 +385,11 @@ export const en = {
     out: 'out',
     cards: (n: number) => `${n} cards`,
     returnError: 'Could not return to lobby',
+    statsWon: '+1 win on the leaderboard',
+    statsLost: '+1 game on the leaderboard',
+    statsRank: (rank: number, wins: number, games: number) => `Rank #${rank} · ${wins} wins in ${games} games`,
+    statsNotCounted: 'Not counted on the leaderboard: it needs at least two people.',
+    statsLink: 'Leaderboard',
   },
   chat: {
     title: 'Room chat',

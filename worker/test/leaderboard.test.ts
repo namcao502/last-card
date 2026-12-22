@@ -1,6 +1,6 @@
 // Leaderboard: a finished game with two humans is counted once per player; bot-only games are not.
 import { describe, expect, it } from 'vitest';
-import type { LeaderboardEntry } from '@last-card/protocol';
+import type { LeaderboardEntry, MyStatsResponse } from '@last-card/protocol';
 import { api, connect, emulatorToken, newRoomCode } from './helpers';
 
 async function board(): Promise<LeaderboardEntry[]> {
@@ -22,9 +22,17 @@ describe('GET /api/leaderboard', () => {
     expect(await host.act('start')).toMatchObject({ ok: true });
     // The guest forfeits by stepping out: the host is the last active player and wins.
     expect(await guest.act('becomeAudience')).toMatchObject({ ok: true });
-    await host.waitState((s) => s.meta.phase === 'gameOver');
+    expect((await host.waitState((s) => s.meta.phase === 'gameOver')).meta.myResult).toBe('won');
     // A later change in the same finished game must not count it again.
     await host.act('chat', { kind: 'text', body: 'gg' });
+
+    const me = async (uid: string) => (await api('/api/stats/me', { token: emulatorToken({ sub: uid }) })).json<MyStatsResponse>();
+    const hostStats = await me('lbHost');
+    const guestStats = await me('lbGuest');
+    expect(hostStats?.entry).toMatchObject({ games: 1, wins: 1 });
+    expect(guestStats?.entry).toMatchObject({ games: 1, wins: 0 });
+    expect(hostStats!.rank).toBeLessThan(guestStats!.rank);
+    expect(await me('lbNobody')).toBeNull();
 
     const rows = (await board()).filter((r) => r.uid.startsWith('lb'));
     expect(rows).toEqual([
@@ -39,7 +47,7 @@ describe('GET /api/leaderboard', () => {
     await host.act('addBot');
     expect(await host.act('start')).toMatchObject({ ok: true });
     expect(await host.act('becomeAudience')).toMatchObject({ ok: true });
-    await host.waitState((s) => s.meta.phase === 'gameOver');
+    expect((await host.waitState((s) => s.meta.phase === 'gameOver')).meta.myResult).toBe('notCounted');
     expect((await board()).some((r) => r.uid === 'lbSolo')).toBe(false);
   });
 });

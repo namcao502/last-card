@@ -18,6 +18,11 @@ export interface RoomMeta {
   isPublic: boolean;
   /** Players may join a game in progress (a full room's bot seat is taken over). */
   lateJoin: boolean;
+  /**
+   * Game over, for a viewer who played it: their leaderboard result, or 'notCounted' when the game had fewer
+   * than two humans. Absent for spectators and before the game ends.
+   */
+  myResult?: 'won' | 'lost' | 'notCounted';
 }
 // Adds the server-set turn-timer deadline to the redacted public view.
 export type PublicState = Omit<PublicView, 'players' | 'you'> & { turnDeadline?: number | null; rev?: number };
@@ -87,6 +92,8 @@ export type CardBackId = Profile['cardBack'];
 /** GET /api/profile: null for an account that never saved one. */
 export type ProfileResponse = Profile | null;
 export type LeaderboardResponse = LeaderboardEntry[];
+/** GET /api/stats/me: the caller's record and 1-based rank (same order as the leaderboard), null before a counted game. */
+export type MyStatsResponse = { entry: LeaderboardEntry; rank: number } | null;
 export interface ErrorResponse { error: string; code?: ServerErrorCode; details?: ReasonDetails }
 
 // ---- WebSocket: client -> server --------------------------------------------------------------

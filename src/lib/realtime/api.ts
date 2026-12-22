@@ -1,4 +1,4 @@
-import type { CreateRoomRequest, CreateRoomResponse, ErrorResponse, LeaderboardResponse, LobbiesResponse, Profile, ProfileResponse } from '@last-card/protocol';
+import type { CreateRoomRequest, CreateRoomResponse, ErrorResponse, LeaderboardResponse, LobbiesResponse, MyStatsResponse, Profile, ProfileResponse } from '@last-card/protocol';
 import { auth } from '../firebase/auth';
 import { RealtimeError } from './client';
 
@@ -49,4 +49,8 @@ export function saveProfile(profile: Profile): Promise<Profile> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(profile),
   });
+}
+
+export function getMyStats(): Promise<MyStatsResponse> {
+  return request<MyStatsResponse>('/api/stats/me');
 }

@@ -1,5 +1,6 @@
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { buttonVariants } from '@/components/ui/button';
+import { PracticeTips } from '@/components/game/PracticeTips';
 import { GameTable } from '@/components/game/GameTable';
 import { PracticeGameSource } from '@/components/game/source/PracticeGameSource';
 import { PracticePicker, practiceUrl } from '@/components/lobby/PracticePicker';
@@ -35,6 +36,7 @@ export function PracticePage() {
   return (
     <PracticeGameSource key={`${botCount}:${speed}:${seed ?? ''}`} botCount={botCount} speed={speed} myName={nickname.trim() || t.practice.you} myPhotoUrl={readHidePhoto() ? undefined : user?.photoURL ?? undefined} seed={seed}>
       <GameTable />
+      <PracticeTips />
     </PracticeGameSource>
   );
 }

@@ -261,3 +261,17 @@ test('the card back setting recolours face-down cards on the table', async ({ pa
   mkdirSync(SCREENS_DIR, { recursive: true });
   await page.screenshot({ path: `${SCREENS_DIR}/card-back-navy.png` });
 });
+
+test('the first practice game shows three tips once', async ({ page }) => {
+  await startPractice(page);
+  const tips = page.getByTestId('practice-tips');
+  await expect(tips).toContainText('1/3');
+  await tips.getByRole('button', { name: 'Next' }).click();
+  await expect(tips).toContainText('Right-click');
+  await tips.getByRole('button', { name: 'Next' }).click();
+  await tips.getByRole('button', { name: 'Got it' }).click();
+  await expect(tips).toHaveCount(0);
+  await page.reload();
+  await expect(handCards(page)).toHaveCount(7);
+  await expect(tips).toHaveCount(0);
+});

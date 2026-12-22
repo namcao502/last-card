@@ -275,6 +275,15 @@ html[data-card-back="gold"] { --card-back: #b8862f; }
 }
 
 /* Seasons (lib/season): the accent and the cat's piece change; the table colourways do not. Values from Workday season.css. */
+/* Table scenery (ThemeScenery): slow, small motions; none under reduced motion. */
+@keyframes scenery-twinkle { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes scenery-sway { 0%, 100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+@keyframes scenery-glide { 0% { translate: 0 0; } 50% { translate: 18px -6px; } 100% { translate: 0 0; } }
+.scenery-twinkle { animation: scenery-twinkle 3.2s ease-in-out infinite; }
+.scenery-sway { animation: scenery-sway 4.5s ease-in-out infinite; }
+.scenery-glide { animation: scenery-glide 14s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .scenery-twinkle, .scenery-sway, .scenery-glide { animation: none; } }
+
 /* Appearance = table theme. Sunset is the base light palette (:root), Night the dark one (.dark, set by
    ThemeProvider); each theme adds its accent. Placed before the season rules so an active season still wins. */
 html[data-site-theme="tea"] { --background: #f6f1e4; --card: #fbf7ec; --muted: #ece4d0; --secondary: #ece4d0; --accent: #ece4d0; --border: #e2d8c0; --primary: #8a5a3c; --ring: #8a5a3c; --sidebar-primary: #8a5a3c; }

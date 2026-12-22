@@ -7,6 +7,7 @@ import { LanguageToggle } from '@/components/LanguageToggle';
 import { SoundToggle } from '../SoundToggle';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { readHidePhoto, writeHidePhoto } from '@/lib/avatar';
+import { queueProfileSave } from '@/lib/profile-autosave';
 import { useT } from '@/lib/i18n/context';
 import { TABLE_THEME_SWATCH as SWATCH, TABLE_THEMES, type TableTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -57,7 +58,7 @@ export function CornerControls({ roomCode, showExit = false, turn, leave, onPaus
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hidePhoto, setHidePhoto] = useState(readHidePhoto);
   // Applied by the server on the next hello (reconnect or reload).
-  const toggleHidePhoto = () => { writeHidePhoto(!hidePhoto); setHidePhoto(!hidePhoto); };
+  const toggleHidePhoto = () => { writeHidePhoto(!hidePhoto); setHidePhoto(!hidePhoto); queueProfileSave(); };
 
   useEffect(() => {
     if (!open) return;
@@ -119,7 +120,7 @@ export function CornerControls({ roomCode, showExit = false, turn, leave, onPaus
                     key={id}
                     type="button"
                     aria-pressed={id === theme}
-                    onClick={() => { onThemeChange(id); setOpen(false); }}
+                    onClick={() => { onThemeChange(id); setOpen(false); queueProfileSave(); }}
                     className={cn(
                       'flex w-full items-center gap-2 px-2 py-2 text-left text-sm font-semibold',
                       id === theme && '[&]:bg-black/10',

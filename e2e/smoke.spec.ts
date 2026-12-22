@@ -119,3 +119,15 @@ test.describe('Practice vs bots', () => {
     await expect(draw).toBeEnabled({ timeout: 20_000 });
   });
 });
+
+test('the boot shell follows the saved light / dark choice, not the OS', async ({ page }) => {
+  // Keep the app from starting so the static shell stays on screen.
+  await page.route('**/src/main.tsx', (route) => route.abort());
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  const bg = () => page.locator('#boot-shell').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await bg()).toBe('rgb(250, 249, 245)'); // light by default even on a dark OS
+  await page.evaluate(() => localStorage.setItem('theme', 'dark'));
+  await page.reload();
+  expect(await bg()).toBe('rgb(31, 30, 29)');
+});

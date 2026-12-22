@@ -484,7 +484,7 @@ export function GameTable() {
     <div data-table-theme={theme} className="relative flex h-dvh overflow-hidden">
     {/* The table column; a docked side panel (wide screens) takes the right edge. */}
     <div className="relative min-w-0 flex-1">
-    <Stage accent={colorHex(pub.currentColor)} cheerKey={cheerKey + (winnerId ? 1 : 0)} overlay={overlay}>
+    <Stage accent={colorHex(pub.currentColor)} cheerKey={cheerKey + (winnerId ? 1 : 0)} theme={theme} overlay={overlay}>
         {/* Spacer: the seats and tray are drawn in the overlay above. */}
         <div className="min-h-0 flex-1" />
 

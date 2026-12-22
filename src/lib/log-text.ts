@@ -30,6 +30,7 @@ const RULES: readonly Rule[] = [
   [/^joined the game$/, (_m, t) => t.log.joined],
   [/^left the game$/, (_m, t) => t.log.left],
   [/^rejoined$/, (_m, t) => t.log.rejoined],
+  [/^took over (.+)'s seat$/, (m, t) => t.log.tookOver(m[1])],
   [/^(.+) must draw until (\w+)$/, (m, t) => t.log.mustDrawUntil(m[1], color(m[2], t))],
   [/^\/2 - drew (\d+)/, (m, t) => t.log.halved(m[1])],
   [/^challenges (.+) to a \+4 duel$/, (m, t) => t.log.duel(m[1])],

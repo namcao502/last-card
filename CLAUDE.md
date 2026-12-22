@@ -70,7 +70,9 @@ bundle them directly; there is no build step for either package.
   per game (the game seed marks it recorded); games with fewer than 2 humans are not counted.
 - `room.ts` `RoomDO` (one per room code): all room records in SQLite-backed KV (`room-store.ts`), presence =
   open hibernatable WebSockets. One DO serializes every action, so there are no transactions to retry.
-- `room-actions.ts`: the action table (join, leave, start, move, pause, resume, chat, report, setChatMuted, ...).
+- `room-actions.ts`: the action table (join, leave, start, move, pause, resume, chat, report, setChatMuted,
+  updateRoomSettings, ...). A join into a full room takes over a bot seat (engine `takeOverSeat`); `meta.lateJoin`
+  false refuses players mid-game.
   `chat.ts` chat/mute/report, `game.ts` turn driving (bots, turn timeout, offline grace), `lifecycle.ts` idle reaping.
   A rejected action throws `ActionError` (`action-error.ts`): message + stable `ServerErrorCode` for the client.
 - `ratelimit.ts`: per-uid fixed windows in each DO's SQLite `rate_limit` table (room actions in the room DO,

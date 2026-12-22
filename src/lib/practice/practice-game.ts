@@ -72,7 +72,7 @@ export function toView(state: GameState, myPhotoUrl?: string, turnDeadline: numb
   const me = state.players.find((p) => p.id === PRACTICE_ME)!;
   const meta: RoomMeta = {
     code: 'PRACTICE', hostId: PRACTICE_ME, phase: state.phase, maxPlayers: state.players.length,
-    config: state.config, paused: false,
+    config: state.config, paused: false, isPublic: false, lateJoin: false,
   };
   const drawn = state.drawnPlayable;
   return {

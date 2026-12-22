@@ -7,6 +7,8 @@ import { callJoinRoom, callDeleteRoom } from '@/lib/realtime/actions';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 import { translateServerError } from '@/lib/server-errors';
+import { canJoinAsPlayer } from '@/lib/lobby-pick';
+import { QuickPlayButton } from '@/components/marketing/QuickPlayButton';
 
 export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
@@ -21,7 +23,8 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
     try {
       await callJoinRoom({ code, name: nickname || t.createJoin.nicknamePlaceholder, role });
       navigate(`/?room=${code}`);
-    } catch {
+    } catch (e) {
+      toast.error(translateServerError(e, t) || t.errors.generic);
       setBusy('');
     }
   };
@@ -53,7 +56,9 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
       {!loading && rooms.length === 0 && (
         <div className="rounded-xl border border-dashed bg-card p-8 text-center">
           <p className="text-muted-foreground">{t.browser.emptyPrefix}</p>
-          <div className="mt-4">
+          <p className="mt-1 text-sm text-muted-foreground">{t.browser.emptyQuickPlay}</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <QuickPlayButton />
             <Link to="/?create" className={buttonVariants({ variant: 'outline', size: 'lg' })}>{t.browser.createRoom}</Link>
           </div>
         </div>
@@ -62,7 +67,8 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
       <ul className="space-y-3">
         {rooms.map((r) => {
           const inGame = r.phase && r.phase !== 'lobby';
-          const full = r.players >= r.maxPlayers;
+          const playable = canJoinAsPlayer(r);
+          const bots = r.bots ?? 0;
           return (
             <li key={r.code} className="flex items-center justify-between gap-4 rounded-xl border bg-card p-4">
               <div>
@@ -75,9 +81,10 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
                 <p className="text-sm text-muted-foreground">
                   {t.browser.roomLine(r.hostName, r.players, r.maxPlayers, r.deckTotal)}
                 </p>
+                {bots > 0 && playable && <p className="text-xs font-semibold text-lc-yellow">{t.browser.takeBotSeat(bots)}</p>}
               </div>
               <div className="flex flex-wrap justify-end gap-2">
-                <Button size="lg" disabled={!ready || full || busy === r.code} onClick={() => join(r.code, 'player')} title={full ? t.browser.roomFull : undefined}>
+                <Button size="lg" disabled={!ready || !playable || busy === r.code} onClick={() => join(r.code, 'player')} title={playable ? undefined : inGame ? t.browser.noLateJoin : t.browser.roomFull}>
                   {busy === r.code ? '...' : t.browser.play}
                 </Button>
                 <Button size="lg" variant="outline" disabled={!ready || busy === r.code} onClick={() => join(r.code, 'audience')}>

@@ -12,7 +12,13 @@ export interface SeatRow {
   /** Google profile photo (googleusercontent.com https URL); absent for bots and players hiding it. */
   photoUrl?: string;
 }
-export interface RoomMeta { code: string; hostId: string; phase: RoomPhase; maxPlayers: number; config: RuleConfig; paused?: boolean }
+export interface RoomMeta {
+  code: string; hostId: string; phase: RoomPhase; maxPlayers: number; config: RuleConfig; paused?: boolean;
+  /** Listed in the public room browser. */
+  isPublic: boolean;
+  /** Players may join a game in progress (a full room's bot seat is taken over). */
+  lateJoin: boolean;
+}
 // Adds the server-set turn-timer deadline to the redacted public view.
 export type PublicState = Omit<PublicView, 'players' | 'you'> & { turnDeadline?: number | null; rev?: number };
 export interface PresenceInfo { online: boolean; lastSeen: number }
@@ -32,6 +38,9 @@ export interface LobbyRoom {
   deckTotal: number;
   startingHandSize: number;
   phase?: 'lobby' | 'playing' | 'duel' | 'bombResponse';
+  /** Bot seats a joining human may take over. */
+  bots?: number;
+  lateJoin?: boolean;
 }
 /** One player's online record: finished games with at least two humans (bots-only wins do not count). */
 export interface LeaderboardEntry { uid: string; name: string; photoUrl: string | null; games: number; wins: number }
@@ -46,7 +55,7 @@ export const WORKER_ERROR_CODES = [
   'noGameInProgress', 'rejoinLimit', 'spectatorLimit', 'roomFull', 'onlyHostAddBots', 'onlyHostRemoveBots',
   'noSuchBot', 'gameNotFinished', 'onlyHostDelete', 'rateLimited', 'invalidMessage', 'internalError',
   'signInFirst', 'signInGoogle', 'invalidJson', 'bodyNotObject', 'invalidInput', 'roomCodeUnavailable',
-  'notFound',
+  'notFound', 'onlyHostSettings', 'lateJoinClosed',
 ] as const;
 export type WorkerErrorCode = (typeof WORKER_ERROR_CODES)[number];
 export type ServerErrorCode = ReasonCode | WorkerErrorCode;
@@ -87,6 +96,7 @@ export const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('resume'), args: empty }),
   z.object({ action: z.literal('chat'), args: z.object({ kind: z.enum(['text', 'emote']), body: z.string().min(1).max(280) }) }),
   z.object({ action: z.literal('report'), args: z.object({ messageId: z.string().min(1).max(64) }) }),
+  z.object({ action: z.literal('updateRoomSettings'), args: z.object({ isPublic: z.boolean().optional(), lateJoin: z.boolean().optional() }) }),
   z.object({ action: z.literal('setChatMuted'), args: z.object({ uid: uidArg, muted: z.boolean() }) }),
 ]);
 export type Action = z.infer<typeof actionSchema>;

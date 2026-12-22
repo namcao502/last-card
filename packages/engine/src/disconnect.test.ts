@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createGame } from './state';
-import { skipTurn, forfeit, seatPlayer } from './moves';
+import { skipTurn, forfeit, seatPlayer, takeOverSeat } from './moves';
 import { DEFAULT_CONFIG } from './config';
 
 const seeds = (n: number) =>
@@ -77,5 +77,38 @@ describe('seatPlayer', () => {
     expect(out.players[1].status).toBe('out');
     const back = seatPlayer(out, { id: 'p1', name: 'P1', isBot: false });
     expect(back.players[1].status).toBe('active');
+  });
+});
+
+describe('takeOverSeat', () => {
+  const withBot = () => createGame([
+    { id: 'h', name: 'Hana', isBot: false }, { id: 'bot_1', name: 'Bot Rex', isBot: true }, { id: 'bot_2', name: 'Bot Mia', isBot: true },
+  ], DEFAULT_CONFIG, 'seed-take');
+
+  it('gives a human the bot seat with its hand, turn position and every id reference', () => {
+    const g = { ...withBot(), turnIndex: 1, drawnPlayable: { playerId: 'bot_1', cardId: 'x' },
+      duel: { challengerId: 'h', opponentId: 'bot_1', activeId: 'bot_1' } };
+    const next = takeOverSeat(g, 'bot_1', { id: 'gil', name: 'Gil', isBot: false });
+    const seat = next.players[1];
+    expect(seat).toMatchObject({ id: 'gil', name: 'Gil', isBot: false, status: 'active' });
+    expect(seat.hand).toEqual(g.players[1].hand);
+    expect(next.turnIndex).toBe(1);
+    expect(next.drawnPlayable?.playerId).toBe('gil');
+    expect(next.duel).toEqual({ challengerId: 'h', opponentId: 'gil', activeId: 'gil' });
+    expect(next.log.at(-1)).toMatchObject({ actorId: 'gil', kind: 'system' });
+    expect(g.players[1].id).toBe('bot_1'); // input unchanged
+  });
+
+  it('remaps a bomb response queue', () => {
+    const g = { ...withBot(), phase: 'bombResponse' as const,
+      bombResponse: { bomberId: 'bot_2', pending: ['h', 'bot_1'], bomberDraw: 0, endColor: 'red' as const } };
+    const next = takeOverSeat(g, 'bot_1', { id: 'gil', name: 'Gil', isBot: false });
+    expect(next.bombResponse?.pending).toEqual(['h', 'gil']);
+  });
+
+  it('returns the state unchanged for a seat that is not an active bot', () => {
+    const g = withBot();
+    expect(takeOverSeat(g, 'h', { id: 'gil', name: 'Gil', isBot: false })).toBe(g);
+    expect(takeOverSeat(g, 'nobody', { id: 'gil', name: 'Gil', isBot: false })).toBe(g);
   });
 });

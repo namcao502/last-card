@@ -275,3 +275,14 @@ test('the first practice game shows three tips once', async ({ page }) => {
   await expect(handCards(page)).toHaveCount(7);
   await expect(tips).toHaveCount(0);
 });
+
+test('changing the table theme in one tab repaints another open tab', async ({ context }) => {
+  const a = await context.newPage();
+  const b = await context.newPage();
+  for (const p of [a, b]) await startPractice(p);
+  const theme = (p: Page) => p.locator('[data-table-theme]').first().getAttribute('data-table-theme');
+  expect(await theme(b)).toBe('sunset');
+  await a.getByRole('button', { name: 'Settings' }).click();
+  await a.getByRole('button', { name: 'Night' }).click();
+  await expect.poll(() => theme(b)).toBe('neon');
+});

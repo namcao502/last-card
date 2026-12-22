@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { notifySettingChanged, useStoredSetting } from './hooks/useStoredSetting';
 
 export type TableTheme = 'sunset' | 'neon' | 'tea';
 
@@ -28,10 +28,10 @@ export function readTableTheme(): TableTheme {
 
 export function writeTableTheme(theme: TableTheme): void {
   try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch { /* storage blocked: theme lasts for the session only */ }
+  notifySettingChanged();
 }
 
+/** The table theme, live across tabs: a change in one tab (or from the profile sync) repaints every table. */
 export function useTableTheme(): [TableTheme, (t: TableTheme) => void] {
-  const [theme, setTheme] = useState<TableTheme>(readTableTheme);
-  const update = useCallback((next: TableTheme) => { writeTableTheme(next); setTheme(next); }, []);
-  return [theme, update];
+  return [useStoredSetting(readTableTheme), writeTableTheme];
 }

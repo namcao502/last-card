@@ -1,3 +1,5 @@
+import { soundAllowedHere } from './room-tabs';
+import { notifySettingChanged } from './hooks/useStoredSetting';
 export type SoundName = 'play' | 'draw' | 'turn' | 'win' | 'impact1' | 'impact2' | 'impact3' | 'impact4'
   | 'shield' | 'counter' | 'whoosh' | 'x2' | 'halve'
   | 'skip' | 'again' | 'bomb' | 'duel' | 'flick' | 'eye' | 'wave';
@@ -117,11 +119,12 @@ export function setSoundOn(on: boolean): void {
   } catch {
     // storage unavailable (private mode): the choice just is not persisted
   }
+  notifySettingChanged();
 }
 
 /** Short synthesized cue, no asset files. Silent no-op when off or when Web Audio is missing. */
 export function playSound(name: SoundName): void {
-  if (!isSoundOn()) return;
+  if (!isSoundOn() || !soundAllowedHere()) return;
   try {
     if (!ctx) {
       const Ctor = window.AudioContext

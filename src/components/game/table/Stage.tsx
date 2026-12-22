@@ -26,14 +26,16 @@ const MAX_ASPECT = 1.6;
 /** Share of the viewport height the table may fill. */
 const FIT_H = 0.97;
 const PHONE_MAX_W = 640;
+/** Shorter than this (a phone in landscape), the table scales down to fit instead of squeezing its pieces together. */
+const MIN_UNSCALED_H = 600;
 
 export interface StageFit { zoom: number; width: number }
 
-/** Scale that grows the table to fill a large screen, and its widened design width; null keeps the base layout. */
+/** Scale that grows the table to fill a large screen (or shrinks it on a short one), and its widened design width; null keeps the base layout. */
 export function stageFit(vw: number, vh: number): StageFit | null {
   if (vw < PHONE_MAX_W) return null;
   const zoom = Math.min((vh * FIT_H) / BASE_H, vw / BASE_W);
-  if (zoom <= 1) return null;
+  if (zoom <= 1 && vh >= MIN_UNSCALED_H) return null;
   return { zoom, width: Math.min(vw / zoom, BASE_H * MAX_ASPECT) };
 }
 

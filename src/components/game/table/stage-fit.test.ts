@@ -21,4 +21,10 @@ describe('stageFit', () => {
     expect(fit.zoom).toBeCloseTo(1200 / 980);
     expect(fit.width).toBeCloseTo(980);
   });
+
+  it('stageFit_PhoneLandscape_ScalesDownToHeight', () => {
+    const fit = stageFit(844, 390)!;
+    expect(fit.zoom).toBeCloseTo((390 * 0.97) / 760);
+    expect(fit.width).toBe(760 * 1.6);
+  });
 });

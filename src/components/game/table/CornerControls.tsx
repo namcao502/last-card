@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SeasonPicker } from '@/components/season/SeasonPicker';
@@ -25,6 +26,8 @@ export interface TurnBadgeInfo { id: string; name: string; photoUrl?: string; mi
 interface CornerControlsProps {
   /** Room code shown top-left; undefined in practice. */
   roomCode?: string;
+  /** Practice only: an Exit link back home in the same top-left group. */
+  showExit?: boolean;
   /** Null between games or while nobody acts. */
   turn: TurnBadgeInfo | null;
   /** Present only for the online game: renders the leave button. */
@@ -53,7 +56,7 @@ const TEXT_TILE = [
 // The popover sits inside PILL: its rows are not tiles.
 const SHEET_ROW = '[&_button]:h-auto [&_button]:min-w-0 [&_button]:rounded-lg [&_button]:bg-transparent [&_button]:shadow-none [&_button:hover]:bg-black/10';
 
-export function CornerControls({ roomCode, turn, leave, onPause, pauseBusy, theme, onThemeChange }: CornerControlsProps) {
+export function CornerControls({ roomCode, showExit = false, turn, leave, onPause, pauseBusy, theme, onThemeChange }: CornerControlsProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -75,6 +78,7 @@ export function CornerControls({ roomCode, turn, leave, onPause, pauseBusy, them
   return (
     <>
       <div className="absolute left-3 top-3 z-40 flex items-center gap-2">
+        {showExit && <Link to="/" className={cn(TILE, 'hover:brightness-95')}>{t.practice.exit}</Link>}
         {roomCode && <div className={TILE}>{t.game.room(roomCode)}</div>}
         {/* Phones already show the turn in the hint pill under the hand. */}
         {turn && (

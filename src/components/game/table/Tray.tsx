@@ -78,7 +78,7 @@ export function Tray(props: TrayProps) {
   const deckLabel = `${drawCount} ${t.game.deckSuffix}`;
   const poses = pilePose(pile, window.matchMedia(WIDE_QUERY).matches ? PILE_SPREAD_WIDE : PILE_SPREAD_NARROW);
   return (
-    <div data-testid="tray" className="absolute left-1/2 top-[40%] z-20 sm:top-[37%] -translate-x-1/2 -translate-y-1/2">
+    <div data-testid="tray" className="absolute left-1/2 top-[40%] z-20 [@media(max-height:700px)_and_(max-width:639px)]:top-[45%] sm:top-[37%] -translate-x-1/2 -translate-y-1/2">
       <motion.div
         animate={shake}
         className={cn(

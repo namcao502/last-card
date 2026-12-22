@@ -1,6 +1,6 @@
 // Singleton directory: allocates room codes and keeps the public lobby list.
 import { DurableObject } from 'cloudflare:workers';
-import type { LeaderboardEntry, LobbyRoom, ServerErrorCode } from '@last-card/protocol';
+import { profileSchema, type LeaderboardEntry, type LobbyRoom, type Profile, type ServerErrorCode } from '@last-card/protocol';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
 import type { GameResultRow } from './stats';
 
@@ -28,6 +28,7 @@ export class DirectoryDO extends DurableObject<Env> {
     this.sql.exec('CREATE TABLE IF NOT EXISTS lobby (code TEXT PRIMARY KEY, created_at INTEGER NOT NULL, entry TEXT NOT NULL)');
     this.sql.exec(RATE_LIMIT_TABLE_SQL);
     // Keyed by uid so per-player settings can join it later.
+    this.sql.exec('CREATE TABLE IF NOT EXISTS player_profile (uid TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS player_stats (uid TEXT PRIMARY KEY, name TEXT NOT NULL, photo_url TEXT, games INTEGER NOT NULL, wins INTEGER NOT NULL, updated_at INTEGER NOT NULL)');
   }
 
@@ -83,5 +84,21 @@ export class DirectoryDO extends DurableObject<Env> {
     return this.sql.exec<{ uid: string; name: string; photo_url: string | null; games: number; wins: number }>(
       'SELECT uid, name, photo_url, games, wins FROM player_stats ORDER BY wins DESC, games ASC, updated_at ASC LIMIT ?', LEADERBOARD_SIZE,
     ).toArray().map((r) => ({ uid: r.uid, name: r.name, photoUrl: r.photo_url, games: r.games, wins: r.wins }));
+  }
+
+  /** The saved profile, or null; a row that no longer parses (schema changed) reads as none. */
+  profile(uid: string): Profile | null {
+    const row = this.sql.exec<{ data: string }>('SELECT data FROM player_profile WHERE uid = ?', uid).toArray()[0];
+    if (!row) return null;
+    const parsed = profileSchema.safeParse(JSON.parse(row.data));
+    return parsed.success ? parsed.data : null;
+  }
+
+  /** Rate-limited save; false when over the limit. `profile` is already validated by the caller. */
+  saveProfile(uid: string, profile: Profile): boolean {
+    const now = Date.now();
+    if (!consumeRate(this.sql, uid, 'saveProfile', now)) return false;
+    this.sql.exec('INSERT OR REPLACE INTO player_profile (uid, data, updated_at) VALUES (?, ?, ?)', uid, JSON.stringify(profile), now);
+    return true;
   }
 }

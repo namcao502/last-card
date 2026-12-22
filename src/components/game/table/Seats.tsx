@@ -154,7 +154,7 @@ function CardFan({ count }: { count: number }) {
           key={i}
           className="absolute -left-[14px] -top-[44px] h-[42px] w-[28px] rounded-[5px] border-2 border-lc-ivory sm:-left-[19px] sm:-top-[56px] sm:h-[54px] sm:w-[38px]"
           style={{
-            background: 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.18) 3px 4px), var(--frame)',
+            background: 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.18) 3px 4px), var(--card-back, var(--frame))',
             boxShadow: 'var(--paper-lift)',
             transform: `rotate(${(i - (shown - 1) / 2) * 14}deg)`,
             transformOrigin: '50% 135%',

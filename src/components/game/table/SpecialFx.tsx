@@ -52,7 +52,7 @@ export function CardFlight({ from, to, count = 1, sparkle = false, delay = 0 }: 
             className="absolute inset-0 rounded-[5px] border-2 border-lc-ivory"
             style={{
               transform: `translate(${i * 3}px, ${-i * 3}px)`,
-              background: 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.18) 3px 4px), var(--frame)',
+              background: 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.18) 3px 4px), var(--card-back, var(--frame))',
               boxShadow: 'var(--paper-lift)',
             }}
           />

@@ -1,4 +1,4 @@
-import type { CreateRoomRequest, CreateRoomResponse, ErrorResponse, LeaderboardResponse, LobbiesResponse } from '@last-card/protocol';
+import type { CreateRoomRequest, CreateRoomResponse, ErrorResponse, LeaderboardResponse, LobbiesResponse, Profile, ProfileResponse } from '@last-card/protocol';
 import { auth } from '../firebase/auth';
 import { RealtimeError } from './client';
 
@@ -37,4 +37,16 @@ export function listLobbies(): Promise<LobbiesResponse> {
 
 export function getLeaderboard(): Promise<LeaderboardResponse> {
   return request<LeaderboardResponse>('/api/leaderboard');
+}
+
+export function getProfile(): Promise<ProfileResponse> {
+  return request<ProfileResponse>('/api/profile');
+}
+
+export function saveProfile(profile: Profile): Promise<Profile> {
+  return request<Profile>('/api/profile', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(profile),
+  });
 }

@@ -20,7 +20,7 @@ const BACK_PATTERN = [
   'repeating-linear-gradient(45deg, transparent 0 6px, rgba(255,255,255,.14) 6px 7px)',
   'repeating-linear-gradient(-45deg, transparent 0 6px, rgba(255,255,255,.14) 6px 7px)',
   'var(--paper-grain)',
-  'var(--frame, #c9474f)',
+  'var(--card-back, var(--frame, #c9474f))',
 ].join(', ');
 
 /** Decorative text drawn by CSS, so it is not counted as the owning button's visible label (axe label-content-name-mismatch). */
@@ -47,7 +47,7 @@ export function CardBack({ small, large, className, style, label }: CardBackProp
       >
         <span
           className={cn(
-            'flex items-center justify-center rounded-[50%] bg-lc-ivory font-heading font-bold italic leading-none text-[var(--frame,#c9474f)]',
+            'flex items-center justify-center rounded-[50%] bg-lc-ivory font-heading font-bold italic leading-none text-[var(--card-back,var(--frame,#c9474f))]',
             small ? 'h-5 w-6 text-[8px] shadow-[0_0_0_2px_var(--frame2,#e2b04a)]' : 'h-[38px] w-[54px] text-[17px] shadow-[0_0_0_3px_var(--frame2,#e2b04a)]',
             word && !small && 'w-[64px] text-[15px] not-italic tracking-[.04em] sm:w-[72px] sm:text-[17px]',
           )}

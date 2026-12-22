@@ -5,15 +5,18 @@ import './globals.css';
 import { App } from './App';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { AuthProvider } from '@/lib/auth-context';
+import { ProfileSync } from '@/components/ProfileSync';
 import { Toaster } from '@/components/ui/sonner';
 import { LanguageProvider } from '@/lib/i18n/context';
 import { pickLocale, readLocaleCookie } from '@/lib/i18n';
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
 import { GlobalLoadingOverlay } from '@/components/GlobalLoadingOverlay';
+import { applyCardBack, readCardBack } from '@/lib/card-back';
 
 // Resolve the locale before the first render (cookie wins, else browser language) so there is no flash.
 const locale = pickLocale(readLocaleCookie(), navigator.language);
 document.documentElement.lang = locale;
+applyCardBack(readCardBack());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -21,6 +24,7 @@ createRoot(document.getElementById('root')!).render(
       <ThemeProvider>
         <LanguageProvider initialLocale={locale}>
           <AuthProvider>
+            <ProfileSync />
             <App />
           </AuthProvider>
           {/* Top centre: the table keeps its controls in the bottom corners (chat drawer, Send). */}

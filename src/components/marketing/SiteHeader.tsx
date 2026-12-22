@@ -10,7 +10,7 @@ import { useT } from '@/lib/i18n/context';
 import { cn } from '@/lib/utils';
 
 export function SiteHeader() {
-  const { user, signInGoogle, signOutUser } = useAuth();
+  const { user, nickname, signInGoogle, signOutUser } = useAuth();
   const t = useT();
   // Transparent at the top of the page; gains a blurred background once scrolled (borrowed technique).
   const [scrolled, setScrolled] = useState(false);
@@ -43,7 +43,10 @@ export function SiteHeader() {
         <ThemeToggle />
         {!ONLINE_ENABLED ? null : user ? (
           <>
-            <span className="hidden text-foreground sm:inline">{user.displayName ?? t.createJoin.nicknamePlaceholder}</span>
+            <Link to="/profile" className="text-foreground hover:underline">
+              <span className="hidden sm:inline">{nickname || user.displayName || t.createJoin.nicknamePlaceholder}</span>
+              <span className="sm:hidden">{t.header.profile}</span>
+            </Link>
             <Button variant="outline" size="sm" className="bg-card" onClick={() => { signOutUser().catch(() => {}); }}>
               {t.header.signOut}
             </Button>

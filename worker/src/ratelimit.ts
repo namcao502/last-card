@@ -8,6 +8,7 @@ const MINUTE = 60_000;
 /** Calls allowed per user per window. Unlisted keys fall back to `default`. */
 export const RATE_LIMITS = {
   createRoom: { max: 5, windowMs: MINUTE },
+  saveProfile: { max: 20, windowMs: MINUTE },
   submitMove: { max: 120, windowMs: MINUTE },
   forceTimeout: { max: 60, windowMs: MINUTE },
   default: { max: 30, windowMs: MINUTE },

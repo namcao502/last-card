@@ -8,17 +8,12 @@ import { SoundToggle } from '../SoundToggle';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { readHidePhoto, writeHidePhoto } from '@/lib/avatar';
 import { useT } from '@/lib/i18n/context';
-import { TABLE_THEMES, type TableTheme } from '@/lib/theme';
+import { TABLE_THEME_SWATCH as SWATCH, TABLE_THEMES, type TableTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 // Online-only: keeps Firebase out of the practice bundle.
 const LeaveRoomButton = lazy(() => import('../OnlineOnly').then((m) => ({ default: m.LeaveRoomButton })));
 
-const SWATCH: Record<TableTheme, string> = {
-  sunset: 'linear-gradient(135deg, #c9474f, #e2b04a)',
-  neon: 'linear-gradient(135deg, #5d52a6, #86c7d6)',
-  tea: 'linear-gradient(135deg, #8a5a3c, #d6a84c)',
-};
 
 /** Who must act now, shown top-left; `mine` highlights it. */
 export interface TurnBadgeInfo { id: string; name: string; photoUrl?: string; mine: boolean }

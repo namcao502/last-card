@@ -61,11 +61,12 @@ bundle them directly; there is no build step for either package.
 ### Worker and Durable Objects (worker/src)
 
 - `index.ts`: `/api/*` router (`run_worker_first`); everything else is served from `dist/` (SPA fallback).
-  `POST /api/rooms` (create), `GET /api/lobbies`, `GET /api/leaderboard`, `GET /api/rooms/:code/ws` (WebSocket upgrade, forwarded to the room DO).
+  `POST /api/rooms` (create), `GET /api/lobbies`, `GET /api/leaderboard`, `GET|PUT /api/profile`, `GET /api/rooms/:code/ws` (WebSocket upgrade, forwarded to the room DO).
 - `auth-proxy.ts`: reverse-proxies Firebase's `/__/auth/*` and `/__/firebase/*` (also in `run_worker_first`) so
   Google sign-in shows our own domain instead of `<project>.firebaseapp.com`.
 - `directory.ts` `DirectoryDO` (singleton): allocates unique 4-char room codes, rate-limits room creation,
-  keeps the public lobby list and the leaderboard (`player_stats`, keyed by uid: the place for per-player data).
+  keeps the public lobby list, the leaderboard (`player_stats`) and per-account settings (`player_profile`, `GET`/`PUT
+  /api/profile`), both keyed by uid. The client syncs the profile into its device settings on sign-in (`ProfileSync`).
 - `stats.ts`: which humans played a finished game and who won. `RoomDO.recordResult` sends it to the directory once
   per game (the game seed marks it recorded); games with fewer than 2 humans are not counted.
 - `room.ts` `RoomDO` (one per room code): all room records in SQLite-backed KV (`room-store.ts`), presence =

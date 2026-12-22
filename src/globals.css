@@ -207,6 +207,10 @@
 /* Game table themes: stage frame, felt, hint pill and backdrop gradient. */
 [data-table-theme="sunset"] { --sky1: #f8dcc6; --sky2: #f3b9a6; --h1: #eaa58e; --h2: #d9877a; --h3: #b96a6c; --frame: #c9474f; --frame2: #e2b04a; --felt: #4a3236; --felt2: #3a2629; --ink: #fbf6ec; }
 [data-table-theme="neon"] { --sky1: #3a3b5e; --sky2: #2a2b47; --h1: #4b4a73; --h2: #3b3a5c; --h3: #2c2b46; --frame: #5d52a6; --frame2: #86c7d6; --felt: #22203a; --felt2: #1a182d; --ink: #fbf6ec; }
+/* Card back colour (profile): "classic" sets nothing, so the back follows the table theme's frame colour. */
+html[data-card-back="navy"] { --card-back: #2f4a7a; }
+html[data-card-back="forest"] { --card-back: #2f6b4f; }
+html[data-card-back="gold"] { --card-back: #b8862f; }
 [data-table-theme="tea"] { --sky1: #f1e6cc; --sky2: #e7d4af; --h1: #cdb88d; --h2: #ab976d; --h3: #7f8b64; --frame: #8a5a3c; --frame2: #d6a84c; --felt: #2f4636; --felt2: #24372a; --ink: #fbf6ec; }
 
 @keyframes mascot-cheer { 30% { transform: translateX(-50%) translateY(-22px) scale(1.15) rotate(8deg); } }

@@ -4,6 +4,12 @@ export type TableTheme = 'sunset' | 'neon' | 'tea';
 
 export const TABLE_THEMES: readonly TableTheme[] = ['sunset', 'neon', 'tea'];
 export const THEME_STORAGE_KEY = 'lc-theme';
+/** Swatch for a theme picker: its frame and accent colours. */
+export const TABLE_THEME_SWATCH: Record<TableTheme, string> = {
+  sunset: 'linear-gradient(135deg, #c9474f, #e2b04a)',
+  neon: 'linear-gradient(135deg, #5d52a6, #86c7d6)',
+  tea: 'linear-gradient(135deg, #8a5a3c, #d6a84c)',
+};
 const DEFAULT_THEME: TableTheme = 'sunset';
 
 function isTableTheme(v: unknown): v is TableTheme {

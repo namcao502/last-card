@@ -244,3 +244,20 @@ for (const size of [{ width: 768, height: 1024 }, { width: 1024, height: 768 }, 
     }
   });
 }
+
+test('the card back setting recolours face-down cards on the table', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('lc-card-back', 'navy'));
+  await startPractice(page);
+  expect(await page.evaluate(() => document.documentElement.dataset.cardBack)).toBe('navy');
+  // The colour is the last background layer, so it lands in background-color.
+  const navy = 'rgb(47, 74, 122)';
+  const painted = (root: string) => page.locator(root).first().evaluate((el, c) =>
+    [el, ...Array.from(el.querySelectorAll('*'))].some((n) => getComputedStyle(n).backgroundColor === c), navy);
+  expect(await painted('[data-testid="tray"]')).toBe(true);    // draw pile
+  // Opponents' fanned hands sit beside their avatars, outside the tray.
+  const outsideTray = await page.evaluate((c) => Array.from(document.querySelectorAll('body *'))
+    .filter((n) => !n.closest('[data-testid="tray"]') && getComputedStyle(n).backgroundColor === c).length, navy);
+  expect(outsideTray).toBeGreaterThan(0);
+  mkdirSync(SCREENS_DIR, { recursive: true });
+  await page.screenshot({ path: `${SCREENS_DIR}/card-back-navy.png` });
+});

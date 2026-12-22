@@ -71,6 +71,21 @@ export const createRoomRequestSchema = z.object({
 export type CreateRoomRequest = z.infer<typeof createRoomRequestSchema>;
 export interface CreateRoomResponse { code: string }
 export type LobbiesResponse = LobbyRoom[];
+
+/** Per-account preferences, synced across devices. Values the client does not know fall back to its defaults. */
+export const TABLE_THEME_IDS = ['sunset', 'neon', 'tea'] as const;
+export const CARD_BACK_IDS = ['classic', 'navy', 'forest', 'gold'] as const;
+export const profileSchema = z.object({
+  displayName: z.string().trim().min(1).max(20),
+  avatar: z.enum(['photo', 'drawing']),
+  tableTheme: z.enum(TABLE_THEME_IDS),
+  cardBack: z.enum(CARD_BACK_IDS),
+  sound: z.boolean(),
+});
+export type Profile = z.infer<typeof profileSchema>;
+export type CardBackId = Profile['cardBack'];
+/** GET /api/profile: null for an account that never saved one. */
+export type ProfileResponse = Profile | null;
 export type LeaderboardResponse = LeaderboardEntry[];
 export interface ErrorResponse { error: string; code?: ServerErrorCode; details?: ReasonDetails }
 

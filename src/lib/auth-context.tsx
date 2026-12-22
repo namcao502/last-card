@@ -1,10 +1,14 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import {
-  onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider,
-  type User,
-} from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { toast } from 'sonner';
-import { auth } from './firebase/auth';
+
+type Session = typeof import('./firebase/session');
+let sessionPromise: Promise<Session> | null = null;
+/** Firebase Auth is loaded on demand so the landing page paints without it (it is most of the main bundle). */
+function loadSession(): Promise<Session> {
+  sessionPromise ??= import('./firebase/session');
+  return sessionPromise;
+}
 
 /** Map a Firebase Auth error code to a user-facing message, keeping the raw code for unmapped cases. */
 function authErrorMessage(code: string): string {
@@ -40,18 +44,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- load persisted nickname on mount (client-only)
     setNick(stored);
     // No auto sign-in: just resolve the current auth state. The user may be null.
-    const unsub = onAuthStateChanged(auth, (u) => {
-      setUser(u);
-      // Prefill the nickname from the Google profile only when the user has not set one.
-      if (u && !stored && u.displayName) setNick(u.displayName.slice(0, 20));
-      setReady(true);
-    });
-    return unsub;
+    let unsub: (() => void) | null = null;
+    let cancelled = false;
+    loadSession()
+      .then(({ auth, onAuthStateChanged }) => {
+        if (cancelled) return;
+        unsub = onAuthStateChanged(auth, (u) => {
+          setUser(u);
+          // Prefill the nickname from the Google profile only when the user has not set one.
+          if (u && !stored && u.displayName) setNick(u.displayName.slice(0, 20));
+          setReady(true);
+        });
+      })
+      .catch((e: unknown) => {
+        // A failed chunk load (offline, new deploy): practice still works, sign-in shows as signed out.
+        console.error('Could not load Firebase Auth', e);
+        if (!cancelled) setReady(true);
+      });
+    return () => { cancelled = true; unsub?.(); };
   }, []);
 
   const setNickname = (n: string) => { setNick(n); localStorage.setItem('nickname', n); };
   const signInGoogle = async () => {
     try {
+      const { auth, signInWithPopup, GoogleAuthProvider } = await loadSession();
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (e) {
       const code = (e as { code?: string }).code ?? '';
@@ -60,7 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast.error(authErrorMessage(code));
     }
   };
-  const signOutUser = async () => { await signOut(auth); };
+  const signOutUser = async () => {
+    const { auth, signOut } = await loadSession();
+    await signOut(auth);
+  };
 
   return (
     <Ctx.Provider value={{ user, nickname, setNickname, signInGoogle, signOutUser, ready }}>

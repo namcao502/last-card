@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HIDE_PHOTO_KEY, notionistsUri, readHidePhoto, writeHidePhoto } from './avatar';
+import { HIDE_PHOTO_KEY, readHidePhoto, writeHidePhoto } from './avatar';
+import { notionistsUri } from './avatar-drawing';
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();

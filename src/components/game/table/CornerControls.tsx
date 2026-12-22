@@ -8,6 +8,7 @@ import { SoundToggle } from '../SoundToggle';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { readHidePhoto, writeHidePhoto } from '@/lib/avatar';
 import { queueProfileSave } from '@/lib/profile-autosave';
+import { useStoredSetting } from '@/lib/hooks/useStoredSetting';
 import { useT } from '@/lib/i18n/context';
 import { TABLE_THEME_SWATCH as SWATCH, TABLE_THEMES, type TableTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -56,9 +57,9 @@ export function CornerControls({ roomCode, showExit = false, turn, leave, onPaus
   const t = useT();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [hidePhoto, setHidePhoto] = useState(readHidePhoto);
+  const hidePhoto = useStoredSetting(readHidePhoto);
   // Applied by the server on the next hello (reconnect or reload).
-  const toggleHidePhoto = () => { writeHidePhoto(!hidePhoto); setHidePhoto(!hidePhoto); queueProfileSave(); };
+  const toggleHidePhoto = () => { writeHidePhoto(!hidePhoto); queueProfileSave(); };
 
   useEffect(() => {
     if (!open) return;

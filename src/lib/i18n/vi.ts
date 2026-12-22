@@ -117,6 +117,7 @@ export const vi: Dict = {
     title: 'Phòng chờ',
     roomCode: 'Mã phòng',
     copyLink: 'Mời bạn',
+    otherTab: 'Phòng này đang mở ở tab khác. Âm thanh chỉ phát ở tab bạn dùng gần nhất; có thể đóng bớt tab thừa.',
     settingsTitle: 'Cài đặt phòng',
     settingPublic: 'Phòng công khai',
     settingPublicHint: 'Hiện trong Danh sách phòng và Chơi nhanh. Tắt: chỉ ai có mã mới vào được.',

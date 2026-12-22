@@ -127,6 +127,7 @@ export const en = {
     title: 'Room lobby',
     roomCode: 'Room code',
     copyLink: 'Invite',
+    otherTab: 'This room is also open in another tab. Sounds play in the tab you used last; you can close the extra one.',
     settingsTitle: 'Room settings',
     settingPublic: 'Public room',
     settingPublicHint: 'Listed in Browse Rooms and Quick play. Off: only people with the code can join.',

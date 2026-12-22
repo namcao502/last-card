@@ -6,6 +6,8 @@ import { callAddBot, callRemoveBot, callStartGame, callDeleteRoom } from '@/lib/
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { LeaveRoomButton } from './LeaveRoomButton';
+import { RoomSettings } from './RoomSettings';
+import { PlayerAvatar } from '@/components/game/PlayerAvatar';
 import { useT } from '@/lib/i18n/context';
 import { translateServerError } from '@/lib/server-errors';
 import { shareInvite } from '@/lib/share';
@@ -61,6 +63,8 @@ export function LobbyPanel({ roomId, meta, seats }: { roomId: string; meta: Room
         </div>
       </div>
 
+      <RoomSettings roomId={roomId} meta={meta} isHost={isHost} />
+
       <div className="rounded-xl border bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-bold">{t.lobby.players}</h2>
@@ -69,9 +73,7 @@ export function LobbyPanel({ roomId, meta, seats }: { roomId: string; meta: Room
         <ul className="space-y-2">
           {players.map((s) => (
             <li key={s.id} className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-lc-blue text-sm font-bold text-white">
-                {s.name.charAt(0).toUpperCase()}
-              </span>
+              <PlayerAvatar id={s.id} name={s.name} photoUrl={s.photoUrl} className="h-8 w-8 shrink-0 ring-1 ring-border" />
               <span className="font-medium">{s.name}</span>
               {s.id === meta.hostId && <Badge variant="secondary">{t.lobby.host}</Badge>}
               {s.isBot && <Badge variant="outline">🤖 {t.lobby.bot}</Badge>}

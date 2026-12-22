@@ -1,5 +1,5 @@
 // Room actions: lifecycle join, leave, start, move, pause, chat...; game and chat delegate.
-import { forfeit, seatPlayer } from '@last-card/engine';
+import { forfeit, seatPlayer, takeOverSeat } from '@last-card/engine';
 import type { Action, ActionName, ChatMsg, Peek } from '@last-card/protocol';
 import { postChat, reportChat, setChatMuted } from './chat';
 import { pauseGame, resumeGame, startGame, submitMove } from './game';
@@ -15,7 +15,7 @@ const BOT_NAMES = ['Aria', 'Rex', 'Mia', 'Leo', 'Zoe', 'Max', 'Ivy', 'Sam'];
 export const ACTION_RATE_KEYS: Record<ActionName, string> = {
   join: 'joinRoom', addBot: 'addBot', removeBot: 'removeBot', becomeAudience: 'becomeAudience', leave: 'leaveRoom',
   deleteRoom: 'deleteRoom', returnToLobby: 'returnToLobby', start: 'startGame', move: 'submitMove', pause: 'pauseGame',
-  resume: 'resumeGame', chat: 'chat', report: 'report', setChatMuted: 'setChatMuted',
+  resume: 'resumeGame', chat: 'chat', report: 'report', setChatMuted: 'setChatMuted', updateRoomSettings: 'updateRoomSettings',
 };
 
 export { ActionError };
@@ -71,13 +71,40 @@ function join(
   }
 
   if (existing && !existing.isAudience && existing.status === 'active') return 'unchanged'; // already in play
-  if ((!existing || existing.isAudience) && playerSeatCount(seats) >= meta.maxPlayers) throw new ActionError('Room is full', 'roomFull');
+  const live = LIVE_PHASES.has(meta.phase);
+  if (live && meta.lateJoin === false) throw new ActionError('This room does not take players mid-game', 'lateJoinClosed');
+  if ((!existing || existing.isAudience) && playerSeatCount(seats) >= meta.maxPlayers) {
+    // A full room with a bot in it: the newcomer takes the bot's seat (and, mid-game, its hand).
+    const botId = takeableBot(seats);
+    if (!botId) throw new ActionError('Room is full', 'roomFull');
+    claimPlayerEntry(room, uid);
+    const { [botId]: bot, ...rest } = room.seats();
+    room.putMembers({ ...room.members(), [uid]: true });
+    room.putSeats({ ...rest, [uid]: seatFor(false, bot.seatIndex) });
+    if (live) room.applyGame((s) => takeOverSeat(s, botId, { id: uid, name, isBot: false }));
+    return 'changed';
+  }
   claimPlayerEntry(room, uid);
   const seatIndex = existing?.seatIndex ?? claimSeatIndex(room);
   room.putMembers({ ...room.members(), [uid]: true });
   room.putSeats({ ...room.seats(), [uid]: seatFor(false, seatIndex) });
   // Seat metadata first; in a live game the engine then projects hand count / status / turn over it.
   if (LIVE_PHASES.has(meta.phase)) room.applyGame((s) => seatPlayer(s, { id: uid, name, isBot: false }));
+  return 'changed';
+}
+
+/** The active bot with the lowest seat a joining human may take over, if any. */
+function takeableBot(seats: Record<string, SeatRecord>): string | undefined {
+  return Object.entries(seats)
+    .filter(([, s]) => s.isBot && !s.isAudience && s.status === 'active')
+    .sort(([, a], [, b]) => a.seatIndex - b.seatIndex)[0]?.[0];
+}
+
+/** Host-only: list the room publicly or not, and allow or refuse players joining a game in progress. */
+function updateRoomSettings(room: RoomHost, uid: string, args: { isPublic?: boolean; lateJoin?: boolean }): ActionOutcome {
+  const meta = requireMeta(room);
+  if (meta.hostId !== uid) throw new ActionError('Only the host may change room settings', 'onlyHostSettings');
+  room.putMeta({ ...meta, ...(args.isPublic !== undefined ? { isPublic: args.isPublic } : {}), ...(args.lateJoin !== undefined ? { lateJoin: args.lateJoin } : {}) });
   return 'changed';
 }
 
@@ -202,6 +229,7 @@ export function runAction(room: RoomHost, uid: string, action: Action, ctx: Acti
     case 'report':
       reportChat(room, uid, action.args.messageId, room.meta()?.code ?? '', ctx.now);
       return { outcome: 'unchanged' };
+    case 'updateRoomSettings': return { outcome: updateRoomSettings(room, uid, action.args) };
     case 'setChatMuted':
       setChatMuted(room, uid, action.args.uid, action.args.muted);
       return { outcome: 'changed' };

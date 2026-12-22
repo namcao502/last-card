@@ -10,7 +10,7 @@ import { VictoryOverlay } from './VictoryOverlay';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const meta: RoomMeta = { code: 'ABCD', hostId: 'me', phase: 'gameOver', maxPlayers: 4, config: DEFAULT_CONFIG };
+const meta: RoomMeta = { code: 'ABCD', hostId: 'me', phase: 'gameOver', maxPlayers: 4, config: DEFAULT_CONFIG, isPublic: true, lateJoin: true };
 const seats = [{ id: 'me', name: 'Me', isBot: false, seatIndex: 0, connected: true, handCount: 0, status: 'active', turn: false }] as SeatRow[];
 
 describe('VictoryOverlay', () => {

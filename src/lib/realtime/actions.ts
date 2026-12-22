@@ -27,6 +27,8 @@ export const callDeleteRoom = (data: { roomId: string }): Promise<void> => navAc
 export const callReturnToLobby = (data: { roomId: string }): Promise<void> => navAction('returnToLobby', data.roomId);
 export const callStartGame = (data: { roomId: string }): Promise<void> => navAction('start', data.roomId);
 
+export const callUpdateRoomSettings = ({ roomId, ...args }: { roomId: string; isPublic?: boolean; lateJoin?: boolean }): Promise<void> =>
+  roomAction('updateRoomSettings', roomId, args);
 export const callBecomeAudience = (data: { roomId: string }): Promise<void> => roomAction('becomeAudience', data.roomId);
 export const callPauseGame = (data: { roomId: string }): Promise<void> => roomAction('pause', data.roomId);
 export const callResumeGame = (data: { roomId: string }): Promise<void> => roomAction('resume', data.roomId);

@@ -3,7 +3,8 @@ import { activeId, type GameState } from '@last-card/engine';
 import type { ChatMsg, RoomMeta, SeatRow } from '@last-card/protocol';
 
 /** Stored meta: the client-facing RoomMeta plus server-only fields. */
-export interface RoomRecord extends RoomMeta { createdAt: number; isPublic: boolean; seatCounter: number }
+/** Stored meta: `lateJoin` is optional because rooms created before it existed lack it (read as on). */
+export interface RoomRecord extends Omit<RoomMeta, 'lateJoin'> { createdAt: number; seatCounter: number; lateJoin?: boolean }
 export type SeatRecord = Omit<SeatRow, 'id'>;
 export interface ParticipantRecord { playerEntries: number }
 export interface ChatReport { targetUid: string; targetName: string; body: string; ts: number }

@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { ONLINE_ENABLED } from '@/lib/online';
 import { useT } from '@/lib/i18n/context';
 import { JoinCodeForm } from './JoinCodeForm';
+import { QuickPlayButton } from './QuickPlayButton';
 
 interface SpreadCard {
   card: Card;
@@ -23,7 +24,7 @@ const SPREAD: SpreadCard[] = [
   { card: { id: 'h5', color: 'yellow', kind: 'number', value: 9 }, rotate: 20, left: 76, top: 110 },
 ];
 
-const SECONDARY = cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 flex-1 bg-card sm:flex-none');
+const SECONDARY = cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 bg-card');
 
 export function Hero() {
   const t = useT();
@@ -47,17 +48,19 @@ export function Hero() {
           <em className="text-primary">{t.hero.titleLine2}</em>
         </h1>
         <p className="mb-7 max-w-[470px] text-lg text-muted-foreground">{t.hero.subtitle}</p>
-        <div className="flex flex-wrap gap-2.5">
-          <Link to="/?practice" className={cn(buttonVariants({ size: 'lg' }), 'h-12 w-full px-6 text-base sm:w-auto')}>
+        {/* Two columns: the two ways to start playing now, then the room actions. */}
+        <div className="grid max-w-[470px] grid-cols-2 gap-2.5">
+          <Link to="/?practice" className={cn(buttonVariants({ size: 'lg' }), 'col-span-2 h-12 px-6 text-base sm:col-span-1')}>
             {t.hero.playVsBots}
           </Link>
           {ONLINE_ENABLED ? (
             <>
+              <QuickPlayButton className="col-span-2 h-12 bg-card px-6 text-base sm:col-span-1" />
               <Link to="/?create" className={SECONDARY}>{t.hero.createRoom}</Link>
               <Link to="/?browse" className={SECONDARY}>{t.hero.browseRooms}</Link>
             </>
           ) : (
-            <p className="self-center text-sm font-semibold text-muted-foreground">{t.hero.onlineComingSoon}</p>
+            <p className="col-span-2 self-center text-sm font-semibold text-muted-foreground sm:col-span-1">{t.hero.onlineComingSoon}</p>
           )}
         </div>
         {ONLINE_ENABLED && <JoinCodeForm />}

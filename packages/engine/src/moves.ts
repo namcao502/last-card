@@ -414,5 +414,25 @@ export function seatPlayer(state: GameState, seed: PlayerSeed): GameState {
   return s;
 }
 
+/**
+ * A human takes over an active bot's seat mid-game: same hand and turn position, every id reference remapped.
+ * Returns the input unchanged when `botId` is not an active bot.
+ */
+export function takeOverSeat(state: GameState, botId: string, seed: PlayerSeed): GameState {
+  const bot = state.players.find((p) => p.id === botId);
+  if (!bot || !bot.isBot || bot.status !== 'active') return state;
+  const s = clone(state);
+  const swap = (id: string): string => (id === botId ? seed.id : id);
+  s.players = s.players.map((p) => (p.id === botId ? { ...p, id: seed.id, name: seed.name, isBot: false, connected: true } : p));
+  if (s.duel) s.duel = { challengerId: swap(s.duel.challengerId), opponentId: swap(s.duel.opponentId), activeId: swap(s.duel.activeId) };
+  if (s.bombResponse) s.bombResponse = { ...s.bombResponse, bomberId: swap(s.bombResponse.bomberId), pending: s.bombResponse.pending.map(swap) };
+  if (s.drawnPlayable) s.drawnPlayable = { ...s.drawnPlayable, playerId: swap(s.drawnPlayable.playerId) };
+  if (s.winnerId !== null) s.winnerId = swap(s.winnerId);
+  // Old lines keep the bot's name; ids follow the seat so the UI groups them with the new owner.
+  s.log = s.log.map((e) => ({ ...e, actorId: swap(e.actorId), ...(e.targetId !== undefined ? { targetId: swap(e.targetId) } : {}) }));
+  pushLog(s, { actorId: seed.id, actorName: seed.name, kind: 'system', text: `took over ${bot.name}'s seat` });
+  return s;
+}
+
 export { advance, eliminateIfOverloaded } from './turn-helpers';
 export { checkEnd, reshuffle };

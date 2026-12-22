@@ -75,6 +75,7 @@ export class RoomDO extends DurableObject<Env> {
       code: meta.code, hostId: meta.hostId, hostName: seatMap[meta.hostId]?.name ?? 'Host', players,
       maxPlayers: meta.maxPlayers, phase: meta.phase, createdAt: meta.createdAt,
       deckTotal: deckTotal(meta.config.deck), startingHandSize: meta.config.startingHandSize,
+      bots: seats.filter((s) => s.isBot && !s.isAudience && s.status === 'active').length, lateJoin: meta.lateJoin !== false,
     };
     await directory.upsertLobby(entry);
   }
@@ -284,6 +285,7 @@ export class RoomDO extends DurableObject<Env> {
     if (!meta || !this.store.members()[uid]) return null;
     const clientMeta: RoomMeta = {
       code: meta.code, hostId: meta.hostId, phase: meta.phase, maxPlayers: meta.maxPlayers, config: meta.config,
+      isPublic: meta.isPublic, lateJoin: meta.lateJoin !== false,
       ...(meta.paused !== undefined ? { paused: meta.paused } : {}),
     };
     const seats: SeatRow[] = Object.entries(this.store.seats())

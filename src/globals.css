@@ -275,6 +275,20 @@ html[data-card-back="gold"] { --card-back: #b8862f; }
 }
 
 /* Seasons (lib/season): the accent and the cat's piece change; the table colourways do not. Values from Workday season.css. */
+/* Appearance = table theme. Sunset is the base light palette (:root), Night the dark one (.dark, set by
+   ThemeProvider); each theme adds its accent. Placed before the season rules so an active season still wins. */
+html[data-site-theme="tea"] { --background: #f6f1e4; --card: #fbf7ec; --muted: #ece4d0; --secondary: #ece4d0; --accent: #ece4d0; --border: #e2d8c0; --primary: #8a5a3c; --ring: #8a5a3c; --sidebar-primary: #8a5a3c; }
+html[data-site-theme="neon"] { --background: #1c1b2e; --card: #24233a; --popover: #24233a; --muted: #2e2d47; --secondary: #2e2d47; --accent: #2e2d47; --border: #3a3958; --input: #4a4970; --primary: #9d93e6; --primary-foreground: #1c1b2e; --ring: #86c7d6; --sidebar-primary: #9d93e6; }
+
+/* Inside the table every surface is paper, whatever the appearance: the light tokens apply there. */
+[data-table-theme] {
+  color-scheme: light;
+  --background: #faf9f5; --foreground: #141413; --card: #fdfcf9; --card-foreground: #141413;
+  --popover: #fdfcf9; --popover-foreground: #141413; --muted: #f0eee6; --muted-foreground: #57564f;
+  --secondary: #f0eee6; --secondary-foreground: #141413; --accent: #f0eee6; --accent-foreground: #141413;
+  --border: #e8e6dc; --input: #d1cfc5;
+}
+
 html[data-season='spring'] { --primary: oklch(0.48 0.17 355); --ring: oklch(0.48 0.17 355); }
 html[data-season='summer'] { --primary: oklch(0.46 0.12 215); --ring: oklch(0.46 0.12 215); }
 html[data-season='autumn'] { --primary: oklch(0.47 0.15 48); --ring: oklch(0.47 0.15 48); }

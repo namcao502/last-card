@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ThemeToggle } from '@/components/ThemeToggle';
+import { SiteThemePicker } from '@/components/SiteThemePicker';
 import { SeasonPicker } from '@/components/season/SeasonPicker';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { useAuth } from '@/lib/auth-context';
@@ -40,7 +40,7 @@ export function SiteHeader() {
         {ONLINE_ENABLED && <Link to="/leaderboard" className="hidden hover:text-foreground md:inline">{t.header.leaderboard}</Link>}
         <LanguageToggle />
         <SeasonPicker />
-        <ThemeToggle />
+        <SiteThemePicker />
         {!ONLINE_ENABLED ? null : user ? (
           <>
             <Link to="/profile" className="text-foreground hover:underline">

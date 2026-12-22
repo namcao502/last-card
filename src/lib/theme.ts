@@ -11,6 +11,13 @@ export const TABLE_THEME_SWATCH: Record<TableTheme, string> = {
   tea: 'linear-gradient(135deg, #8a5a3c, #d6a84c)',
 };
 const DEFAULT_THEME: TableTheme = 'sunset';
+/** next-themes' old storage key, read once for players who had dark mode on. */
+const LEGACY_DARK_KEY = 'theme';
+
+/** Night is the dark appearance; the other themes are light. */
+export function siteMode(theme: TableTheme): 'light' | 'dark' {
+  return theme === 'neon' ? 'dark' : 'light';
+}
 
 function isTableTheme(v: unknown): v is TableTheme {
   return typeof v === 'string' && (TABLE_THEMES as readonly string[]).includes(v);
@@ -20,7 +27,9 @@ function isTableTheme(v: unknown): v is TableTheme {
 export function readTableTheme(): TableTheme {
   try {
     const v = localStorage.getItem(THEME_STORAGE_KEY);
-    return isTableTheme(v) ? v : DEFAULT_THEME;
+    if (isTableTheme(v)) return v;
+    // Before the table theme drove the whole app, dark mode was its own switch: keep those players on dark.
+    return localStorage.getItem(LEGACY_DARK_KEY) === 'dark' ? 'neon' : DEFAULT_THEME;
   } catch {
     return DEFAULT_THEME;
   }

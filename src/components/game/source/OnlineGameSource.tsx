@@ -8,7 +8,7 @@ import { usePeek } from '@/lib/hooks/usePeek';
 import { usePresence } from '@/lib/hooks/usePresence';
 import { useAuth } from '@/lib/auth-context';
 import { useT } from '@/lib/i18n/context';
-import { callSubmitMove, callPauseGame, callResumeGame, callReturnToLobby } from '@/lib/realtime/actions';
+import { callSubmitMove, callPauseGame, callResumeGame, callReturnToLobby, callStartGame } from '@/lib/realtime/actions';
 import { GameSourceContext, type GameSourceValue } from './GameSource';
 
 /** Worker-backed game source: reads the room WebSocket hooks and forwards actions over it. */
@@ -55,6 +55,12 @@ export function OnlineGameSource({ roomId, children }: { roomId: string; childre
       primaryLabel: t.roundEnd.backToLobby,
       onPrimary: async () => { await callReturnToLobby({ roomId }); },
       onHome: () => navigate('/'),
+      ...(meta?.hostId === myId ? {
+        newGame: async () => {
+          await callReturnToLobby({ roomId });
+          await callStartGame({ roomId });
+        },
+      } : {}),
     },
     // dismiss is recreated each render by usePeek; peek identity covers its behaviour
     // eslint-disable-next-line react-hooks/exhaustive-deps

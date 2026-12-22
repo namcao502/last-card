@@ -14,13 +14,13 @@ worker             Cloudflare Worker + Durable Objects - authoritative. One Room
                    cannot read; a singleton DirectoryDO allocates room codes, lists public lobbies and keeps the leaderboard.
                    Also proxies Firebase's /__/auth/* so Google sign-in shows our own domain.
 src                Vite + React Router SPA - pages/, components/, lib/ (`@/` points here): landing page,
-                   lobby + deck config, game table, chat. Built to dist/ and served by the Worker's assets binding.
+                   lobby + deck config, game table, chat, leaderboard. Built to dist/ and served by the Worker's assets binding.
 public             Static assets (icons, manifest, service worker).
 e2e                Playwright specs and both Playwright configs.
 wrangler.jsonc     Worker config.   firebase.json  Auth emulator only.
 ```
 
-**Trust boundary:** clients talk to the Worker over HTTP (create room, lobby list) and one WebSocket per
+**Trust boundary:** clients talk to the Worker over HTTP (create room, lobby list, leaderboard) and one WebSocket per
 room; they never write game state. The full `GameState` and all hands stay inside the room's Durable Object,
 which pushes each socket only its redacted view and own hand. Every action is validated there, serialized by
 the DO. Firebase is used for sign-in only; the Worker verifies the Firebase ID token.

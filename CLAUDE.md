@@ -143,6 +143,10 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
 - **Repo layout:** the whole Vite app lives under `src/` (`src/components`, `src/lib`), not an `apps/web/`
   subdir; vite.config.ts and index.html stay at the root. `npm run test:web` is `vitest run --dir src` (a bare
   `src` filter would also match `packages/engine/src`).
+- **Responsive table:** `Stage` fits the table to its own box (not the window): scaled up on tall screens, down
+  on phone landscape (< 600px tall). From 1440px wide the side panel docks (`TableDrawer docked`), so the table
+  box is narrower than the window. `table-shape.ts` `WIDE.side` keeps side seats on screen when the width limits
+  the table; `practice.spec.ts` checks every seat stays inside the viewport.
 - **Game table code:** `src/components/game/table/` holds the components; their pure logic (hints, notices,
   hand layout, effect events, impact tiers...) and its unit tests live in `table/logic/`.
 - Immutability is enforced by convention: `applyMove`/`skipTurn`/`forfeit`/`seatPlayer` all `clone()`

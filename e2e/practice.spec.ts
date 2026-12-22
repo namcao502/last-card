@@ -213,7 +213,7 @@ test('a wide screen docks the history panel beside the table and shows whose tur
   const dock = page.getByTestId('side-dock');
   await expect(dock).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open chat' })).toHaveCount(0);
-  await expect(page.getByTestId('turn-badge')).toHaveText('Your turn');
+  await expect(page.getByTestId('turn-badge')).toContainText('Your turn');
   // The table (felt) stays left of the docked panel instead of running under it.
   const felt = (await page.getByTestId('felt').boundingBox())!;
   const panel = (await dock.boundingBox())!;

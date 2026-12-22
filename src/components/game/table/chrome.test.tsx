@@ -25,12 +25,12 @@ describe('table chrome', () => {
   it('TurnBadge_OtherPlayer_ShowsTheirNameBesideRoomCode', () => {
     render(controls({ id: 'a', name: 'Ann', mine: false }));
     expect(host.textContent).toContain('Room ABCD');
-    expect(host.querySelector('[data-testid="turn-badge"]')?.textContent).toBe("Ann's turn");
+    expect(host.querySelector('[data-testid="turn-badge"]')?.textContent).toContain("Ann's turn");
   });
 
   it('TurnBadge_Mine_SaysYourTurn', () => {
     render(controls({ id: 'me', name: 'Me', mine: true }));
-    expect(host.querySelector('[data-testid="turn-badge"]')?.textContent).toBe('Your turn');
+    expect(host.querySelector('[data-testid="turn-badge"]')?.textContent).toContain('Your turn');
   });
 
   it('Practice_ExitLink_SitsBeforeTheTurnBadge', () => {

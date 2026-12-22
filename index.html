@@ -15,9 +15,17 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-icon.png" />
+    <style>
+      #boot-shell { min-height: 100dvh; display: flex; align-items: center; justify-content: center; gap: 12px; background: #faf9f5; color: #1f1e1d; font: 500 28px Georgia, 'Times New Roman', serif; }
+      #boot-shell .boot-card { display: grid; place-items: center; width: 34px; height: 46px; transform: rotate(-8deg); border-radius: 6px; background: #fff; color: #b0001b; font-size: 18px; box-shadow: inset 0 0 0 1px #e3e0d8, 0 4px 10px rgba(0,0,0,.08); animation: boot-bob 1.2s ease-in-out infinite; }
+      @keyframes boot-bob { 50% { transform: rotate(-8deg) translateY(-6px); } }
+      @media (prefers-color-scheme: dark) { #boot-shell { background: #1f1e1d; color: #faf9f5; } }
+      @media (prefers-reduced-motion: reduce) { #boot-shell .boot-card { animation: none; } }
+    </style>
   </head>
   <body class="min-h-full flex flex-col">
-    <div id="root" class="flex flex-1 flex-col"></div>
+    <!-- Painted before any JS loads (slow phones); React replaces it on the first render. -->
+    <div id="root" class="flex flex-1 flex-col"><div id="boot-shell" aria-hidden="true"><span class="boot-card">7</span><span class="boot-name">Last Card</span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

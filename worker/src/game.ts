@@ -25,6 +25,7 @@ export function publicState(game: GameState, turnDeadline: number | null): Publi
     phase: v.phase, discardTop: v.discardTop, recycleCopies: v.recycleCopies, currentColor: v.currentColor,
     colorLocked: v.colorLocked, turnId: v.turnId, direction: v.direction, pending: v.pending, pendingUntil: v.pendingUntil,
     duel: v.duel, bombResponse: v.bombResponse, goAgain: v.goAgain, drawnPlayable: v.drawnPlayable, drawCount: v.drawCount,
+    cardsLeft: v.cardsLeft, passesLeft: v.passesLeft,
     winnerId: v.winnerId, log: v.log.slice(-PROJECTED_LOG), turnDeadline, rev: game.eventSeq,
   };
 }

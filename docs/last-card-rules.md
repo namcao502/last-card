@@ -331,6 +331,10 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
   legal card or draw instead.
 - **Running out of draw cards.** When the draw pile is empty, all discarded cards except the one on top
   are shuffled back into a new draw pile.
+- **No cards left at all.** When every card is in a hand except the top discard, drawing does nothing: it is a
+  pass. If everyone passes in a row (one full round without a card played), the game ends and the **fewest cards**
+  win; a tie goes to the lowest hand points, then to whoever would act first. The table warns when 10 cards or
+  fewer are left, and counts the remaining passes once there are none.
 - **Turn timer and disconnects.** Each turn has a time limit (about **30 seconds**). If you run out of
   time or disconnect, the server plays the safe default for you: absorb a pending draw stack, take a
   draw-until-color threat, accept a bomb, or otherwise pass the turn with no penalty. A player who stays

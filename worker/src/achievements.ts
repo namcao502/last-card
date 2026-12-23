@@ -68,10 +68,12 @@ export function gameFacts(game: GameState, tally: GameTally, uid: string): GameF
   const handLeft = game.players.find((p) => p.id === uid)?.hand.length ?? 0;
   // Someone must have overloaded: a win only because the others left is not a last stand.
   const beatSomeone = Object.entries(tally.players).some(([id, t]) => id !== uid && t.overloaded);
+  // Winning on the fewest cards with others still in is not a last stand either.
+  const lastActive = game.players.every((p) => p.id === uid || p.status === 'out');
   return {
     comeback: won && mine.peakHand >= Math.max(COMEBACK_HAND, game.config.startingHandSize + COMEBACK_GROWTH),
     ironSkin: won && mine.peakDraw >= IRON_SKIN_DRAW,
-    lastStanding: won && handLeft !== 0 && beatSomeone,
+    lastStanding: won && handLeft !== 0 && lastActive && beatSomeone,
     overloaded: mine.overloaded,
     biggestPlay: mine.peakPlay, blocks: mine.blocks, kinds: mine.kinds,
   };

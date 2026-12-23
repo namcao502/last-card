@@ -25,8 +25,9 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
   if (meta.phase !== 'gameOver') return null;
 
   const winner = seats.find((s) => s.id === winnerId);
-  // Knocked-out players hold no cards (their hand went back to the pile), so they rank last by status.
-  const standings = [...seats].sort((a, b) => Number(a.status === 'out') - Number(b.status === 'out') || a.handCount - b.handCount);
+  // Knocked-out players hold no cards (their hand went back to the pile), so they rank last by status; the winner of a tie on cards ranks first.
+  const standings = [...seats].sort((a, b) => Number(a.status === 'out') - Number(b.status === 'out') || Number(b.id === winnerId) - Number(a.id === winnerId) || a.handCount - b.handCount);
+  const othersStillIn = seats.some((s) => s.id !== winnerId && s.status === 'active' && !s.isAudience);
   const myUnlocked = meta.unlocked?.[myId];
   const newGame = roundEnd.newGame;
   const startNewGame = async () => {
@@ -80,7 +81,7 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
           </h2>
           {winner && (
             <p className="mt-1 text-sm text-lc-ink/70">
-              {winner.handCount === 0 ? t.roundEnd.emptiedHand : t.roundEnd.lastStanding}
+              {winner.handCount === 0 ? t.roundEnd.emptiedHand : othersStillIn ? t.roundEnd.fewestCards : t.roundEnd.lastStanding}
             </p>
           )}
 

@@ -282,6 +282,11 @@ removed from the turn rotation, becoming an audience member. Rules:
   the normal firstToEmpty win.
 - The check runs after every draw resolution (a single +14 stack can push a hand past 30). `MAX_HAND = 30`.
 
+**RD23 - Deck out.** With nothing left to draw (`cardsLeft(state) === 0`: empty draw pile, one discard), a draw or a
+skipped turn counts as a pass (`emptyPasses`). Any play, or any card drawn, resets it. When the passes reach the number
+of active players, the fewest cards win, then the lowest `cardPoints`, then turn order. Bomb responses do not count.
+Views carry `cardsLeft` and `passesLeft` for the warning.
+
 **RD21 - Draw-then-play.** A plain `draw` with **no** pending stack draws one card; if that card is
 immediately playable, the turn stays open (`drawnPlayable` is set) and the player may either play **that
 card only** or `draw` again to keep it and pass. Any other turn change clears `drawnPlayable`. If the

@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n/context';
 import { GameCard } from '../GameCard';
 import { CardBack, CARD_SIZE_LARGE } from '../CardBack';
+import { DeckWarning } from './DeckWarning';
 import { ImpactFx, Puff, type Impact } from './Effects';
 import { impactSpec, LAND_DELAY_S, stackHeat, type StackHeat } from './logic/impact';
 import { pilePose } from './logic/helpers';
@@ -38,6 +39,9 @@ const WIDE_QUERY = '(min-width: 640px)';
 interface TrayProps {
   pile: PileEntry[];                      // oldest first, newest on top
   drawCount: number;
+  /** What can still be drawn (reshuffle included), and the passes left once that is nothing. */
+  cardsLeft: number;
+  passesLeft: number | null;
   pendingTotal: number | null;            // size of the draw stack I must answer, if any
   /** Active colour: what the next card must match. */
   currentColor: CardColor;
@@ -56,7 +60,7 @@ interface TrayProps {
 
 /** Centre of the felt: draw pile and fanned discard pile side by side, faint direction arrows behind. */
 export function Tray(props: TrayProps) {
-  const { pile, drawCount, pendingTotal, currentColor, canDraw, showDrawTag, dropActive, shake, puffKey, impact, onDraw, onDropCard, onInspect } = props;
+  const { pile, drawCount, cardsLeft, passesLeft, pendingTotal, currentColor, canDraw, showDrawTag, dropActive, shake, puffKey, impact, onDraw, onDropCard, onInspect } = props;
   // The discard slot squashes when a +draw lands; heavier stacks dip it deeper. MotionConfig drops it under reduced motion.
   const slam = useAnimationControls();
   const impactKey = impact?.key ?? null;
@@ -98,6 +102,7 @@ export function Tray(props: TrayProps) {
           <span aria-hidden className="h-4 w-4 rounded-full border-2 border-lc-ivory sm:h-5 sm:w-5" style={{ backgroundColor: CARD_COLORS[currentColor] }} />
           {t.game.currentColor(t.colors[currentColor])}
         </span>
+        <DeckWarning cardsLeft={cardsLeft} passesLeft={passesLeft} />
         <div className={SLOT}>
           {/* The bouncing draw tag says the same thing louder, so the engraved label steps aside for it. */}
           {!showDrawTag && <PileLabel text={t.game.drawPileLabel} />}

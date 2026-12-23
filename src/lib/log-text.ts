@@ -26,6 +26,7 @@ const RULES: readonly Rule[] = [
   [/^was skipped$/, (_m, t) => t.log.skipped],
   [/^overloaded \((\d+)\) and is out$/, (m, t) => t.log.overloaded(m[1])],
   [/^wins!$/, (_m, t) => t.log.wins],
+  [/^wins with the fewest cards!$/, (_m, t) => t.log.fewestCards],
   [/^is the last player standing!$/, (_m, t) => t.log.lastStanding],
   [/^joined the game$/, (_m, t) => t.log.joined],
   [/^left the game$/, (_m, t) => t.log.left],

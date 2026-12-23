@@ -29,6 +29,8 @@ interface AuthCtx {
   nickname: string;
   setNickname: (n: string) => void;
   signInGoogle: () => Promise<void>;
+  /** Sign in with a Google ID token (Google One Tap). */
+  signInGoogleIdToken: (idToken: string) => Promise<void>;
   signOutUser: () => Promise<void>;
   ready: boolean;
 }
@@ -76,13 +78,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       toast.error(authErrorMessage(code));
     }
   };
+  const signInGoogleIdToken = async (idToken: string) => {
+    try {
+      const { auth, signInWithCredential, GoogleAuthProvider } = await loadSession();
+      await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    } catch (e) {
+      toast.error(authErrorMessage((e as { code?: string }).code ?? ''));
+    }
+  };
   const signOutUser = async () => {
     const { auth, signOut } = await loadSession();
     await signOut(auth);
   };
 
   return (
-    <Ctx.Provider value={{ user, nickname, setNickname, signInGoogle, signOutUser, ready }}>
+    <Ctx.Provider value={{ user, nickname, setNickname, signInGoogle, signInGoogleIdToken, signOutUser, ready }}>
       {children}
     </Ctx.Provider>
   );

@@ -9,6 +9,7 @@ import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { RoomDialogsLazy } from '@/components/lobby/RoomDialogsLazy';
 import { SeasonLayer } from '@/components/season/SeasonLayer';
 import { InstallPrompt } from '@/components/InstallPrompt';
+import { GoogleOneTap } from '@/components/GoogleOneTap';
 
 export function HomePage() {
   return (
@@ -31,6 +32,7 @@ export function HomePage() {
         <RoomDialogsLazy />
       </Suspense>
       <InstallPrompt />
+      <GoogleOneTap />
       <SeasonLayer />
     </main>
   );

@@ -32,7 +32,8 @@ export interface RoomMeta {
   unlocked?: Record<string, AchievementId[]>;
 }
 // Adds the server-set turn-timer deadline to the redacted public view.
-export type PublicState = Omit<PublicView, 'players' | 'you'> & { turnDeadline?: number | null; rev?: number };
+/** `gameEndsAt`: when a timed game ends (RD24); null without a limit, while paused and after the game. */
+export type PublicState = Omit<PublicView, 'players' | 'you'> & { turnDeadline?: number | null; gameEndsAt?: number | null; rev?: number };
 export interface PresenceInfo { online: boolean; lastSeen: number }
 export interface HandState {
   cards: Card[];
@@ -69,7 +70,7 @@ export const WORKER_ERROR_CODES = [
   'noGameInProgress', 'rejoinLimit', 'spectatorLimit', 'roomFull', 'onlyHostAddBots', 'onlyHostRemoveBots',
   'noSuchBot', 'gameNotFinished', 'onlyHostDelete', 'rateLimited', 'invalidMessage', 'internalError',
   'signInFirst', 'signInGoogle', 'invalidJson', 'bodyNotObject', 'invalidInput', 'roomCodeUnavailable',
-  'notFound', 'onlyHostSettings', 'lateJoinClosed', 'badgeLocked',
+  'notFound', 'onlyHostSettings', 'lateJoinClosed', 'badgeLocked', 'knockedOut',
 ] as const;
 export type WorkerErrorCode = (typeof WORKER_ERROR_CODES)[number];
 export type ServerErrorCode = ReasonCode | WorkerErrorCode;

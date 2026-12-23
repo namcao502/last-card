@@ -56,6 +56,7 @@ export function LobbyPanel({ roomId, meta, seats }: { roomId: string; meta: Room
           <p className="text-xs uppercase text-muted-foreground">{t.lobby.roomCode}</p>
           <p className="text-2xl font-black tracking-[0.3em] text-lc-yellow">{meta.code}</p>
           {meta.config.colors === 5 && <p className="text-xs font-semibold text-muted-foreground">{t.deck.fiveColors}</p>}
+          {meta.config.timeLimitMin > 0 && <p className="text-xs font-semibold text-muted-foreground">{t.deck.timeLimit(meta.config.timeLimitMin)}</p>}
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => { void invite(); }}>

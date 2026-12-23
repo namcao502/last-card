@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { LayoutGroup, MotionConfig, useAnimationControls } from 'motion/react';
-import { classifySet, colorsOf, needsColor, isTargeted, type Card, type Move, type LogEntry } from '@last-card/engine';
+import { classifySet, colorsOf, needsColor, isTargeted, WIN_TEXT, type Card, type Move, type LogEntry } from '@last-card/engine';
 import { useGameSource } from './source/GameSource';
 import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from './GameCard';
@@ -29,6 +29,7 @@ import { impactSpec, impactTier, LAND_DELAY_S, stackGrowth } from './table/logic
 import type { Impact } from './table/Effects';
 import { HintPill, hintText } from './table/HintPill';
 import { NoticeBanner, type ShownNotice } from './table/NoticeBanner';
+import { GameClock } from './table/GameClock';
 import { AchievementToast } from './table/AchievementToast';
 import { SpectatorRail } from './table/SpectatorRail';
 import { RimArrows } from './table/RimArrows';
@@ -340,7 +341,7 @@ export function GameTable() {
   // Newest meaningful action by another player, derived from the log (no state). Seats pops it
   // briefly over that seat, keyed by `seq` so each new action re-triggers the badge.
   const logArr = (Array.isArray(pub.log) ? pub.log : Object.values(pub.log ?? {})) as LogEntry[];
-  const e = logArr.findLast((x) => x && !x.detail && x.actorId);
+  const e = logArr.findLast((x) => x && !x.detail && x.actorId && x.kind !== 'system');
   const lastAction = e && e.actorId !== myId && ['play', 'shield', 'counter', 'draw', 'eliminate'].includes(e.kind)
     ? { seatId: e.actorId, text: e.text, seq: e.seq }
     : null;
@@ -530,8 +531,9 @@ export function GameTable() {
         </div>
     </Stage>
     {/* Outside the Stage: its transformed box would clip a fixed full-screen layer. */}
-    <VictoryOverlay key={meta.phase === 'gameOver' ? 'over' : 'live'} meta={meta} seats={seats} winnerId={pub.winnerId} />
+    <VictoryOverlay key={meta.phase === 'gameOver' ? 'over' : 'live'} meta={meta} seats={seats} winnerId={pub.winnerId} timeUp={logArr.at(-1)?.text === WIN_TEXT.timeUp} />
     {winnerId && <Confetti key={winnerId} />}
+    {pub.gameEndsAt != null && <GameClock endsAt={pub.gameEndsAt} />}
     <AchievementToast onMine={cheer} />
 
     <CornerControls

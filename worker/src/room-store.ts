@@ -9,8 +9,10 @@ export interface RoomRecord extends Omit<RoomMeta, 'lateJoin' | 'myResult' | 'un
 export type SeatRecord = Omit<SeatRow, 'id'>;
 export interface ParticipantRecord { playerEntries: number }
 export interface ChatReport { targetUid: string; targetName: string; body: string; ts: number }
-/** Alarm due-times by purpose (idle, bot, turn, grace). The alarm is set to the earliest. */
+/** Alarm due-times by purpose (idle, clock, bot, turn, grace). The alarm is set to the earliest. */
 export type DueTimes = Record<string, number>;
+/** Clock of a timed game: when it ends, or what is left of it while paused. */
+export type GameClock = { endsAt: number } | { leftMs: number };
 /** Achievements the game with this seed unlocked, by uid. */
 export interface GameUnlocks { seed: string; byUid: Record<string, AchievementId[]> }
 
@@ -28,6 +30,7 @@ export const ROOM_KEYS = {
   chatRate: 'chatRate',
   reports: 'reports',
   statsRecorded: 'statsRecorded',
+  gameClock: 'gameClock',
   gameTally: 'gameTally',
   gameUnlocks: 'gameUnlocks',
 } as const;
@@ -71,6 +74,12 @@ export class RoomStore {
   /** Seed of the last game already sent to the leaderboard (each game is counted once). */
   statsRecorded(): string | undefined { return this.kv.get<string>(ROOM_KEYS.statsRecorded); }
   putStatsRecorded(seed: string): void { this.kv.put(ROOM_KEYS.statsRecorded, seed); }
+  /** Undefined for a game without a time limit. */
+  gameClock(): GameClock | undefined { return this.kv.get<GameClock>(ROOM_KEYS.gameClock); }
+  putGameClock(clock: GameClock | undefined): void {
+    if (clock === undefined) this.kv.delete(ROOM_KEYS.gameClock);
+    else this.kv.put(ROOM_KEYS.gameClock, clock);
+  }
   /** Achievement totals of the current game, updated by every game write. */
   gameTally(): GameTally | undefined { return this.kv.get<GameTally>(ROOM_KEYS.gameTally); }
   gameUnlocks(): GameUnlocks | undefined { return this.kv.get<GameUnlocks>(ROOM_KEYS.gameUnlocks); }
@@ -116,6 +125,7 @@ export class RoomStore {
 
   clearGame(): void {
     this.kv.delete(ROOM_KEYS.game);
+    this.kv.delete(ROOM_KEYS.gameClock);
     this.gameDirty = true;
   }
 }

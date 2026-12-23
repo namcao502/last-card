@@ -3,7 +3,7 @@ import type { RuleConfig } from '@last-card/engine';
 export type FieldType = 'number' | 'enum';
 export interface ConfigField {
   path: string; type: FieldType; label: string; help?: string;
-  min?: number; max?: number; options?: { value: string; label: string }[];
+  min?: number; max?: number; step?: number; options?: { value: string; label: string }[];
   group: 'Table' | 'Colored cards' | 'Black draws' | 'Math & defense' | 'Special cards' | 'Targeted cards';
 }
 
@@ -11,6 +11,7 @@ export const CONFIG_FIELDS: ConfigField[] = [
   { path: 'maxPlayers', type: 'number', label: 'Max players', min: 2, max: 10, group: 'Table' },
   { path: 'startingHandSize', type: 'number', label: 'Starting hand size', min: 1, max: 15, group: 'Table' },
   { path: 'colors', type: 'number', label: 'Colors (5 adds purple)', min: 4, max: 5, group: 'Table' },
+  { path: 'timeLimitMin', type: 'number', label: 'Time limit (minutes, 0 = none)', min: 0, max: 30, step: 5, group: 'Table' },
   // Colored deck counts (per color; times `colors`)
   { path: 'deck.numberPerColor', type: 'number', label: 'Numbers (each 0-10, per color)', min: 0, max: 4, group: 'Colored cards' },
   { path: 'deck.colorDraw2PerColor', type: 'number', label: 'Colored +2 (per color)', min: 0, max: 6, group: 'Colored cards' },

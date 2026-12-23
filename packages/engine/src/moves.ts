@@ -1,9 +1,9 @@
 import { isBlack, isDraw, cardName, cardPoints, type Card, type CardColor, type CardKind } from './cards';
-import { activePlayers, cardsLeft, nextActiveIndex, recycleTarget, type GameState, type PlayerState, type PlayerSeed, type PendingDraw } from './state';
+import { activePlayers, cardsLeft, nextActiveIndex, recycleTarget, WIN_TEXT, type GameState, type PlayerState, type PlayerSeed, type PendingDraw } from './state';
 import { isLeadPlayable } from './rules';
 import { needsColor } from './card-traits';
 import { EFFECTS, type EffectFn } from './effects';
-import { advance, eliminateIfOverloaded, logDetail, pushLog } from './turn-helpers';
+import { advance, eliminateIfOverloaded, logDetail, pushLog, seatName } from './turn-helpers';
 import { classifySet, type Combo } from './combos';
 import { createRng, shuffle } from './rng';
 import type { Move } from './types';
@@ -60,13 +60,13 @@ function checkEnd(s: GameState): GameState {
   const emptied = s.players.find(p => p.status === 'active' && p.hand.length === 0);
   if (emptied) {
     s.winnerId = emptied.id; s.phase = 'gameOver';
-    pushLog(s, { actorId: emptied.id, actorName: emptied.name, kind: 'win', text: 'wins!' });
+    pushLog(s, { actorId: emptied.id, actorName: emptied.name, kind: 'win', text: WIN_TEXT.emptied });
     return s;
   }
   const act = activePlayers(s);
   if (act.length === 1) {
     s.winnerId = act[0].id; s.phase = 'gameOver';
-    pushLog(s, { actorId: act[0].id, actorName: act[0].name, kind: 'win', text: 'is the last player standing!' });
+    pushLog(s, { actorId: act[0].id, actorName: act[0].name, kind: 'win', text: WIN_TEXT.lastStanding });
   }
   return s;
 }
@@ -76,19 +76,27 @@ function countEmptyPass(before: GameState, s: GameState, passed: boolean): GameS
   if (s.phase === 'gameOver' || before.phase === 'bombResponse') return s; // a bomb response is not a turn
   if (!passed || cardsLeft(before) !== 0) return { ...s, emptyPasses: 0 };
   const emptyPasses = (before.emptyPasses ?? 0) + 1;
-  return emptyPasses < activePlayers(s).length ? { ...s, emptyPasses } : endOnFewestCards(s);
+  return emptyPasses < activePlayers(s).length ? { ...s, emptyPasses } : endOnFewestCards(s, WIN_TEXT.deckOut);
 }
 
 /** Fewest cards, then fewest hand points, then the first to act from here. */
-function endOnFewestCards(s: GameState): GameState {
+function endOnFewestCards(s: GameState, text: string): GameState {
   const order: PlayerState[] = [];
-  let i = s.turnIndex;
+  let i = s.players[s.turnIndex].status === 'active' ? s.turnIndex : nextActiveIndex(s, s.turnIndex, 1);
   for (let k = activePlayers(s).length; k > 0; k--) { order.push(s.players[i]); i = nextActiveIndex(s, i, 1); }
   const points = (p: PlayerState): number => p.hand.reduce((sum, c) => sum + cardPoints(c), 0);
   const winner = order.sort((a, b) => a.hand.length - b.hand.length || points(a) - points(b))[0];
   s.winnerId = winner.id; s.phase = 'gameOver';
-  pushLog(s, { actorId: winner.id, actorName: winner.name, kind: 'win', text: 'wins with the fewest cards!' });
+  pushLog(s, { actorId: winner.id, actorName: winner.name, kind: 'win', text });
   return s;
+}
+
+/** RD24: time is up. Whatever is owed (stack, threat, bomb) is paid first, then the fewest cards win. */
+export function endOnTime(state: GameState): GameState {
+  if (state.phase === 'gameOver') return state;
+  let s = clone(state);
+  while (s.phase !== 'gameOver' && (s.pending || s.pendingUntil || s.phase === 'bombResponse')) s = resolveSkip(s);
+  return s.phase === 'gameOver' ? s : endOnFewestCards(s, WIN_TEXT.timeUp);
 }
 
 export function applyMove(state: GameState, move: Move): GameState {
@@ -137,7 +145,7 @@ function resolveDraw(s: GameState): GameState {
     const drawn = drawCards(s, p, total);
     pushLog(s, { actorId: p.id, actorName: p.name, kind: 'draw', text: `drew ${total}`, drawCount: total, stackId: s.chainId, cards: drawn });
     s.pending = null; s.colorLocked = false;
-    if (s.phase === 'duel') return endDuel(s);   // drawing ends a duel
+    if (s.phase === 'duel') return endDuel(s, p.id);   // drawing ends a duel
     advance(s, 1);
   } else if (s.drawnPlayable && s.drawnPlayable.playerId === p.id) {
     // Second draw this turn = keep the card just drawn and pass (no new card).
@@ -250,7 +258,7 @@ function applyPlay(s: GameState, move: Extract<Move, { type: 'play' }>): GameSta
       const drawn = drawCards(s, actor, s.pending.total);
       logDetail(s, actor, `/2 - drew ${s.pending.total}, stack cleared`, { stackId: s.chainId, cards: drawn });
       s.pending = null; s.colorLocked = false;
-      if (s.phase === 'duel') return endDuel(s);            // RD11: /2 resolves the stack -> duel ends
+      if (s.phase === 'duel') return endDuel(s, actor.id);  // RD11: /2 resolves the stack -> duel ends
       advance(s, 1);
     } else if (combo.lead.kind === 'reverseDraw') {        // RD13: extends the stack like a +draw, but flips direction
       s.pending.total += combo.lead.value ?? 0;
@@ -293,8 +301,11 @@ function applyPlay(s: GameState, move: Extract<Move, { type: 'play' }>): GameSta
   return checkEnd(s);
 }
 
-function endDuel(s: GameState): GameState {
-  const challengerIdx = s.players.findIndex(p => p.id === s.duel!.challengerId);
+function endDuel(s: GameState, loserId: string): GameState {
+  const { challengerId, opponentId } = s.duel!;
+  const winner = s.players.find(p => p.id === (loserId === challengerId ? opponentId : challengerId))!;
+  pushLog(s, { actorId: winner.id, actorName: winner.name, kind: 'system', text: `won the duel against ${seatName(s, loserId)}` });
+  const challengerIdx = s.players.findIndex(p => p.id === challengerId);
   s.phase = 'playing'; s.duel = null; s.pending = null; s.colorLocked = false;
   s.turnIndex = challengerIdx;
   advance(s, 1);                                            // pass to the player after the challenger
@@ -386,7 +397,7 @@ function resolveSkip(state: GameState): GameState {
     return resolveBombResponse(s, { type: 'draw', playerId: s.bombResponse.pending[0] });
   if (s.pendingUntil) return resolveDrawUntil(s);    // accept a draw-until-color threat
   if (s.pending) return resolveDraw(s);              // absorb the forced stack (ends a duel if mid-duel)
-  if (s.phase === 'duel') return endDuel(s);         // no stack: just exit the duel
+  if (s.phase === 'duel') return endDuel(s, s.duel!.activeId); // no stack: just exit the duel
   const skipped = s.players[s.turnIndex];
   advance(s, 1);
   pushLog(s, { actorId: skipped.id, actorName: skipped.name, kind: 'skip', text: 'was skipped' });
@@ -410,7 +421,7 @@ export function forfeit(state: GameState, playerId: string): GameState {
     return s.bombResponse.pending.length > 0 ? checkEnd(s) : finishBomb(s);
   }
   if (s.phase === 'duel' && s.duel && (s.duel.challengerId === playerId || s.duel.opponentId === playerId))
-    return endDuel(s);                                // a duelist left -> back to normal play
+    return endDuel(s, playerId);                      // a duelist left -> back to normal play
   if (s.players[s.turnIndex]?.id === playerId) {      // it was their normal turn
     s.pending = null; s.colorLocked = false;          // any stack aimed at them dissipates
     advance(s, 1);
@@ -422,13 +433,13 @@ export function forfeit(state: GameState, playerId: string): GameState {
  * Add a player to a live game, or reactivate an out player (reconnect). New
  * players are APPENDED so existing turnIndex stays valid, and are dealt a
  * starting hand. A reactivated player keeps their hand (topped up if empty).
- * Active existing players are a no-op.
+ * Active existing players are a no-op, and so are knocked-out ones (RD20: out until the next game).
  */
 export function seatPlayer(state: GameState, seed: PlayerSeed): GameState {
   const s = clone(state);
   const existing = s.players.find(p => p.id === seed.id);
   if (existing) {
-    if (existing.status === 'out') {
+    if (existing.status === 'out' && !existing.knockedOut) {
       existing.status = 'active';
       if (existing.hand.length === 0) drawCards(s, existing, s.config.startingHandSize);
       pushLog(s, { actorId: existing.id, actorName: existing.name, kind: 'system', text: 'rejoined' });
@@ -442,6 +453,18 @@ export function seatPlayer(state: GameState, seed: PlayerSeed): GameState {
   return s;
 }
 
+/** Drop an out player's old entry (their hand goes under the discard pile), so an id is never at the table twice. */
+function withoutPlayer(state: GameState, id: string): GameState {
+  const s = clone(state);
+  const gone = s.players.find(p => p.id === id);
+  if (!gone) return s;
+  const onTurn = s.players[s.turnIndex];
+  s.discardPile.unshift(...gone.hand);
+  s.players = s.players.filter(p => p !== gone);
+  s.turnIndex = Math.max(0, s.players.indexOf(onTurn));
+  return s;
+}
+
 /**
  * A human takes over an active bot's seat mid-game: same hand and turn position, every id reference remapped.
  * Returns the input unchanged when `botId` is not an active bot.
@@ -449,7 +472,7 @@ export function seatPlayer(state: GameState, seed: PlayerSeed): GameState {
 export function takeOverSeat(state: GameState, botId: string, seed: PlayerSeed): GameState {
   const bot = state.players.find((p) => p.id === botId);
   if (!bot || !bot.isBot || bot.status !== 'active') return state;
-  const s = clone(state);
+  const s = withoutPlayer(state, seed.id);
   const swap = (id: string): string => (id === botId ? seed.id : id);
   s.players = s.players.map((p) => (p.id === botId ? { ...p, id: seed.id, name: seed.name, isBot: false, connected: true } : p));
   if (s.duel) s.duel = { challengerId: swap(s.duel.challengerId), opponentId: swap(s.duel.opponentId), activeId: swap(s.duel.activeId) };

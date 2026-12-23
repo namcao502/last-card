@@ -7,6 +7,7 @@ export const ACHIEVEMENT_IDS = [
   'firstGame', 'regular', 'veteran',
   'firstWin', 'ace', 'legend', 'streak', 'lastStanding',
   'comeback', 'ironSkin', 'bigPlay', 'shieldMaster',
+  'fiveColors', 'deckOut', 'bombBlock', 'duelist', 'bigTable',
   'overload', 'collector',
 ] as const;
 export type AchievementId = (typeof ACHIEVEMENT_IDS)[number];

@@ -20,6 +20,8 @@ describe('logText', () => {
     [{ kind: 'draw', text: 'took 8 back from the bomb' }, 'bị dội bom, rút 8 lá'],
     [{ kind: 'shield', text: 'shielded the bomb' }, 'giơ Khiên chặn bom'],
     [{ kind: 'eliminate', text: 'overloaded (31) and is out' }, 'quá tải (31 lá), bị loại'],
+    [{ kind: 'win', text: 'wins on time with the fewest cards!' }, 'thắng vì hết giờ và còn ít bài nhất!'],
+    [{ kind: 'system', text: 'won the duel against Bo' }, 'thắng tay đôi với Bo'],
     [{ kind: 'system', detail: true, text: 'Bo must draw until red' }, 'Bo phải rút tới khi ra Đỏ'],
     [{ kind: 'system', detail: true, text: '/2 - drew 3, stack cleared' }, '/2: rút 3 lá, xoá bài phạt'],
     [{ kind: 'system', detail: true, text: 'x2 - draw stack is now 8 (black)' }, 'x2: bài phạt lên 8'],

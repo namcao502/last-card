@@ -320,7 +320,7 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
   it cannot be your second-to-last card either, and a recycled minus cannot dump your hand to zero. End
   the game on a **colored** card (number, colored +draw, Play again, Skip, or Minus).
 - **Hand overload.** If your hand ever grows past **30 cards** (from drawing a stack, Steal, Gift, Bomb,
-  or Draw-until-color), you are **eliminated** and become a spectator. Your whole hand goes
+  or Draw-until-color), you are **eliminated** and become a spectator until the next game. Your whole hand goes
   under the discard pile and comes back into play with the next reshuffle.
 
 ---
@@ -331,6 +331,8 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
   legal card or draw instead.
 - **Running out of draw cards.** When the draw pile is empty, all discarded cards except the one on top
   are shuffled back into a new draw pile.
+- **Time limit (optional).** The host can set a time limit for the room. When time is up, any draw stack, threat or bomb
+  still open is paid, then the player with the **fewest cards** wins (then the lowest points).
 - **No cards left at all.** When every card is in a hand except the top discard, drawing does nothing: it is a
   pass. If everyone passes in a row (one full round without a card played), the game ends and the **fewest cards**
   win; a tie goes to the lowest hand points, then to whoever would act first. The table warns when 10 cards or

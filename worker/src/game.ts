@@ -1,11 +1,11 @@
 // Game actions and turn driving (bots, timeouts, offline grace).
 import {
-  activeId, applyMove, botChooseMove, createGame, forfeit, isMoveLegal, parseMove, redactFor, skipTurn, topCard,
+  activeId, applyMove, botChooseMove, createGame, endOnTime, forfeit, isMoveLegal, parseMove, redactFor, skipTurn, topCard,
   type GameState, type Move,
 } from '@last-card/engine';
 import type { Peek, PublicState, WorkerErrorCode } from '@last-card/protocol';
 import { ActionError } from './action-error';
-import type { RoomStore } from './room-store';
+import type { GameClock, RoomStore } from './room-store';
 
 export const ACTIONABLE: ReadonlySet<string> = new Set(['playing', 'duel', 'bombResponse']);
 /** A player has this long to act before the safe default (draw) is applied for them. */
@@ -18,15 +18,21 @@ export const DISCONNECT_MS = 30_000;
 /** History entries sent to clients; the full log stays in the stored game. */
 const PROJECTED_LOG = 40;
 
-/** The redacted public view (no players / hands) plus the turn deadline and `rev` (eventSeq). */
-export function publicState(game: GameState, turnDeadline: number | null): PublicState {
+/** When the running game ends on time, or null: no limit, paused, or not in play. */
+export function gameEndsAt(store: RoomStore): number | null {
+  const clock = store.gameClock();
+  return clock && 'endsAt' in clock && ACTIONABLE.has(store.game()?.phase ?? '') ? clock.endsAt : null;
+}
+
+/** The redacted public view (no players / hands) plus the deadlines and `rev` (eventSeq). */
+export function publicState(game: GameState, turnDeadline: number | null, endsAt: number | null = null): PublicState {
   const v = redactFor(game, null);
   return {
     phase: v.phase, discardTop: v.discardTop, recycleCopies: v.recycleCopies, currentColor: v.currentColor,
     colorLocked: v.colorLocked, turnId: v.turnId, direction: v.direction, pending: v.pending, pendingUntil: v.pendingUntil,
     duel: v.duel, bombResponse: v.bombResponse, goAgain: v.goAgain, drawnPlayable: v.drawnPlayable, drawCount: v.drawCount,
     cardsLeft: v.cardsLeft, passesLeft: v.passesLeft,
-    winnerId: v.winnerId, log: v.log.slice(-PROJECTED_LOG), turnDeadline, rev: game.eventSeq,
+    winnerId: v.winnerId, log: v.log.slice(-PROJECTED_LOG), turnDeadline, gameEndsAt: endsAt, rev: game.eventSeq,
   };
 }
 
@@ -49,6 +55,8 @@ export function startGame(store: RoomStore, uid: string, seed: string, now: numb
   // A pause left over from a game that ended while paused must not block the new one.
   store.putMeta({ ...meta, paused: false });
   store.putGame(createGame(ordered.map((s) => ({ id: s.id, name: s.name, isBot: s.isBot })), meta.config, seed));
+  const limitMs = (meta.config.timeLimitMin ?? 0) * 60_000; // missing on rooms created before the option
+  store.putGameClock(limitMs > 0 ? { endsAt: now + limitMs } : undefined);
   // Like the old presence seed: an absent human gets the full reconnect grace, not an instant forfeit.
   const humans = ordered.filter((s) => !s.isBot).map((s) => [s.id, now] as const);
   store.putLastSeen({ ...store.lastSeen(), ...Object.fromEntries(humans) });
@@ -77,18 +85,22 @@ export function submitMove(store: RoomStore, uid: string, raw: unknown): Peek | 
   return target ? { targetId: target.id, cards: target.hand } : null;
 }
 
-export function pauseGame(store: RoomStore, uid: string): void {
+export function pauseGame(store: RoomStore, uid: string, now: number): void {
   const meta = hostMeta(store, uid, 'Only the host may pause', 'onlyHostPause');
   if (!ACTIONABLE.has(meta.phase)) throw new ActionError('No game in progress', 'noGameInProgress');
   store.putMeta({ ...meta, paused: true });
+  const clock = store.gameClock();
+  if (clock && 'endsAt' in clock) store.putGameClock({ leftMs: Math.max(0, clock.endsAt - now) });
   store.markGameDirty(); // re-plan: a paused room has no deadline and no timers
 }
 
 /** False when not paused (no-op). Re-planning restamps a fresh deadline and re-arms the driver. */
-export function resumeGame(store: RoomStore, uid: string): boolean {
+export function resumeGame(store: RoomStore, uid: string, now: number): boolean {
   const meta = hostMeta(store, uid, 'Only the host may resume', 'onlyHostResume');
   if (meta.paused !== true) return false;
   store.putMeta({ ...meta, paused: false });
+  const clock: GameClock | undefined = store.gameClock();
+  if (clock && 'leftMs' in clock) store.putGameClock({ endsAt: now + clock.leftMs });
   store.markGameDirty();
   return true;
 }
@@ -133,6 +145,13 @@ export function botStep(store: RoomStore): boolean {
     move = { type: 'draw', playerId: actor.id };
   }
   return applyIfLegal(store, game, move);
+}
+
+/** The game's time limit passed (RD24): the fewest cards win. */
+export function timeUpStep(store: RoomStore): boolean {
+  if (gameEndsAt(store) === null) return false;
+  store.applyGame(endOnTime);
+  return true;
 }
 
 /** Turn deadline passed for an online human: apply the safe default (draw), as forceTimeout did. */

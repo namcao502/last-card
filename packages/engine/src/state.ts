@@ -10,12 +10,22 @@ export interface PlayerState {
   id: string; name: string; isBot: boolean; connected: boolean;
   status: 'active' | 'out';
   hand: Card[];
+  /** Overloaded (RD20): out for the rest of this game, unlike a player who left. */
+  knockedOut?: true;
 }
 export interface PendingDraw { total: number; topValue: number; source: 'colorDraw' | 'blackDraw' }
 /** A draw-until-color threat awaiting the next player's response (bounce or accept). */
 export interface PendingUntil { color: CardColor }
 export interface DuelState { challengerId: string; opponentId: string; activeId: string }
 export interface BombResponse { bomberId: string; pending: string[]; bomberDraw: number; endColor: CardColor }
+
+/** Log text of each way to win; the Worker and the client tell them apart by it. */
+export const WIN_TEXT = {
+  emptied: 'wins!',
+  lastStanding: 'is the last player standing!',
+  deckOut: 'wins with the fewest cards!',
+  timeUp: 'wins on time with the fewest cards!',
+} as const;
 
 /** One entry in the game history. `text` is a verb phrase WITHOUT the actor name (the UI prefixes it). */
 export interface LogEntry {

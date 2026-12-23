@@ -5,7 +5,7 @@ import { nextTally, type GameTally } from './achievements';
 
 /** Stored meta: the client-facing RoomMeta plus server-only fields. */
 /** Stored meta: `lateJoin` is optional because rooms created before it existed lack it (read as on). */
-export interface RoomRecord extends Omit<RoomMeta, 'lateJoin' | 'myResult' | 'myUnlocked'> { createdAt: number; seatCounter: number; lateJoin?: boolean }
+export interface RoomRecord extends Omit<RoomMeta, 'lateJoin' | 'myResult' | 'unlocked'> { createdAt: number; seatCounter: number; lateJoin?: boolean }
 export type SeatRecord = Omit<SeatRow, 'id'>;
 export interface ParticipantRecord { playerEntries: number }
 export interface ChatReport { targetUid: string; targetName: string; body: string; ts: number }
@@ -74,7 +74,14 @@ export class RoomStore {
   /** Achievement totals of the current game, updated by every game write. */
   gameTally(): GameTally | undefined { return this.kv.get<GameTally>(ROOM_KEYS.gameTally); }
   gameUnlocks(): GameUnlocks | undefined { return this.kv.get<GameUnlocks>(ROOM_KEYS.gameUnlocks); }
-  putGameUnlocks(unlocks: GameUnlocks): void { this.kv.put(ROOM_KEYS.gameUnlocks, unlocks); }
+  /** Add unlocks of the game with this seed; dropped when that game is gone (new game, room deleted) meanwhile. */
+  addGameUnlocks(seed: string, added: Record<string, AchievementId[]>): void {
+    if (this.game()?.seed !== seed) return;
+    const stored = this.gameUnlocks();
+    const before = stored?.seed === seed ? stored.byUid : {};
+    const byUid = Object.fromEntries(Object.entries(added).map(([uid, ids]) => [uid, [...(before[uid] ?? []), ...ids]]));
+    this.kv.put(ROOM_KEYS.gameUnlocks, { seed, byUid: { ...before, ...byUid } } satisfies GameUnlocks);
+  }
   due(): DueTimes { return this.kv.get<DueTimes>(ROOM_KEYS.due) ?? {}; }
 
   putMeta(meta: RoomRecord): void { this.kv.put(ROOM_KEYS.meta, meta); }

@@ -52,6 +52,23 @@ describe('VictoryOverlay', () => {
     expect(host.querySelector('[data-testid="result-stats"]')?.textContent).toContain('at least two people');
   });
 
+  it('VictoryOverlay_Unlocks_MineLargeAndEveryonesUnderTheirName', () => {
+    const view: RoomMeta = { ...meta, unlocked: { me: ['firstWin'], gil: ['overload', 'bigPlay'] } };
+    const both = [...seats, { ...seats[0], id: 'gil', name: 'Gil', handCount: 3 }];
+    act(() => root.render(
+      <LanguageProvider initialLocale="en">
+        <GameSourceContext.Provider value={{ myId: 'me', roundEnd: { primaryLabel: 'Back', onPrimary: vi.fn(), onHome: vi.fn() } } as unknown as GameSourceValue}>
+          <VictoryOverlay meta={view} seats={both} winnerId="me" />
+        </GameSourceContext.Provider>
+      </LanguageProvider>,
+    ));
+    const mine = host.querySelector('[data-testid="unlocked-achievements"]')?.textContent;
+    expect(mine).toContain('Opening win');
+    expect(mine).not.toContain('Overloaded');
+    expect(Array.from(host.querySelectorAll('[data-testid="standing-unlocked"]')).map((e) => e.textContent))
+      .toEqual(['Unlocked: Opening win', 'Unlocked: Overloaded, Big play']);
+  });
+
   it('VictoryOverlay_Practice_NoLeaderboardLine', () => {
     render({ primaryLabel: 'Play again', onPrimary: vi.fn(), onHome: vi.fn() });
     expect(host.querySelector('[data-testid="result-stats"]')).toBeNull();

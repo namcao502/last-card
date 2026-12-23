@@ -1,7 +1,7 @@
 // Singleton directory: allocates room codes and keeps the public lobby list.
 import { DurableObject } from 'cloudflare:workers';
 import { CARD_BACK_REWARDS, profileSchema, type AchievementId, type AchievementsResponse, type LeaderboardEntry, type LobbyRoom, type MyStatsResponse, type Profile, type ServerErrorCode } from '@last-card/protocol';
-import { achievementProgress, addGame, EMPTY_PROGRESS, type PlayerProgress } from './achievements';
+import { achievementProgress, addGame, EMPTY_PROGRESS, LIVE_ACHIEVEMENTS, type GameFacts, type PlayerProgress } from './achievements';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
 import type { RecordedGameRow } from './stats';
 
@@ -15,6 +15,11 @@ export const LEADERBOARD_SIZE = 50;
 
 function genCode(): string {
   return Array.from({ length: 4 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join('');
+}
+
+/** Unlocks per player, without the players who unlocked nothing. */
+function byUid(entries: Array<[string, AchievementId[]]>): Record<string, AchievementId[]> {
+  return Object.fromEntries(entries.filter(([, ids]) => ids.length !== 0));
 }
 
 export type AllocateResult = { ok: true; code: string } | { ok: false; status: number; error: string; code: ServerErrorCode };
@@ -71,7 +76,7 @@ export class DirectoryDO extends DurableObject<Env> {
       .map((row) => JSON.parse(row.entry) as LobbyRoom);
   }
 
-  /** Add one finished game to each player's record (name and photo follow it); returns the new unlocks by uid. */
+  /** Add one finished game to each player's record (name and photo follow it); returns who unlocked what. */
   recordGame(rows: RecordedGameRow[]): Record<string, AchievementId[]> {
     const now = Date.now();
     for (const r of rows) {
@@ -83,7 +88,19 @@ export class DirectoryDO extends DurableObject<Env> {
       this.sql.exec('INSERT OR REPLACE INTO player_progress (uid, data) VALUES (?, ?)',
         r.uid, JSON.stringify(addGame(this.progress(r.uid), r.won, r.facts)));
     }
-    return Object.fromEntries(rows.map((r) => [r.uid, this.unlockReached(r.uid, now)]));
+    return byUid(rows.map((r) => [r.uid, this.unlockReached(r.uid, now)]));
+  }
+
+  /**
+   * Unlock what a game in progress already completes, on top of the saved totals; returns who unlocked what.
+   * The game itself is added by `recordGame` when it ends.
+   */
+  unlockLive(rows: Array<{ uid: string; facts: GameFacts }>): Record<string, AchievementId[]> {
+    const now = Date.now();
+    return byUid(rows.map(({ uid, facts }) => {
+      const status = this.achievementStatus(uid, addGame(this.progress(uid), false, facts));
+      return [uid, this.unlockReached(uid, now, status.filter((a) => LIVE_ACHIEVEMENTS.has(a.id)))];
+    }));
   }
 
   /** Every achievement of one account. Unlocks on read too, so games from before achievements existed count. */
@@ -114,9 +131,9 @@ export class DirectoryDO extends DurableObject<Env> {
   }
 
   /** Save every achievement at its goal that is not saved yet, and return those. */
-  private unlockReached(uid: string, now: number): AchievementId[] {
+  private unlockReached(uid: string, now: number, status = this.achievementStatus(uid)): AchievementId[] {
     const have = this.unlockTimes(uid);
-    const reached = this.achievementStatus(uid).filter((a) => a.value >= a.goal && !have.has(a.id)).map((a) => a.id);
+    const reached = status.filter((a) => a.value >= a.goal && !have.has(a.id)).map((a) => a.id);
     for (const id of reached) this.sql.exec('INSERT INTO player_achievement (uid, id, unlocked_at) VALUES (?, ?, ?)', uid, id, now);
     return reached;
   }
@@ -126,9 +143,9 @@ export class DirectoryDO extends DurableObject<Env> {
       .toArray().map((r) => [r.id, r.unlocked_at]));
   }
 
-  private achievementStatus(uid: string): ReturnType<typeof achievementProgress> {
+  private achievementStatus(uid: string, progress = this.progress(uid)): ReturnType<typeof achievementProgress> {
     const stats = this.sql.exec<{ games: number; wins: number }>('SELECT games, wins FROM player_stats WHERE uid = ?', uid).toArray()[0];
-    return achievementProgress({ ...this.progress(uid), games: stats?.games ?? 0, wins: stats?.wins ?? 0 });
+    return achievementProgress({ ...progress, games: stats?.games ?? 0, wins: stats?.wins ?? 0 });
   }
 
   /** Stored totals; the spread fills fields added after a row was written. */

@@ -102,6 +102,14 @@ export function addGame(p: PlayerProgress, won: boolean, f: GameFacts): PlayerPr
   };
 }
 
+/** Achievements a move can complete before the game ends; the others need its result. */
+export const LIVE_ACHIEVEMENTS: ReadonlySet<AchievementId> = new Set(['bigPlay', 'shieldMaster', 'overload', 'collector']);
+
+/** Changes when a player's facts may complete another live achievement, so the room asks only then. */
+export function liveSignature(f: GameFacts): string {
+  return [f.biggestPlay, f.blocks, f.kinds.length, f.overloaded].join('/');
+}
+
 export interface PlayerTotals extends PlayerProgress { games: number; wins: number }
 interface Rule { goal: number; value: (t: PlayerTotals) => number }
 

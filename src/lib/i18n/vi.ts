@@ -44,6 +44,8 @@ export const vi: Dict = {
     unlockedOn: (date: string) => `Mở khóa ${date}`,
     error: 'Không tải được thành tựu. Thử lại sau giây lát.',
     newlyUnlocked: 'Mở khóa thành tựu',
+    standing: (names: string) => `Mở khóa: ${names}`,
+    playerUnlocked: (player: string) => `${player} vừa mở khóa`,
     reward: (cardBack: string) => `Thưởng: mặt sau lá bài ${cardBack}`,
     showBadge: 'Hiện cạnh tên',
     badgeShown: 'Đang hiện cạnh tên',

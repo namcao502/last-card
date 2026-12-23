@@ -87,7 +87,8 @@ bundle them directly; there is no build step for either package.
 
 Clients send `{type:'hello', token}` first, then `{type:'action', id, action, args}`; the Worker answers each
 with `{type:'result', id, ok, error?}`. State is pushed as `{type:'state'}` (redacted `PublicView` + the
-caller's own hand), chat as `{type:'chat'}`, and the Eye reveal as `{type:'peek'}` to the peeker only. The
+caller's own hand), chat as `{type:'chat'}`, the Eye reveal as `{type:'peek'}` to the peeker only, and
+mid-game achievements as `{type:'unlocked'}` to the whole room. The
 authoritative `GameState` and every hand stay in the room DO; the projection per socket is what leaves it.
 Join returns ok before the state push, and non-members get no "game started" push.
 

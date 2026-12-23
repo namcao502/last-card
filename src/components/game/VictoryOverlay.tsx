@@ -19,13 +19,14 @@ interface VictoryOverlayProps {
 /** End-of-game screen: winner, everyone's remaining cards, and the primary (back to lobby / again) button. */
 export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
   const t = useT();
-  const { roundEnd } = useGameSource();
+  const { roundEnd, myId } = useGameSource();
   const [busy, setBusy] = useState(false);
 
   if (meta.phase !== 'gameOver') return null;
 
   const winner = seats.find((s) => s.id === winnerId);
   const standings = [...seats].sort((a, b) => a.handCount - b.handCount);
+  const myUnlocked = meta.unlocked?.[myId];
   const newGame = roundEnd.newGame;
   const startNewGame = async () => {
     if (!newGame) return;
@@ -83,12 +84,13 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
           )}
 
           {meta.myResult && <ResultStats result={meta.myResult} />}
-          {meta.myUnlocked && <UnlockedAchievements ids={meta.myUnlocked} />}
+          {myUnlocked && <UnlockedAchievements ids={myUnlocked} />}
 
           <p className="mt-5 self-start font-heading text-xs font-bold uppercase tracking-[0.12em] text-lc-ink/60">{t.roundEnd.results}</p>
           <ol className="mt-1.5 flex w-full flex-col gap-1">
             {standings.map((s, i) => {
               const isWinner = s.id === winnerId;
+              const unlocked = meta.unlocked?.[s.id];
               return (
                 <li
                   key={s.id}
@@ -96,9 +98,16 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
                 >
                   <span className="w-5 text-center font-heading text-lg font-black tabular-nums text-lc-ink/60">{i + 1}</span>
                   <PlayerAvatar id={s.id} name={s.name} photoUrl={s.photoUrl} className="h-9 w-9 border-2 border-lc-ink/15" />
-                  <span className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold">
-                    <span className="truncate">{s.name}</span>
-                    {s.badge && <PlayerBadge id={s.badge} />}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5 font-semibold">
+                      <span className="truncate">{s.name}</span>
+                      {s.badge && <PlayerBadge id={s.badge} />}
+                    </span>
+                    {unlocked && (
+                      <span data-testid="standing-unlocked" className="block text-xs text-lc-ink/70">
+                        {t.achievements.standing(unlocked.map((id) => t.achievements.items[id].name).join(', '))}
+                      </span>
+                    )}
                   </span>
                   <span className={`text-sm font-semibold tabular-nums ${s.status === 'out' ? 'text-lc-red' : 'text-lc-ink/70'}`}>
                     {s.status === 'out' ? t.roundEnd.out : t.roundEnd.cards(s.handCount)}

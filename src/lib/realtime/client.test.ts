@@ -68,12 +68,16 @@ describe('RoomConnection', () => {
     conn.on('state', (s) => states.push(s));
     conn.on('chat', (m) => chats.push(m));
     conn.on('peek', (p) => peeks.push(p));
+    const unlocks: unknown[] = [];
+    conn.on('unlocked', (u) => unlocks.push(u));
     last().open();
     await flush();
     const msg = { id: 'm1', uid: 'u', name: 'N', kind: 'text', body: 'hi', ts: 1 };
     last().receive({ type: 'chat', messages: [msg] });
     last().receive(STATE);
     last().receive({ type: 'peek', targetId: 'bot', cards: [] });
+    last().receive({ type: 'unlocked', uid: 'u', ids: ['bigPlay'] });
+    expect(unlocks).toEqual([{ type: 'unlocked', uid: 'u', ids: ['bigPlay'] }]);
     expect(states).toHaveLength(1);
     expect(chats).toEqual([[msg]]);
     expect(peeks).toEqual([{ targetId: 'bot', cards: [] }]);

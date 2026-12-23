@@ -457,6 +457,8 @@ export function GameTable() {
       <Tray
         pile={pileView}
         drawCount={pub.drawCount}
+        cardsLeft={pub.cardsLeft}
+        passesLeft={pub.winnerId ? null : pub.passesLeft}
         pendingTotal={pub.pending ? pub.pending.total : null}
         currentColor={pub.currentColor}
         canDraw={myTurn && !eliminated && !pendingPlay}

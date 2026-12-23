@@ -1,5 +1,5 @@
-import { isBlack, isDraw, cardName, type Card, type CardColor, type CardKind } from './cards';
-import { activePlayers, recycleTarget, type GameState, type PlayerState, type PlayerSeed, type PendingDraw } from './state';
+import { isBlack, isDraw, cardName, cardPoints, type Card, type CardColor, type CardKind } from './cards';
+import { activePlayers, cardsLeft, nextActiveIndex, recycleTarget, type GameState, type PlayerState, type PlayerSeed, type PendingDraw } from './state';
 import { isLeadPlayable } from './rules';
 import { needsColor } from './card-traits';
 import { EFFECTS, type EffectFn } from './effects';
@@ -71,7 +71,31 @@ function checkEnd(s: GameState): GameState {
   return s;
 }
 
+/** RD23: with nothing left to draw, a full round of passes ends the game; the fewest cards win. */
+function countEmptyPass(before: GameState, s: GameState, passed: boolean): GameState {
+  if (s.phase === 'gameOver' || before.phase === 'bombResponse') return s; // a bomb response is not a turn
+  if (!passed || cardsLeft(before) !== 0) return { ...s, emptyPasses: 0 };
+  const emptyPasses = (before.emptyPasses ?? 0) + 1;
+  return emptyPasses < activePlayers(s).length ? { ...s, emptyPasses } : endOnFewestCards(s);
+}
+
+/** Fewest cards, then fewest hand points, then the first to act from here. */
+function endOnFewestCards(s: GameState): GameState {
+  const order: PlayerState[] = [];
+  let i = s.turnIndex;
+  for (let k = activePlayers(s).length; k > 0; k--) { order.push(s.players[i]); i = nextActiveIndex(s, i, 1); }
+  const points = (p: PlayerState): number => p.hand.reduce((sum, c) => sum + cardPoints(c), 0);
+  const winner = order.sort((a, b) => a.hand.length - b.hand.length || points(a) - points(b))[0];
+  s.winnerId = winner.id; s.phase = 'gameOver';
+  pushLog(s, { actorId: winner.id, actorName: winner.name, kind: 'win', text: 'wins with the fewest cards!' });
+  return s;
+}
+
 export function applyMove(state: GameState, move: Move): GameState {
+  return countEmptyPass(state, resolveMove(state, move), move.type === 'draw');
+}
+
+function resolveMove(state: GameState, move: Move): GameState {
   const s = clone(state);
   if (s.phase === 'bombResponse') return resolveBombResponse(s, move); // each hit player responds in turn
   switch (move.type) {
@@ -353,6 +377,10 @@ function applyRecycle(s: GameState, move: Extract<Move, { type: 'play' }>): void
  * duel is exited. A plain turn is simply skipped with no penalty.
  */
 export function skipTurn(state: GameState): GameState {
+  return countEmptyPass(state, resolveSkip(state), true);
+}
+
+function resolveSkip(state: GameState): GameState {
   const s = clone(state);
   if (s.phase === 'bombResponse' && s.bombResponse)
     return resolveBombResponse(s, { type: 'draw', playerId: s.bombResponse.pending[0] });

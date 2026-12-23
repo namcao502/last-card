@@ -69,6 +69,19 @@ describe('VictoryOverlay', () => {
       .toEqual(['Unlocked: Opening win', 'Unlocked: Overloaded, Big play']);
   });
 
+  it('VictoryOverlay_DeckRanOut_SaysFewestCardsAndPutsTheWinnerFirstOnATie', () => {
+    const table = [{ ...seats[0], id: 'gil', name: 'Gil', handCount: 4 }, { ...seats[0], handCount: 4 }];
+    act(() => root.render(
+      <LanguageProvider initialLocale="en">
+        <GameSourceContext.Provider value={{ roundEnd: { primaryLabel: 'Back', onPrimary: vi.fn(), onHome: vi.fn() } } as unknown as GameSourceValue}>
+          <VictoryOverlay meta={meta} seats={table} winnerId="me" />
+        </GameSourceContext.Provider>
+      </LanguageProvider>,
+    ));
+    expect(host.textContent).toContain('fewest cards wins');
+    expect(host.querySelector('ol li')?.textContent).toContain('Me');
+  });
+
   it('VictoryOverlay_KnockedOutPlayer_RanksLast', () => {
     const table = [
       { ...seats[0], id: 'out', name: 'Out', handCount: 0, status: 'out' as const },

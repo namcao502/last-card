@@ -49,6 +49,8 @@ export interface GameState {
   goAgain: boolean;
   drawnPlayable: { playerId: string; cardId: string } | null; // a card just drawn that may be played, or kept by drawing again
   winnerId: string | null;
+  /** Turns in a row passed with nothing left to draw (absent on games stored before the rule = 0). */
+  emptyPasses?: number;
   seed: string;
   log: LogEntry[];
   chainId: number;        // bumped each time a draw stack opens; ties chain entries together
@@ -94,6 +96,8 @@ export function recycleTarget(discardPile: Card[]): { card: Card; index: number 
   return j >= 0 ? { card: discardPile[j], index: j } : null;
 }
 export const currentPlayer = (s: GameState): PlayerState => s.players[s.turnIndex];
+/** Cards that can still be drawn: the draw pile plus what a reshuffle returns (all discards but the top). */
+export const cardsLeft = (s: GameState): number => s.drawPile.length + Math.max(0, s.discardPile.length - 1);
 export const activePlayers = (s: GameState): PlayerState[] => s.players.filter(p => p.status === 'active');
 
 /** The id of the player who must act now, accounting for the duel / bomb sub-phases:

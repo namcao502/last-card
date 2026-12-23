@@ -274,6 +274,8 @@ export const vi: Dict = {
       bombOptions: 'BỐC 4 / KHIÊN / PHẢN',
       waiting: (name: string) => `${name} đang đánh...`,
     },
+    deckLow: (n: number) => `Sắp hết bài: còn ${n} lá`,
+    deckOut: (turns: number) => `Hết bài để bốc! Thêm ${turns} lượt liền không ai đánh thì người ít bài nhất thắng`,
     notice: {
       close: 'Đóng',
       eliminatedTitle: 'Bạn bị loại',
@@ -368,6 +370,7 @@ export const vi: Dict = {
     overloaded: (n: string) => `quá tải (${n} lá), bị loại`,
     wins: 'thắng!',
     lastStanding: 'là người cuối cùng trụ lại!',
+    fewestCards: 'thắng vì còn ít bài nhất!',
     joined: 'vào bàn',
     left: 'rời bàn',
     rejoined: 'quay lại bàn',
@@ -405,6 +408,7 @@ export const vi: Dict = {
     results: 'Kết quả',
     emptiedHand: 'Đánh hết bài trước tiên',
     lastStanding: 'Người cuối cùng trụ lại',
+    fewestCards: 'Hết bài để bốc: ai ít bài nhất thắng',
     out: 'bị loại',
     cards: (n: number) => `${n} lá`,
     statsWon: '+1 trận thắng trên bảng xếp hạng',
@@ -702,7 +706,7 @@ export const vi: Dict = {
       overloadName: 'Bị loại vì quá tải',
       overloadDesc: 'Quá 30 lá là bị loại và chuyển sang xem (vẫn chat được). Bài trên tay được trả xuống dưới chồng bài đã đánh.',
       winningName: 'Chiến thắng',
-      winningDesc: 'Ai hết bài trước thì thắng, hoặc là người cuối cùng còn trong ván.',
+      winningDesc: 'Ai hết bài trước thì thắng, hoặc là người cuối cùng còn trong ván. Hết bài để bốc mà cả bàn liên tiếp không ai đánh thì người ít bài nhất thắng (bằng nhau thì tính điểm thấp hơn).',
     },
   },
   cards: {

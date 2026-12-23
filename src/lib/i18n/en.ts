@@ -286,6 +286,8 @@ export const en = {
       bombOptions: 'DRAW 4 / SHIELD / COUNTER',
       waiting: (name: string) => `${name} is playing...`,
     },
+    deckLow: (n: number) => `Deck almost out: ${n} left`,
+    deckOut: (turns: number) => `No cards left! ${turns} more ${turns === 1 ? 'pass' : 'passes'} in a row and the fewest cards win`,
     notice: {
       close: 'Close',
       eliminatedTitle: 'You are out',
@@ -381,6 +383,7 @@ export const en = {
     overloaded: (n: string) => `overloaded (${n}) and is out`,
     wins: 'wins!',
     lastStanding: 'is the last player standing!',
+    fewestCards: 'wins with the fewest cards!',
     joined: 'joined the game',
     left: 'left the game',
     rejoined: 'rejoined',
@@ -418,6 +421,7 @@ export const en = {
     results: 'Results',
     emptiedHand: 'Played every card first',
     lastStanding: 'Last player standing',
+    fewestCards: 'The deck ran out: fewest cards wins',
     out: 'out',
     cards: (n: number) => `${n} cards`,
     returnError: 'Could not return to lobby',
@@ -718,7 +722,7 @@ export const en = {
       overloadName: 'Overload knockout',
       overloadDesc: 'Reach more than 30 cards and you are eliminated to the audience (you can still watch and chat). Your hand goes back under the discard pile.',
       winningName: 'Winning',
-      winningDesc: 'First to empty their hand wins - or the last active player standing.',
+      winningDesc: 'First to empty their hand wins - or the last active player standing. If no cards are left to draw and everyone passes in a row, the fewest cards win (then the lowest points).',
     },
   },
   // Card inspect text + face short labels. `cardInfo(card, t)` reads from here.

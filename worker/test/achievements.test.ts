@@ -82,9 +82,13 @@ describe('gameFacts', () => {
   it('last standing needs an overloaded opponent, not just one who left', () => {
     const left = won(after(newGame(), [{ kind: 'system', actorId: 'b', text: 'left the game' }]), cardsOf(3));
     expect(gameFacts(left, tallyOf(left), 'a').lastStanding).toBe(false);
-    const out = won(after(newGame(), [{ kind: 'eliminate', actorId: 'b' }]), cardsOf(3));
+    const knocked = won(after(newGame(), [{ kind: 'eliminate', actorId: 'b' }]), cardsOf(3));
+    const out: GameState = { ...knocked, players: knocked.players.map((p) => (p.id === 'b' ? { ...p, status: 'out' } : p)) };
     expect(gameFacts(out, tallyOf(out), 'a').lastStanding).toBe(true);
     expect(gameFacts(out, tallyOf(out), 'b').overloaded).toBe(true);
+    // Fewest cards with an empty deck: someone overloaded earlier, but an opponent is still in.
+    const third = { ...out, players: [...out.players, { ...out.players[0], id: 'c', name: 'C', hand: cardsOf(9) }] };
+    expect(gameFacts(third, tallyOf(third), 'a').lastStanding).toBe(false);
   });
 });
 

@@ -275,7 +275,9 @@ applies to the last card of the set. (Implemented in `isMoveLegal`, not as a sil
 removed from the turn rotation, becoming an audience member. Rules:
 - Eliminated players are **skipped** by turn advancement and the duel pointer.
 - They **cannot be targeted** by duel / eye / swap / steal / gift, and are not hit by the bomb.
-- They stay in the room as audience (can watch + chat) but hold no seat in turn order; their hand is moot.
+- They stay in the room as audience (can watch + chat) but hold no seat in turn order.
+- Their whole hand goes to the **bottom of the discard pile**, so it returns with the next reshuffle. (Kept, those
+  cards could drain the deck until no one could move.) A player who rejoins is dealt a new starting hand.
 - The game ends (`gameOver`) when only **one active player remains** (that player wins), in addition to
   the normal firstToEmpty win.
 - The check runs after every draw resolution (a single +14 stack can push a hand past 30). `MAX_HAND = 30`.

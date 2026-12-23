@@ -696,7 +696,7 @@ export const vi: Dict = {
       noBlackName: 'Không kết thúc bằng lá đen',
       noBlackDesc: 'Không được thắng bằng lá đen hoặc lá đặc biệt làm lá cuối.',
       overloadName: 'Bị loại vì quá tải',
-      overloadDesc: 'Quá 30 lá là bị loại và chuyển sang xem (vẫn chat được).',
+      overloadDesc: 'Quá 30 lá là bị loại và chuyển sang xem (vẫn chat được). Bài trên tay được trả xuống dưới chồng bài đã đánh.',
       winningName: 'Chiến thắng',
       winningDesc: 'Ai hết bài trước thì thắng, hoặc là người cuối cùng còn trong ván.',
     },

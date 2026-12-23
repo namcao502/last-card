@@ -319,7 +319,8 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
   it cannot be your second-to-last card either, and a recycled minus cannot dump your hand to zero. End
   the game on a **colored** card (number, colored +draw, Play again, Skip, or Minus).
 - **Hand overload.** If your hand ever grows past **30 cards** (from drawing a stack, Steal, Gift, Bomb,
-  or Draw-until-color), you are **eliminated** and become a spectator.
+  or Draw-until-color), you are **eliminated** and become a spectator. Your whole hand goes
+  under the discard pile and comes back into play with the next reshuffle.
 
 ---
 

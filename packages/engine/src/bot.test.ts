@@ -45,7 +45,7 @@ describe('botChooseMove', () => {
   });
   it('stacks a big-enough draw against a pending stack, else draws', () => {
     const pending: PendingDraw = { total: 4, topValue: 4, source: 'blackDraw' };
-    const withDraw = mk({ pending }, [C({ id: 'd6', color: 'black', kind: 'draw', value: 6 })]);
+    const withDraw = mk({ pending }, [C({ id: 'd6', color: 'black', kind: 'draw', value: 6 }), C({ id: 'k', value: 3 })]);
     const m = botChooseMove(withDraw, 'b1');
     expect(m.type === 'play' && m.cardIds).toEqual(['d6']);
     expect(m.type === 'play' && m.chosenColor).toBeTruthy();
@@ -69,6 +69,11 @@ describe('botChooseMove', () => {
     const pending: PendingDraw = { total: 6, topValue: 6, source: 'blackDraw' };
     const s = mk({ pending }, [C({ id: 'm', color: 'black', kind: 'mult', value: 2 })]); // mult only
     expect(botChooseMove(s, 'b1').type).toBe('draw');
+  });
+  it.each(['shield', 'counter', 'div', 'draw'] as const)('accepts a stack rather than finish on a black %s (RD19)', (kind) => {
+    const pending: PendingDraw = { total: 4, topValue: 4, source: 'blackDraw' };
+    const s = mk({ pending }, [C({ id: 'a', color: 'black', kind, value: 4 })]);
+    expect(botChooseMove(s, 'b1')).toEqual({ type: 'draw', playerId: 'b1' });
   });
   it('plays the card it just drew when it is playable', () => {
     const s = mk({ drawnPlayable: { playerId: 'b1', cardId: 'dx' } },

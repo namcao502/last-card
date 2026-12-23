@@ -111,6 +111,7 @@ export const en = {
     green: 'Green',
     blue: 'Blue',
     yellow: 'Yellow',
+    white: 'Silver',
     black: 'Black',
   },
   legal: {

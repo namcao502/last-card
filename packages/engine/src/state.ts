@@ -1,5 +1,6 @@
 import { buildDeck, type Card, type CardColor } from './cards';
 import type { RuleConfig } from './config';
+import { colorsOf } from './elements';
 import { createRng, shuffle } from './rng';
 
 export type GamePhase = 'playing' | 'duel' | 'bombResponse' | 'gameOver';
@@ -57,7 +58,7 @@ export interface GameState {
 
 export function createGame(seeds: PlayerSeed[], config: RuleConfig, seed: string): GameState {
   const rng = createRng(seed);
-  const deck = shuffle(buildDeck(config.deck), rng);
+  const deck = shuffle(buildDeck(config.deck, colorsOf(config)), rng);
   if (seeds.length * config.startingHandSize + 1 > deck.length)
     throw new Error(`Cannot deal ${config.startingHandSize} to ${seeds.length} players from a ${deck.length}-card deck`);
 

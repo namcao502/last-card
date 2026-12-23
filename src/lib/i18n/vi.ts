@@ -101,6 +101,7 @@ export const vi: Dict = {
     green: 'Xanh lá',
     blue: 'Xanh dương',
     yellow: 'Vàng',
+    white: 'Trắng bạc',
     black: 'Đen',
   },
   legal: {

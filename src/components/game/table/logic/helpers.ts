@@ -20,7 +20,7 @@ export interface PlayDraft {
 
 /** Hand display order: group by color (red -> green -> blue -> yellow -> black), then value
  *  ascending (value-less specials sort last within a color), with kind as a stable tiebreak. */
-const HAND_COLOR_RANK: Record<CardColor, number> = { red: 0, green: 1, blue: 2, yellow: 3, black: 4 };
+const HAND_COLOR_RANK: Record<CardColor, number> = { red: 0, green: 1, blue: 2, yellow: 3, white: 4, black: 5 };
 export function compareHand(a: Card, b: Card): number {
   return (HAND_COLOR_RANK[a.color] - HAND_COLOR_RANK[b.color])
     || ((a.value ?? 99) - (b.value ?? 99))

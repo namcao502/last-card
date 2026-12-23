@@ -47,3 +47,11 @@ test('a host can sign in, create a room, add a bot, and start a game', async ({ 
   await expect(drawPile).toBeDisabled();
   await expect(drawPile).toBeEnabled({ timeout: 20_000 });
 });
+
+test('the profile page lists the account achievements, all locked for a new player', async ({ page }) => {
+  await page.goto('/');
+  await signInViaEmulator(page);
+  await page.goto('/profile');
+  await expect(page.getByTestId(/^achievement-/)).toHaveCount(14, { timeout: 20_000 });
+  await expect(page.getByTestId('achievement-regular')).toContainText('0/25');
+});

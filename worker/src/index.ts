@@ -1,6 +1,6 @@
 // Worker entry: /api/* router; every other path is served from ./dist by the assets binding.
 import { DEFAULT_CONFIG, ruleConfigSchema, type RuleConfig } from '@last-card/engine';
-import { createRoomRequestSchema, profileSchema, type ProfileResponse, type MyStatsResponse, type CreateRoomResponse, type ErrorResponse, type LeaderboardResponse, type LobbiesResponse, type ServerErrorCode } from '@last-card/protocol';
+import { createRoomRequestSchema, profileSchema, type AchievementsResponse, type ProfileResponse, type MyStatsResponse, type CreateRoomResponse, type ErrorResponse, type LeaderboardResponse, type LobbiesResponse, type ServerErrorCode } from '@last-card/protocol';
 import { HttpError, requireHuman } from './auth';
 import { DIRECTORY_NAME } from './directory';
 import { authProxyTarget, proxyAuth } from './auth-proxy';
@@ -61,6 +61,12 @@ async function getMyStats(request: Request, env: Env): Promise<Response> {
   return Response.json(stats);
 }
 
+async function getMyAchievements(request: Request, env: Env): Promise<Response> {
+  const uid = await requireHuman(request, env);
+  const achievements: AchievementsResponse = await env.DIRECTORY.getByName(DIRECTORY_NAME).achievements(uid);
+  return Response.json(achievements);
+}
+
 async function getProfile(request: Request, env: Env): Promise<Response> {
   const uid = await requireHuman(request, env);
   const profile: ProfileResponse = await env.DIRECTORY.getByName(DIRECTORY_NAME).profile(uid);
@@ -82,6 +88,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (pathname === '/api/lobbies' && request.method === 'GET') return listLobbies(request, env);
   if (pathname === '/api/leaderboard' && request.method === 'GET') return getLeaderboard(request, env);
   if (pathname === '/api/stats/me' && request.method === 'GET') return getMyStats(request, env);
+  if (pathname === '/api/achievements/me' && request.method === 'GET') return getMyAchievements(request, env);
   if (pathname === '/api/profile' && request.method === 'GET') return getProfile(request, env);
   if (pathname === '/api/profile' && request.method === 'PUT') return putProfile(request, env);
   const ws = ROOM_WS_PATH.exec(pathname);

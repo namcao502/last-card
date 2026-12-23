@@ -1,15 +1,18 @@
 // Typed access to a RoomDO's synchronous KV storage. Kept out of the DO class so writers are not RPC-callable.
 import { activeId, type GameState } from '@last-card/engine';
-import type { ChatMsg, RoomMeta, SeatRow } from '@last-card/protocol';
+import type { AchievementId, ChatMsg, RoomMeta, SeatRow } from '@last-card/protocol';
+import { nextTally, type GameTally } from './achievements';
 
 /** Stored meta: the client-facing RoomMeta plus server-only fields. */
 /** Stored meta: `lateJoin` is optional because rooms created before it existed lack it (read as on). */
-export interface RoomRecord extends Omit<RoomMeta, 'lateJoin'> { createdAt: number; seatCounter: number; lateJoin?: boolean }
+export interface RoomRecord extends Omit<RoomMeta, 'lateJoin' | 'myResult' | 'myUnlocked'> { createdAt: number; seatCounter: number; lateJoin?: boolean }
 export type SeatRecord = Omit<SeatRow, 'id'>;
 export interface ParticipantRecord { playerEntries: number }
 export interface ChatReport { targetUid: string; targetName: string; body: string; ts: number }
 /** Alarm due-times by purpose (idle, bot, turn, grace). The alarm is set to the earliest. */
 export type DueTimes = Record<string, number>;
+/** Achievements the game with this seed unlocked, by uid. */
+export interface GameUnlocks { seed: string; byUid: Record<string, AchievementId[]> }
 
 export const ROOM_KEYS = {
   meta: 'meta',
@@ -25,6 +28,8 @@ export const ROOM_KEYS = {
   chatRate: 'chatRate',
   reports: 'reports',
   statsRecorded: 'statsRecorded',
+  gameTally: 'gameTally',
+  gameUnlocks: 'gameUnlocks',
 } as const;
 
 export class RoomStore {
@@ -66,6 +71,10 @@ export class RoomStore {
   /** Seed of the last game already sent to the leaderboard (each game is counted once). */
   statsRecorded(): string | undefined { return this.kv.get<string>(ROOM_KEYS.statsRecorded); }
   putStatsRecorded(seed: string): void { this.kv.put(ROOM_KEYS.statsRecorded, seed); }
+  /** Achievement totals of the current game, updated by every game write. */
+  gameTally(): GameTally | undefined { return this.kv.get<GameTally>(ROOM_KEYS.gameTally); }
+  gameUnlocks(): GameUnlocks | undefined { return this.kv.get<GameUnlocks>(ROOM_KEYS.gameUnlocks); }
+  putGameUnlocks(unlocks: GameUnlocks): void { this.kv.put(ROOM_KEYS.gameUnlocks, unlocks); }
   due(): DueTimes { return this.kv.get<DueTimes>(ROOM_KEYS.due) ?? {}; }
 
   putMeta(meta: RoomRecord): void { this.kv.put(ROOM_KEYS.meta, meta); }
@@ -85,6 +94,7 @@ export class RoomStore {
   /** Store a game and project phase + per-seat handCount / status / turn onto the room. */
   putGame(next: GameState): void {
     this.kv.put(ROOM_KEYS.game, next);
+    this.kv.put(ROOM_KEYS.gameTally, nextTally(this.gameTally(), next));
     this.gameDirty = true;
     const turnId = activeId(next);
     const seats = this.seats();

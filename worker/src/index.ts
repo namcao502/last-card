@@ -1,6 +1,6 @@
 // Worker entry: /api/* router; every other path is served from ./dist by the assets binding.
 import { DEFAULT_CONFIG, ruleConfigSchema, type RuleConfig } from '@last-card/engine';
-import { createRoomRequestSchema, profileSchema, type AchievementsResponse, type ProfileResponse, type MyStatsResponse, type CreateRoomResponse, type ErrorResponse, type LeaderboardResponse, type LobbiesResponse, type ServerErrorCode } from '@last-card/protocol';
+import { badgeRequestSchema, createRoomRequestSchema, profileSchema, type AchievementsResponse, type ProfileResponse, type MyStatsResponse, type CreateRoomResponse, type ErrorResponse, type LeaderboardResponse, type LobbiesResponse, type ServerErrorCode } from '@last-card/protocol';
 import { HttpError, requireHuman } from './auth';
 import { DIRECTORY_NAME } from './directory';
 import { authProxyTarget, proxyAuth } from './auth-proxy';
@@ -67,6 +67,16 @@ async function getMyAchievements(request: Request, env: Env): Promise<Response> 
   return Response.json(achievements);
 }
 
+async function putBadge(request: Request, env: Env): Promise<Response> {
+  const uid = await requireHuman(request, env);
+  const parsed = badgeRequestSchema.safeParse(await readJsonObject(request));
+  if (!parsed.success) throw new HttpError(400, 'Invalid input', 'invalidInput');
+  const outcome = await env.DIRECTORY.getByName(DIRECTORY_NAME).setBadge(uid, parsed.data.badge);
+  if (outcome === 'rateLimited') throw new HttpError(429, 'Too many requests - slow down', 'rateLimited');
+  if (outcome === 'badgeLocked') throw new HttpError(403, 'Unlock this achievement first', 'badgeLocked');
+  return Response.json(parsed.data);
+}
+
 async function getProfile(request: Request, env: Env): Promise<Response> {
   const uid = await requireHuman(request, env);
   const profile: ProfileResponse = await env.DIRECTORY.getByName(DIRECTORY_NAME).profile(uid);
@@ -79,7 +89,7 @@ async function putProfile(request: Request, env: Env): Promise<Response> {
   if (!parsed.success) throw new HttpError(400, 'Invalid input', 'invalidInput');
   const saved = await env.DIRECTORY.getByName(DIRECTORY_NAME).saveProfile(uid, parsed.data);
   if (!saved) throw new HttpError(429, 'Too many requests - slow down', 'rateLimited');
-  return Response.json(parsed.data satisfies ProfileResponse);
+  return Response.json(saved satisfies ProfileResponse);
 }
 
 async function route(request: Request, env: Env): Promise<Response> {
@@ -89,6 +99,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (pathname === '/api/leaderboard' && request.method === 'GET') return getLeaderboard(request, env);
   if (pathname === '/api/stats/me' && request.method === 'GET') return getMyStats(request, env);
   if (pathname === '/api/achievements/me' && request.method === 'GET') return getMyAchievements(request, env);
+  if (pathname === '/api/achievements/badge' && request.method === 'PUT') return putBadge(request, env);
   if (pathname === '/api/profile' && request.method === 'GET') return getProfile(request, env);
   if (pathname === '/api/profile' && request.method === 'PUT') return putProfile(request, env);
   const ws = ROOM_WS_PATH.exec(pathname);

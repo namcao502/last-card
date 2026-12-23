@@ -1,5 +1,6 @@
 import type { LeaderboardEntry } from '@last-card/protocol';
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
+import { PlayerBadge } from '@/components/achievements/PlayerBadge';
 import { winRate } from '@/lib/hooks/useLeaderboard';
 import { useT } from '@/lib/i18n/context';
 import { cn } from '@/lib/utils';
@@ -34,10 +35,12 @@ export function LeaderboardTable({ rows, myUid }: LeaderboardTableProps) {
               <td className="px-3 py-2 text-center">
                 <span className={cn('inline-grid h-7 w-7 place-items-center rounded-full font-bold', PODIUM[i] ?? 'text-muted-foreground')}>{i + 1}</span>
               </td>
-              <td className="px-3 py-2">
+              {/* max-w-0: the cell takes the free width and a long name truncates instead of widening the table. */}
+              <td className="w-full max-w-0 px-3 py-2">
                 <span className="flex items-center gap-2.5">
                   <PlayerAvatar id={row.uid} name={row.name} photoUrl={row.photoUrl ?? undefined} className="h-8 w-8 shrink-0" />
                   <span className="truncate font-semibold">{row.name}</span>
+                  {row.badge && <PlayerBadge id={row.badge} />}
                   {mine && <em className="rounded bg-primary px-1.5 text-[10px] font-bold not-italic text-primary-foreground">{t.leaderboard.you}</em>}
                 </span>
               </td>

@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { LeaveRoomButton } from './LeaveRoomButton';
 import { RoomSettings } from './RoomSettings';
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
+import { PlayerBadge } from '@/components/achievements/PlayerBadge';
 import { useT } from '@/lib/i18n/context';
 import { translateServerError } from '@/lib/server-errors';
 import { shareInvite } from '@/lib/share';
@@ -75,6 +76,7 @@ export function LobbyPanel({ roomId, meta, seats }: { roomId: string; meta: Room
             <li key={s.id} className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2">
               <PlayerAvatar id={s.id} name={s.name} photoUrl={s.photoUrl} className="h-8 w-8 shrink-0 ring-1 ring-border" />
               <span className="font-medium">{s.name}</span>
+              {s.badge && <PlayerBadge id={s.badge} />}
               {s.id === meta.hostId && <Badge variant="secondary">{t.lobby.host}</Badge>}
               {s.isBot && <Badge variant="outline">🤖 {t.lobby.bot}</Badge>}
               {isHost && s.isBot && (

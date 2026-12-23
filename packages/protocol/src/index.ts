@@ -1,7 +1,7 @@
 // Wire protocol shared by the web client and the Cloudflare Worker (HTTP + room WebSocket).
 import { z } from 'zod';
 import type { Card, PublicView, ReasonCode, ReasonDetails, RuleConfig } from '@last-card/engine';
-import type { AchievementId } from './achievements';
+import { ACHIEVEMENT_IDS, type AchievementId } from './achievements';
 
 export * from './achievements';
 
@@ -14,6 +14,8 @@ export interface SeatRow {
   status: 'active' | 'out'; turn: boolean; isAudience?: boolean;
   /** Google profile photo (googleusercontent.com https URL); absent for bots and players hiding it. */
   photoUrl?: string;
+  /** The unlocked achievement the player shows next to their name. */
+  badge?: AchievementId;
 }
 export interface RoomMeta {
   code: string; hostId: string; phase: RoomPhase; maxPlayers: number; config: RuleConfig; paused?: boolean;
@@ -53,7 +55,7 @@ export interface LobbyRoom {
   lateJoin?: boolean;
 }
 /** One player's online record: finished games with at least two humans (bots-only wins do not count). */
-export interface LeaderboardEntry { uid: string; name: string; photoUrl: string | null; games: number; wins: number }
+export interface LeaderboardEntry { uid: string; name: string; photoUrl: string | null; games: number; wins: number; badge: AchievementId | null }
 
 // ---- Error codes ------------------------------------------------------------------------------
 
@@ -65,7 +67,7 @@ export const WORKER_ERROR_CODES = [
   'noGameInProgress', 'rejoinLimit', 'spectatorLimit', 'roomFull', 'onlyHostAddBots', 'onlyHostRemoveBots',
   'noSuchBot', 'gameNotFinished', 'onlyHostDelete', 'rateLimited', 'invalidMessage', 'internalError',
   'signInFirst', 'signInGoogle', 'invalidJson', 'bodyNotObject', 'invalidInput', 'roomCodeUnavailable',
-  'notFound', 'onlyHostSettings', 'lateJoinClosed',
+  'notFound', 'onlyHostSettings', 'lateJoinClosed', 'badgeLocked',
 ] as const;
 export type WorkerErrorCode = (typeof WORKER_ERROR_CODES)[number];
 export type ServerErrorCode = ReasonCode | WorkerErrorCode;
@@ -84,7 +86,7 @@ export type LobbiesResponse = LobbyRoom[];
 
 /** Per-account preferences, synced across devices. Values the client does not know fall back to its defaults. */
 export const TABLE_THEME_IDS = ['sunset', 'neon', 'tea'] as const;
-export const CARD_BACK_IDS = ['classic', 'navy', 'forest', 'gold'] as const;
+export const CARD_BACK_IDS = ['classic', 'navy', 'forest', 'gold', 'royal', 'ember', 'midnight'] as const;
 export const profileSchema = z.object({
   displayName: z.string().trim().min(1).max(20),
   avatar: z.enum(['photo', 'drawing']),
@@ -96,6 +98,8 @@ export type Profile = z.infer<typeof profileSchema>;
 export type CardBackId = Profile['cardBack'];
 /** GET /api/profile: null for an account that never saved one. */
 export type ProfileResponse = Profile | null;
+/** PUT /api/achievements/badge body; null shows no badge. */
+export const badgeRequestSchema = z.object({ badge: z.enum(ACHIEVEMENT_IDS).nullable() });
 export type LeaderboardResponse = LeaderboardEntry[];
 /** GET /api/stats/me: the caller's record and 1-based rank (same order as the leaderboard), null before a counted game. */
 export type MyStatsResponse = { entry: LeaderboardEntry; rank: number } | null;

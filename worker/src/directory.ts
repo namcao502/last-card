@@ -1,6 +1,6 @@
 // Singleton directory: allocates room codes and keeps the public lobby list.
 import { DurableObject } from 'cloudflare:workers';
-import { profileSchema, type AchievementId, type AchievementsResponse, type LeaderboardEntry, type LobbyRoom, type MyStatsResponse, type Profile, type ServerErrorCode } from '@last-card/protocol';
+import { CARD_BACK_REWARDS, profileSchema, type AchievementId, type AchievementsResponse, type LeaderboardEntry, type LobbyRoom, type MyStatsResponse, type Profile, type ServerErrorCode } from '@last-card/protocol';
 import { achievementProgress, addGame, EMPTY_PROGRESS, type PlayerProgress } from './achievements';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
 import type { RecordedGameRow } from './stats';
@@ -33,6 +33,7 @@ export class DirectoryDO extends DurableObject<Env> {
     this.sql.exec('CREATE TABLE IF NOT EXISTS player_stats (uid TEXT PRIMARY KEY, name TEXT NOT NULL, photo_url TEXT, games INTEGER NOT NULL, wins INTEGER NOT NULL, updated_at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS player_progress (uid TEXT PRIMARY KEY, data TEXT NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS player_achievement (uid TEXT NOT NULL, id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, PRIMARY KEY (uid, id))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS player_badge (uid TEXT PRIMARY KEY, id TEXT NOT NULL)');
   }
 
   /** Rate-limit the creator (createRoom window) and reserve an unused code. One DO serializes the check-then-insert. */
@@ -89,7 +90,27 @@ export class DirectoryDO extends DurableObject<Env> {
   achievements(uid: string): AchievementsResponse {
     this.unlockReached(uid, Date.now());
     const unlockedAt = this.unlockTimes(uid);
-    return this.achievementStatus(uid).map((a) => ({ ...a, unlockedAt: unlockedAt.get(a.id) ?? null }));
+    return {
+      items: this.achievementStatus(uid).map((a) => ({ ...a, unlockedAt: unlockedAt.get(a.id) ?? null })),
+      badge: this.badge(uid),
+    };
+  }
+
+  /** The achievement `uid` shows next to their name, or null. */
+  badge(uid: string): AchievementId | null {
+    return this.sql.exec<{ id: AchievementId }>('SELECT id FROM player_badge WHERE uid = ?', uid).toArray()[0]?.id ?? null;
+  }
+
+  /** Rate-limited; only an unlocked achievement can be shown. */
+  setBadge(uid: string, badge: AchievementId | null): 'ok' | 'rateLimited' | 'badgeLocked' {
+    if (!consumeRate(this.sql, uid, 'setBadge', Date.now())) return 'rateLimited';
+    if (badge === null) {
+      this.sql.exec('DELETE FROM player_badge WHERE uid = ?', uid);
+      return 'ok';
+    }
+    if (!this.unlockTimes(uid).has(badge)) return 'badgeLocked';
+    this.sql.exec('INSERT OR REPLACE INTO player_badge (uid, id) VALUES (?, ?)', uid, badge);
+    return 'ok';
   }
 
   /** Save every achievement at its goal that is not saved yet, and return those. */
@@ -118,9 +139,11 @@ export class DirectoryDO extends DurableObject<Env> {
 
   /** Most wins first; fewer games breaks a tie (better win rate), then the earlier record. */
   leaderboard(): LeaderboardEntry[] {
-    return this.sql.exec<{ uid: string; name: string; photo_url: string | null; games: number; wins: number }>(
-      'SELECT uid, name, photo_url, games, wins FROM player_stats ORDER BY wins DESC, games ASC, updated_at ASC LIMIT ?', LEADERBOARD_SIZE,
-    ).toArray().map((r) => ({ uid: r.uid, name: r.name, photoUrl: r.photo_url, games: r.games, wins: r.wins }));
+    return this.sql.exec<{ uid: string; name: string; photo_url: string | null; games: number; wins: number; badge: AchievementId | null }>(
+      `SELECT ps.uid, ps.name, ps.photo_url, ps.games, ps.wins, pb.id AS badge FROM player_stats ps
+       LEFT JOIN player_badge pb ON pb.uid = ps.uid
+       ORDER BY ps.wins DESC, ps.games ASC, ps.updated_at ASC LIMIT ?`, LEADERBOARD_SIZE,
+    ).toArray().map((r) => ({ uid: r.uid, name: r.name, photoUrl: r.photo_url, games: r.games, wins: r.wins, badge: r.badge }));
   }
 
   /** One player's record and rank, ranked like `leaderboard()`; null before their first counted game. */
@@ -132,7 +155,7 @@ export class DirectoryDO extends DurableObject<Env> {
       `SELECT COUNT(*) AS n FROM player_stats
        WHERE wins > ? OR (wins = ? AND games < ?) OR (wins = ? AND games = ? AND updated_at < ?)`,
       row.wins, row.wins, row.games, row.wins, row.games, row.updated_at).one().n;
-    return { entry: { uid: row.uid, name: row.name, photoUrl: row.photo_url, games: row.games, wins: row.wins }, rank: ahead + 1 };
+    return { entry: { uid: row.uid, name: row.name, photoUrl: row.photo_url, games: row.games, wins: row.wins, badge: this.badge(uid) }, rank: ahead + 1 };
   }
 
   /** The saved profile, or null; a row that no longer parses (schema changed) reads as none. */
@@ -143,11 +166,14 @@ export class DirectoryDO extends DurableObject<Env> {
     return parsed.success ? parsed.data : null;
   }
 
-  /** Rate-limited save; false when over the limit. `profile` is already validated by the caller. */
-  saveProfile(uid: string, profile: Profile): boolean {
+  /** Rate-limited save; returns what was saved (a locked card back becomes classic), or null when over the limit. */
+  saveProfile(uid: string, requested: Profile): Profile | null {
     const now = Date.now();
-    if (!consumeRate(this.sql, uid, 'saveProfile', now)) return false;
+    if (!consumeRate(this.sql, uid, 'saveProfile', now)) return null;
+    const reward = CARD_BACK_REWARDS[requested.cardBack];
+    const locked = reward !== undefined && !this.unlockTimes(uid).has(reward);
+    const profile: Profile = locked ? { ...requested, cardBack: 'classic' } : requested;
     this.sql.exec('INSERT OR REPLACE INTO player_profile (uid, data, updated_at) VALUES (?, ?, ?)', uid, JSON.stringify(profile), now);
-    return true;
+    return profile;
   }
 }

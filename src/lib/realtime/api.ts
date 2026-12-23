@@ -1,4 +1,4 @@
-import type { AchievementsResponse, CreateRoomRequest, CreateRoomResponse, ErrorResponse, LeaderboardResponse, LobbiesResponse, MyStatsResponse, Profile, ProfileResponse } from '@last-card/protocol';
+import type { AchievementId, AchievementsResponse, CreateRoomRequest, CreateRoomResponse, ErrorResponse, LeaderboardResponse, LobbiesResponse, MyStatsResponse, Profile, ProfileResponse } from '@last-card/protocol';
 import { auth } from '../firebase/auth';
 import { RealtimeError } from './client';
 
@@ -53,6 +53,14 @@ export function saveProfile(profile: Profile): Promise<Profile> {
 
 export function getMyAchievements(): Promise<AchievementsResponse> {
   return request<AchievementsResponse>('/api/achievements/me');
+}
+
+export function saveBadge(badge: AchievementId | null): Promise<{ badge: AchievementId | null }> {
+  return request<{ badge: AchievementId | null }>('/api/achievements/badge', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ badge }),
+  });
 }
 
 export function getMyStats(): Promise<MyStatsResponse> {

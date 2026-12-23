@@ -1,5 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import type { CardBackId, Profile } from '@last-card/protocol';
+import { Lock } from 'lucide-react';
+import type { AchievementId, CardBackId, Profile } from '@last-card/protocol';
+import { CARD_BACK_REWARDS } from '@last-card/protocol/achievements';
 import { CardBack } from '@/components/game/CardBack';
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
 import { Button } from '@/components/ui/button';
@@ -14,6 +16,8 @@ interface ProfileFormProps {
   uid: string;
   /** The account's Google photo, previewed when the avatar is set to photo. */
   photoUrl?: string;
+  /** Unlocked achievements; they open the reward card backs. */
+  unlocked: ReadonlySet<AchievementId>;
   onSave: (profile: Profile) => Promise<void>;
 }
 
@@ -21,7 +25,7 @@ const CHOICE = 'flex items-center gap-2 rounded-xl border-2 px-3 py-2 text-sm fo
 const choiceClass = (selected: boolean) => cn(CHOICE, selected ? 'border-primary bg-primary/10' : 'border-border hover:border-foreground/30');
 
 /** Edits a draft of the profile; nothing is applied until Save. */
-export function ProfileForm({ initial, uid, photoUrl, onSave }: ProfileFormProps) {
+export function ProfileForm({ initial, uid, photoUrl, unlocked, onSave }: ProfileFormProps) {
   const t = useT();
   const [draft, setDraft] = useState<Profile>(initial);
   const [busy, setBusy] = useState(false);
@@ -74,12 +78,21 @@ export function ProfileForm({ initial, uid, photoUrl, onSave }: ProfileFormProps
 
       <Field label={t.profile.cardBack}>
         <div className="flex flex-wrap gap-3">
-          {CARD_BACKS.map((id: CardBackId) => (
-            <button key={id} type="button" aria-pressed={draft.cardBack === id} onClick={() => set('cardBack', id)} className={cn(choiceClass(draft.cardBack === id), 'flex-col')}>
-              <span style={{ '--card-back': CARD_BACK_COLOR[id] } as CSSProperties}><CardBack small /></span>
-              {t.profile.cardBacks[id]}
-            </button>
-          ))}
+          {CARD_BACKS.map((id: CardBackId) => {
+            const reward = CARD_BACK_REWARDS[id];
+            const locked = reward !== undefined && !unlocked.has(reward);
+            return (
+              <button key={id} type="button" disabled={locked} aria-pressed={draft.cardBack === id} onClick={() => set('cardBack', id)} className={cn(choiceClass(draft.cardBack === id), 'flex-col', locked && 'border-dashed text-muted-foreground hover:border-border')}>
+                <span className={cn(locked && 'opacity-50')} style={{ '--card-back': CARD_BACK_COLOR[id] } as CSSProperties}><CardBack small /></span>
+                {t.profile.cardBacks[id]}
+                {locked && (
+                  <span className="flex max-w-28 items-center gap-1 text-left text-xs font-normal">
+                    <Lock aria-hidden className="h-3 w-3 shrink-0" />{t.profile.cardBackLocked(t.achievements.items[reward].name)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </Field>
 

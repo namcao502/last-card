@@ -36,8 +36,8 @@ describe('GET /api/leaderboard', () => {
 
     const rows = (await board()).filter((r) => r.uid.startsWith('lb'));
     expect(rows).toEqual([
-      { uid: 'lbHost', name: 'Hana', photoUrl: 'https://lh3.googleusercontent.com/a/h=s96-c', games: 1, wins: 1 },
-      { uid: 'lbGuest', name: 'Gil', photoUrl: null, games: 1, wins: 0 },
+      { uid: 'lbHost', name: 'Hana', photoUrl: 'https://lh3.googleusercontent.com/a/h=s96-c', games: 1, wins: 1, badge: null },
+      { uid: 'lbGuest', name: 'Gil', photoUrl: null, games: 1, wins: 0, badge: null },
     ]);
   });
 

@@ -9,7 +9,7 @@ import { LeaderboardTable } from './LeaderboardTable';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const entry = (uid: string, name: string, wins: number, games: number): LeaderboardEntry => ({ uid, name, photoUrl: null, wins, games });
+const entry = (uid: string, name: string, wins: number, games: number): LeaderboardEntry => ({ uid, name, photoUrl: null, wins, games, badge: uid === 'a' ? 'legend' : null });
 
 describe('LeaderboardTable', () => {
   let host: HTMLDivElement;
@@ -28,6 +28,8 @@ describe('LeaderboardTable', () => {
     expect(trs[0].textContent).not.toContain('You');
     expect(trs[1].textContent).toContain('Ben');
     expect(trs[1].textContent).toContain('You');
+    expect(trs[0].querySelector('[data-testid="player-badge"]')?.textContent).toBe('Legend');
+    expect(trs[1].querySelector('[data-testid="player-badge"]')).toBeNull();
   });
 
   it('WinRate_NoGames_IsZero', () => {

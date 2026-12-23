@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Profile } from '@last-card/protocol';
+import type { AchievementId, Profile } from '@last-card/protocol';
 import { LanguageProvider } from '@/lib/i18n/context';
 import { ProfileForm } from './ProfileForm';
 
@@ -16,8 +16,8 @@ describe('ProfileForm', () => {
   beforeEach(() => { host = document.createElement('div'); document.body.append(host); root = createRoot(host); });
   afterEach(() => { act(() => root.unmount()); host.remove(); });
 
-  const render = (onSave: (p: Profile) => Promise<void>) => act(() => root.render(
-    <LanguageProvider initialLocale="en"><ProfileForm initial={initial} uid="u1" onSave={onSave} /></LanguageProvider>,
+  const render = (onSave: (p: Profile) => Promise<void>, unlocked: AchievementId[] = []) => act(() => root.render(
+    <LanguageProvider initialLocale="en"><ProfileForm initial={initial} uid="u1" unlocked={new Set(unlocked)} onSave={onSave} /></LanguageProvider>,
   ));
   const byText = (text: string) => Array.from(host.querySelectorAll('button')).find((b) => b.textContent?.includes(text))!;
   const typeName = (value: string) => act(() => {
@@ -37,6 +37,16 @@ describe('ProfileForm', () => {
     expect(onSave).not.toHaveBeenCalled(); // nothing applies before Save
     await act(async () => { byText('Save').click(); });
     expect(onSave).toHaveBeenCalledWith({ displayName: 'Gil', avatar: 'drawing', tableTheme: 'tea', cardBack: 'gold', sound: false });
+  });
+
+  it('ProfileForm_RewardBack_LockedUntilItsAchievement', () => {
+    render(vi.fn());
+    expect(byText('Royal purple').disabled).toBe(true);
+    expect(byText('Royal purple').textContent).toContain('Unlock with: Ace');
+    expect(byText('Navy').disabled).toBe(false);
+    render(vi.fn(), ['ace']);
+    expect(byText('Royal purple').disabled).toBe(false);
+    expect(byText('Midnight').disabled).toBe(true);
   });
 
   it('ProfileForm_EmptyName_SaveDisabledWithMessage', () => {

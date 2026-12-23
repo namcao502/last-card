@@ -61,7 +61,7 @@ bundle them directly; there is no build step for either package.
 ### Worker and Durable Objects (worker/src)
 
 - `index.ts`: `/api/*` router (`run_worker_first`); everything else is served from `dist/` (SPA fallback).
-  `POST /api/rooms` (create), `GET /api/lobbies`, `GET /api/leaderboard`, `GET /api/stats/me`, `GET /api/achievements/me`, `GET|PUT /api/profile`, `GET /api/rooms/:code/ws` (WebSocket upgrade, forwarded to the room DO).
+  `POST /api/rooms` (create), `GET /api/lobbies`, `GET /api/leaderboard`, `GET /api/stats/me`, `GET /api/achievements/me`, `PUT /api/achievements/badge`, `GET|PUT /api/profile`, `GET /api/rooms/:code/ws` (WebSocket upgrade, forwarded to the room DO).
 - `auth-proxy.ts`: reverse-proxies Firebase's `/__/auth/*` and `/__/firebase/*` (also in `run_worker_first`) so
   Google sign-in shows our own domain instead of `<project>.firebaseapp.com`.
 - `directory.ts` `DirectoryDO` (singleton): allocates unique 4-char room codes, rate-limits room creation,
@@ -71,6 +71,7 @@ bundle them directly; there is no build step for either package.
   per game (the game seed marks it recorded); games with fewer than 2 humans are not counted.
 - `achievements.ts`: achievement rules. `RoomStore.putGame` tallies each game from its log, `recordResult` sends the
   facts with the result, and the directory keeps totals (`player_progress`) and unlocks (`player_achievement`).
+  A chosen badge (`player_badge`) shows on seats and the leaderboard; `CARD_BACK_REWARDS` ties card backs to unlocks.
 - `room.ts` `RoomDO` (one per room code): all room records in SQLite-backed KV (`room-store.ts`), presence =
   open hibernatable WebSockets. One DO serializes every action, so there are no transactions to retry.
 - `room-actions.ts`: the action table (join, leave, start, move, pause, resume, chat, report, setChatMuted,

@@ -1,8 +1,9 @@
 // Achievements: per-game tally from the log, unlock rules, and the room -> directory -> API flow.
 import { env } from 'cloudflare:workers';
+import { runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { createGame, DEFAULT_CONFIG, type Card, type CardKind, type GameState, type LogEntry } from '@last-card/engine';
-import type { AchievementId, AchievementsResponse } from '@last-card/protocol';
+import type { AchievementId, AchievementsResponse, LeaderboardEntry, Profile } from '@last-card/protocol';
 import {
   achievementProgress, addGame, ALL_SPECIAL_KINDS, EMPTY_PROGRESS, gameFacts, nextTally, type GameFacts, type GameTally,
 } from '../src/achievements';
@@ -112,12 +113,21 @@ describe('progress', () => {
   });
 });
 
+async function myAchievements(uid: string): Promise<AchievementsResponse> {
+  const res = await api('/api/achievements/me', { token: emulatorToken({ sub: uid }) });
+  expect(res.status).toBe(200);
+  return res.json<AchievementsResponse>();
+}
+/** Give `uid` this record as if it had been played, so its milestones unlock on the next read. */
+async function seedStats(uid: string, games: number, wins: number): Promise<void> {
+  await runInDurableObject(env.DIRECTORY.getByName(DIRECTORY_NAME), async (_d, state) => {
+    state.storage.sql.exec('INSERT INTO player_stats (uid, name, photo_url, games, wins, updated_at) VALUES (?, ?, NULL, ?, ?, 1)', uid, uid, games, wins);
+  });
+  await myAchievements(uid);
+}
+
 describe('GET /api/achievements/me', () => {
-  const mine = async (uid: string): Promise<AchievementsResponse> => {
-    const res = await api('/api/achievements/me', { token: emulatorToken({ sub: uid }) });
-    expect(res.status).toBe(200);
-    return res.json<AchievementsResponse>();
-  };
+  const mine = async (uid: string): Promise<AchievementsResponse['items']> => (await myAchievements(uid)).items;
 
   it('requires a token', async () => {
     expect((await api('/api/achievements/me')).status).toBe(401);
@@ -152,10 +162,7 @@ describe('GET /api/achievements/me', () => {
 
   it('games recorded before achievements existed count, and an unlock is reported once', async () => {
     const directory = env.DIRECTORY.getByName(DIRECTORY_NAME);
-    const { runInDurableObject } = await import('cloudflare:test');
-    await runInDurableObject(directory, async (_d, state) => {
-      state.storage.sql.exec("INSERT INTO player_stats (uid, name, photo_url, games, wins, updated_at) VALUES ('achOld', 'Old', NULL, 30, 10, 1)");
-    });
+    await seedStats('achOld', 30, 10);
     const first = await mine('achOld');
     expect(first.filter((a) => a.unlockedAt !== null).map((a) => a.id)).toEqual(['firstGame', 'regular', 'firstWin', 'ace']);
     expect(await mine('achOld')).toEqual(first);
@@ -167,5 +174,56 @@ describe('GET /api/achievements/me', () => {
     expect((await play(true)).achOld).toEqual(['streak']);
     await play(false);
     expect((await mine('achOld')).find((a) => a.id === 'streak')).toMatchObject({ value: 0, unlockedAt: expect.any(Number) as number });
+  });
+});
+
+describe('PUT /api/achievements/badge', () => {
+  const putBadge = (uid: string, badge: unknown) =>
+    api('/api/achievements/badge', { method: 'PUT', token: emulatorToken({ sub: uid }), body: JSON.stringify({ badge }) });
+
+  it('sets and clears an unlocked badge, refuses a locked or unknown one', async () => {
+    await seedStats('bdSet', 1, 1);
+    expect((await putBadge('bdSet', 'firstWin')).status).toBe(200);
+    expect((await myAchievements('bdSet')).badge).toBe('firstWin');
+    expect((await putBadge('bdSet', 'legend')).status).toBe(403);
+    expect((await putBadge('bdSet', 'nope')).status).toBe(400);
+    expect((await myAchievements('bdSet')).badge).toBe('firstWin');
+    expect((await putBadge('bdSet', null)).status).toBe(200);
+    expect((await myAchievements('bdSet')).badge).toBeNull();
+    expect((await api('/api/achievements/badge', { method: 'PUT', body: '{}' })).status).toBe(401);
+  });
+
+  it('shows at the table (host, joining player) and on the leaderboard', async () => {
+    await seedStats('bdHost', 1, 900);
+    await seedStats('bdGuest', 1, 0);
+    await putBadge('bdHost', 'legend');
+    await putBadge('bdGuest', 'firstGame');
+    const code = await newRoomCode('bdHost', { name: 'Hana' });
+    const host = await connect(code, 'bdHost', { member: true });
+    const guest = await connect(code, 'bdGuest');
+    await guest.act('join', { name: 'Gil' });
+    const state = await host.waitState((s) => s.seats.length === 2);
+    expect(state.seats.map((s) => s.badge)).toEqual(['legend', 'firstGame']);
+    // A reconnect after removing the badge clears it from the seat.
+    await putBadge('bdHost', null);
+    await connect(code, 'bdHost', { member: true });
+    await guest.waitState((s) => s.seats.some((x) => x.id === 'bdHost' && x.badge === undefined));
+
+    const res = await api('/api/leaderboard', { token: emulatorToken({ sub: 'viewer' }) });
+    const rows = await res.json<LeaderboardEntry[]>();
+    expect(rows.find((r) => r.uid === 'bdHost')?.badge).toBeNull();
+    expect(rows.find((r) => r.uid === 'bdGuest')?.badge).toBe('firstGame');
+  });
+});
+
+describe('reward card backs', () => {
+  it('a locked back is saved as classic, an unlocked one is kept', async () => {
+    const save = async (uid: string) => (await api('/api/profile', {
+      method: 'PUT', token: emulatorToken({ sub: uid }),
+      body: JSON.stringify({ displayName: 'Hana', avatar: 'photo', tableTheme: 'tea', cardBack: 'royal', sound: true }),
+    })).json<Profile>();
+    expect((await save('cbNew')).cardBack).toBe('classic');
+    await seedStats('cbAce', 10, 10);
+    expect((await save('cbAce')).cardBack).toBe('royal');
   });
 });

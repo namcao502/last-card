@@ -5,6 +5,7 @@ import {
   clientMessageSchema, CLOSE_FORBIDDEN, CLOSE_ROOM_DELETED, CLOSE_UNAUTHORIZED,
   type ActionMessage, type ChatMsg, type LobbyRoom, type PresenceInfo, type RoomMeta, type SeatRow, type ServerMessage, type StateMessage,
 } from '@last-card/protocol';
+import { gameFacts } from './achievements';
 import { HttpError, verifyIdToken } from './auth';
 import { DIRECTORY_NAME } from './directory';
 import { botStep, offlineStep, planTurn, publicState, timeoutStep } from './game';
@@ -166,13 +167,17 @@ export class RoomDO extends DurableObject<Env> {
     this.broadcastState();
   }
 
-  /** A game that just ended goes to the leaderboard once (the seed marks it recorded). */
+  /** A game that just ended goes to the leaderboard and achievements once (the seed marks it recorded). */
   private async recordResult(): Promise<void> {
     const game = this.store.game();
     if (!game || game.phase !== 'gameOver' || this.store.statsRecorded() === game.seed) return;
     this.store.putStatsRecorded(game.seed);
     const rows = gameResults(game, this.store.seats());
-    if (rows) await this.env.DIRECTORY.getByName(DIRECTORY_NAME).recordGame(rows);
+    const tally = this.store.gameTally();
+    if (!rows || !tally) return;
+    const recorded = rows.map((r) => ({ ...r, facts: gameFacts(game, tally, r.uid) }));
+    const byUid = await this.env.DIRECTORY.getByName(DIRECTORY_NAME).recordGame(recorded);
+    this.store.putGameUnlocks({ seed: game.seed, byUid });
   }
 
   /** Arm bot / turn / grace timers for whoever is on turn. `restamp`: a committed action starts a fresh deadline. */
@@ -288,6 +293,7 @@ export class RoomDO extends DurableObject<Env> {
       code: meta.code, hostId: meta.hostId, phase: meta.phase, maxPlayers: meta.maxPlayers, config: meta.config,
       isPublic: meta.isPublic, lateJoin: meta.lateJoin !== false,
       ...myResultFor(meta.phase === 'gameOver' ? game : undefined, this.store.seats(), uid),
+      ...this.myUnlocksFor(game, uid),
       ...(meta.paused !== undefined ? { paused: meta.paused } : {}),
     };
     const seats: SeatRow[] = Object.entries(this.store.seats())
@@ -303,6 +309,14 @@ export class RoomDO extends DurableObject<Env> {
       chatMuted: Object.keys(this.store.chatMuted()),
       now: Date.now(),
     };
+  }
+
+  /** Achievements the finished game unlocked for the viewer (see RoomMeta.myUnlocked). */
+  private myUnlocksFor(game: GameState | undefined, uid: string): Pick<RoomMeta, 'myUnlocked'> {
+    if (game?.phase !== 'gameOver') return {};
+    const unlocks = this.store.gameUnlocks();
+    const mine = unlocks?.seed === game.seed ? unlocks.byUid[uid] ?? [] : [];
+    return mine.length !== 0 ? { myUnlocked: mine } : {};
   }
 
   /** Push a fresh snapshot to every member socket; a socket new to membership gets the chat history first. */

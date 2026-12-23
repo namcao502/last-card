@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import type { Profile } from '@last-card/protocol';
 import { SiteHeader } from '@/components/marketing/SiteHeader';
 import { SiteFooter } from '@/components/marketing/SiteFooter';
+import { AchievementGrid } from '@/components/profile/AchievementGrid';
 import { ProfileForm } from '@/components/profile/ProfileForm';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-context';
@@ -50,6 +51,7 @@ export function ProfilePage() {
             onSave={save}
           />
         )}
+        {ready && user && <AchievementGrid key={user.uid} />}
       </section>
       <SiteFooter />
     </main>

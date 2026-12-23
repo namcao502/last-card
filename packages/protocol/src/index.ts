@@ -1,6 +1,9 @@
 // Wire protocol shared by the web client and the Cloudflare Worker (HTTP + room WebSocket).
 import { z } from 'zod';
 import type { Card, PublicView, ReasonCode, ReasonDetails, RuleConfig } from '@last-card/engine';
+import type { AchievementId } from './achievements';
+
+export * from './achievements';
 
 // ---- Client-facing state types (shared by client and Worker) ----------------------
 
@@ -23,6 +26,8 @@ export interface RoomMeta {
    * than two humans. Absent for spectators and before the game ends.
    */
   myResult?: 'won' | 'lost' | 'notCounted';
+  /** Game over: achievements this game unlocked for the viewer; absent when there are none. */
+  myUnlocked?: AchievementId[];
 }
 // Adds the server-set turn-timer deadline to the redacted public view.
 export type PublicState = Omit<PublicView, 'players' | 'you'> & { turnDeadline?: number | null; rev?: number };

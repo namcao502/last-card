@@ -1,4 +1,4 @@
-import type { CreateRoomRequest, CreateRoomResponse, ErrorResponse, LeaderboardResponse, LobbiesResponse, MyStatsResponse, Profile, ProfileResponse } from '@last-card/protocol';
+import type { AchievementsResponse, CreateRoomRequest, CreateRoomResponse, ErrorResponse, LeaderboardResponse, LobbiesResponse, MyStatsResponse, Profile, ProfileResponse } from '@last-card/protocol';
 import { auth } from '../firebase/auth';
 import { RealtimeError } from './client';
 
@@ -49,6 +49,10 @@ export function saveProfile(profile: Profile): Promise<Profile> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(profile),
   });
+}
+
+export function getMyAchievements(): Promise<AchievementsResponse> {
+  return request<AchievementsResponse>('/api/achievements/me');
 }
 
 export function getMyStats(): Promise<MyStatsResponse> {

@@ -1,8 +1,9 @@
 // Singleton directory: allocates room codes and keeps the public lobby list.
 import { DurableObject } from 'cloudflare:workers';
-import { profileSchema, type LeaderboardEntry, type LobbyRoom, type MyStatsResponse, type Profile, type ServerErrorCode } from '@last-card/protocol';
+import { profileSchema, type AchievementId, type AchievementsResponse, type LeaderboardEntry, type LobbyRoom, type MyStatsResponse, type Profile, type ServerErrorCode } from '@last-card/protocol';
+import { achievementProgress, addGame, EMPTY_PROGRESS, type PlayerProgress } from './achievements';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
-import type { GameResultRow } from './stats';
+import type { RecordedGameRow } from './stats';
 
 /** The one DirectoryDO instance's name. */
 export const DIRECTORY_NAME = 'directory';
@@ -30,6 +31,8 @@ export class DirectoryDO extends DurableObject<Env> {
     // Keyed by uid so per-player settings can join it later.
     this.sql.exec('CREATE TABLE IF NOT EXISTS player_profile (uid TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS player_stats (uid TEXT PRIMARY KEY, name TEXT NOT NULL, photo_url TEXT, games INTEGER NOT NULL, wins INTEGER NOT NULL, updated_at INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS player_progress (uid TEXT PRIMARY KEY, data TEXT NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS player_achievement (uid TEXT NOT NULL, id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, PRIMARY KEY (uid, id))');
   }
 
   /** Rate-limit the creator (createRoom window) and reserve an unused code. One DO serializes the check-then-insert. */
@@ -67,8 +70,8 @@ export class DirectoryDO extends DurableObject<Env> {
       .map((row) => JSON.parse(row.entry) as LobbyRoom);
   }
 
-  /** Add one finished game to each player's record; name and photo follow the latest game. */
-  recordGame(rows: GameResultRow[]): void {
+  /** Add one finished game to each player's record (name and photo follow it); returns the new unlocks by uid. */
+  recordGame(rows: RecordedGameRow[]): Record<string, AchievementId[]> {
     const now = Date.now();
     for (const r of rows) {
       this.sql.exec(
@@ -76,7 +79,41 @@ export class DirectoryDO extends DurableObject<Env> {
          ON CONFLICT(uid) DO UPDATE SET name = excluded.name, photo_url = excluded.photo_url,
            games = games + 1, wins = wins + excluded.wins, updated_at = excluded.updated_at`,
         r.uid, r.name, r.photoUrl, r.won ? 1 : 0, now);
+      this.sql.exec('INSERT OR REPLACE INTO player_progress (uid, data) VALUES (?, ?)',
+        r.uid, JSON.stringify(addGame(this.progress(r.uid), r.won, r.facts)));
     }
+    return Object.fromEntries(rows.map((r) => [r.uid, this.unlockReached(r.uid, now)]));
+  }
+
+  /** Every achievement of one account. Unlocks on read too, so games from before achievements existed count. */
+  achievements(uid: string): AchievementsResponse {
+    this.unlockReached(uid, Date.now());
+    const unlockedAt = this.unlockTimes(uid);
+    return this.achievementStatus(uid).map((a) => ({ ...a, unlockedAt: unlockedAt.get(a.id) ?? null }));
+  }
+
+  /** Save every achievement at its goal that is not saved yet, and return those. */
+  private unlockReached(uid: string, now: number): AchievementId[] {
+    const have = this.unlockTimes(uid);
+    const reached = this.achievementStatus(uid).filter((a) => a.value >= a.goal && !have.has(a.id)).map((a) => a.id);
+    for (const id of reached) this.sql.exec('INSERT INTO player_achievement (uid, id, unlocked_at) VALUES (?, ?, ?)', uid, id, now);
+    return reached;
+  }
+
+  private unlockTimes(uid: string): Map<string, number> {
+    return new Map(this.sql.exec<{ id: string; unlocked_at: number }>('SELECT id, unlocked_at FROM player_achievement WHERE uid = ?', uid)
+      .toArray().map((r) => [r.id, r.unlocked_at]));
+  }
+
+  private achievementStatus(uid: string): ReturnType<typeof achievementProgress> {
+    const stats = this.sql.exec<{ games: number; wins: number }>('SELECT games, wins FROM player_stats WHERE uid = ?', uid).toArray()[0];
+    return achievementProgress({ ...this.progress(uid), games: stats?.games ?? 0, wins: stats?.wins ?? 0 });
+  }
+
+  /** Stored totals; the spread fills fields added after a row was written. */
+  private progress(uid: string): PlayerProgress {
+    const row = this.sql.exec<{ data: string }>('SELECT data FROM player_progress WHERE uid = ?', uid).toArray()[0];
+    return row ? { ...EMPTY_PROGRESS, ...(JSON.parse(row.data) as Partial<PlayerProgress>) } : EMPTY_PROGRESS;
   }
 
   /** Most wins first; fewer games breaks a tie (better win rate), then the earlier record. */

@@ -72,6 +72,9 @@ function join(
 
   if (existing && !existing.isAudience && existing.status === 'active') return 'unchanged'; // already in play
   const live = LIVE_PHASES.has(meta.phase);
+  if (live && room.game()?.players.some((p) => p.id === uid && p.knockedOut)) {
+    throw new ActionError('You were knocked out of this game', 'knockedOut');
+  }
   if (live && meta.lateJoin === false) throw new ActionError('This room does not take players mid-game', 'lateJoinClosed');
   if ((!existing || existing.isAudience) && playerSeatCount(seats) >= meta.maxPlayers) {
     // A full room with a bot in it: the newcomer takes the bot's seat (and, mid-game, its hand).
@@ -230,9 +233,9 @@ export function runAction(room: RoomHost, uid: string, action: Action, ctx: Acti
       return peek ? { outcome: 'changed', peek } : { outcome: 'changed' };
     }
     case 'pause':
-      pauseGame(room, uid);
+      pauseGame(room, uid, ctx.now);
       return { outcome: 'changed' };
-    case 'resume': return { outcome: resumeGame(room, uid) ? 'changed' : 'unchanged' };
+    case 'resume': return { outcome: resumeGame(room, uid, ctx.now) ? 'changed' : 'unchanged' };
     case 'chat': return { outcome: 'unchanged', chat: postChat(room, uid, action.args.kind, action.args.body, ctx.now) };
     case 'report':
       reportChat(room, uid, action.args.messageId, room.meta()?.code ?? '', ctx.now);

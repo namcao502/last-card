@@ -1,6 +1,7 @@
 // Room flow over the WebSocket: join, audience, caps, bots, becomeAudience.
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '@last-card/engine';
+import { editGame, readGame } from './game-helpers';
 import { connect, lobbyEntry, newRoomCode } from './helpers';
 
 const twoSeatRoom = { name: 'Host', config: { ...DEFAULT_CONFIG, maxPlayers: 2 } };
@@ -131,5 +132,43 @@ describe('seat photo', () => {
     const again = await connect(code, 'ph4', { member: true, picture: photo, hidePhoto: true });
     const state = await again.waitState((s) => seatOf(s, 'ph4')?.photoUrl === undefined);
     expect(seatOf(state, 'ph4')).toBeDefined();
+  });
+});
+
+describe('joining a live game again', () => {
+  it('a knocked-out player may only watch until the next game', async () => {
+    const code = await newRoomCode('koh');
+    const host = await connect(code, 'koh', { member: true });
+    const p = await connect(code, 'kop');
+    const third = await connect(code, 'kot');
+    await p.act('join', { name: 'P' });
+    await third.act('join', { name: 'T' });
+    await host.act('start');
+    await host.waitState((s) => s.meta.phase === 'playing');
+    await editGame(code, (g) => ({ ...g, players: g.players.map((x) => (x.id === 'kop' ? { ...x, status: 'out', knockedOut: true, hand: [] } : x)) }));
+    // Leaving and coming back does not get around it, and the refusal costs no comeback.
+    expect(await p.act('leave')).toMatchObject({ ok: true });
+    expect(await p.act('join', { name: 'P' })).toMatchObject({ ok: false, code: 'knockedOut' });
+    expect(await p.act('join', { name: 'P', role: 'audience' })).toMatchObject({ ok: true });
+    expect(await p.act('join', { name: 'P' })).toMatchObject({ ok: false, code: 'knockedOut' });
+    await third.act('becomeAudience'); // the game ends
+    await host.waitState((s) => s.meta.phase === 'gameOver');
+    expect(await host.act('returnToLobby')).toMatchObject({ ok: true });
+    expect(await p.act('join', { name: 'P' })).toMatchObject({ ok: true });
+  });
+
+  it('a player who left comes back once in a bot seat, not twice', async () => {
+    const code = await newRoomCode('tbh', { name: 'Host', config: { ...DEFAULT_CONFIG, maxPlayers: 3 } });
+    const host = await connect(code, 'tbh', { member: true });
+    const p = await connect(code, 'tbp');
+    await p.act('join', { name: 'P' });
+    await host.act('addBot');
+    await host.act('start');
+    await host.waitState((s) => s.meta.phase === 'playing');
+    await p.act('leave');
+    await (await connect(code, 'tbx')).act('join', { name: 'X' }); // takes the free seat: the room is full again
+    expect(await p.act('join', { name: 'P' })).toMatchObject({ ok: true });
+    const ids = (await readGame(code))!.players.map((x) => x.id);
+    expect([...ids].sort()).toEqual(['tbh', 'tbp', 'tbx']);
   });
 });

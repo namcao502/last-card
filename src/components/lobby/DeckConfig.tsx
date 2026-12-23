@@ -75,15 +75,16 @@ function Stepper({ field, value, onChange, disabled }: { field: ConfigField; val
   const label = t.deck.fields[field.path] ?? field.label;
   const min = field.min ?? 0;
   const max = field.max ?? 99;
+  const step = field.step ?? 1;
   return (
     <div className="flex min-h-[4.5rem] items-center justify-between gap-2 rounded-md border bg-card px-3 py-2">
       <FieldDetails field={field} />
       <div className="flex items-center gap-2">
         <Button size="icon-xs" variant="outline" disabled={disabled || value <= min}
-          aria-label={t.deck.decreaseAria(label)} onClick={() => onChange(Math.max(min, value - 1))}>-</Button>
+          aria-label={t.deck.decreaseAria(label)} onClick={() => onChange(Math.max(min, value - step))}>-</Button>
         <span className="w-6 text-center text-sm font-semibold tabular-nums">{value}</span>
         <Button size="icon-xs" variant="outline" disabled={disabled || value >= max}
-          aria-label={t.deck.increaseAria(label)} onClick={() => onChange(Math.min(max, value + 1))}>+</Button>
+          aria-label={t.deck.increaseAria(label)} onClick={() => onChange(Math.min(max, value + step))}>+</Button>
       </div>
     </div>
   );
@@ -128,7 +129,7 @@ export function DeckConfig({ config, onChange, disabled }: DeckConfigProps) {
                     </select>
                   </div>
                 ) : (
-                  <Stepper key={f.path} field={f} value={Number(getPath(config, f.path))} disabled={disabled}
+                  <Stepper key={f.path} field={f} value={Number(getPath(config, f.path) ?? f.min)} disabled={disabled}
                     onChange={(v) => set(f.path, v)} />
                 ),
               )}

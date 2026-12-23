@@ -14,10 +14,12 @@ interface VictoryOverlayProps {
   meta: RoomMeta;
   seats: SeatRow[];
   winnerId: string | null;
+  /** The time limit ended the game (RD24). */
+  timeUp?: boolean;
 }
 
 /** End-of-game screen: winner, everyone's remaining cards, and the primary (back to lobby / again) button. */
-export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
+export function VictoryOverlay({ meta, seats, winnerId, timeUp = false }: VictoryOverlayProps) {
   const t = useT();
   const { roundEnd, myId } = useGameSource();
   const [busy, setBusy] = useState(false);
@@ -81,7 +83,7 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
           </h2>
           {winner && (
             <p className="mt-1 text-sm text-lc-ink/70">
-              {winner.handCount === 0 ? t.roundEnd.emptiedHand : othersStillIn ? t.roundEnd.fewestCards : t.roundEnd.lastStanding}
+              {timeUp ? t.roundEnd.timeUp : winner.handCount === 0 ? t.roundEnd.emptiedHand : othersStillIn ? t.roundEnd.fewestCards : t.roundEnd.lastStanding}
             </p>
           )}
 

@@ -29,6 +29,8 @@ export const ruleConfigSchema = z.object({
   deck: deckCountsSchema,
   /** 4, or 5 to add purple. Defaulted: configs from before the option lack it. */
   colors: z.number().int().min(4).max(5).default(4),
+  /** Game length in minutes, 0 = no limit (RD24). The server runs the clock. */
+  timeLimitMin: z.number().int().min(0).max(60).default(0),
 }).refine(
   (c) => c.startingHandSize * c.maxPlayers + 1 <= deckTotal(c.deck, c.colors),
   { message: 'startingHandSize x maxPlayers must leave room in the deck', path: ['startingHandSize'] },
@@ -42,6 +44,7 @@ export const DEFAULT_CONFIG: RuleConfig = {
   maxPlayers: 6,
   deck: DEFAULT_DECK,
   colors: 4,
+  timeLimitMin: 0,
 };
 
 /** The colours in a game's deck. `colors` is missing on configs stored before the option (= 4). */
@@ -60,6 +63,7 @@ export function mergeConfig(patch: ConfigPatch): RuleConfig {
     maxPlayers: patch.maxPlayers ?? d.maxPlayers,
     deck: { ...d.deck, ...patch.deck },
     colors: patch.colors ?? d.colors,
+    timeLimitMin: patch.timeLimitMin ?? d.timeLimitMin,
   };
   return ruleConfigSchema.parse(merged);
 }

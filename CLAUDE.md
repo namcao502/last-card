@@ -96,9 +96,9 @@ Join returns ok before the state push, and non-members get no "game started" pus
 ### Alarms (game.ts / room.ts)
 
 One DO alarm is armed at the earliest due-time of: `idle` (room abandoned for 30 min -> teardown with
-`deleteAll()`), `bot` (bots play after ~900ms), `turn` (30s deadline: the server forces the safe draw),
+`deleteAll()`), `clock` (the room's time limit, RD24: fewest cards win), `bot` (bots play after ~900ms), `turn` (30s deadline: the server forces the safe draw),
 `grace` (offline human on turn is skipped after a short grace, then forfeited after 30s offline). `pause`/`resume`
-freeze/restamp the deadline. A removed room closes its sockets with `CLOSE_ROOM_DELETED`.
+freeze/restamp the deadline and the game clock (`gameClock`). A removed room closes its sockets with `CLOSE_ROOM_DELETED`.
 
 ### Auth
 
@@ -129,7 +129,7 @@ re-deriving the turn holder.
 
 Last Card is THE ruleset; what you tune is **deck composition** (per-card counts) + a few settings, all
 in `RuleConfig`. The lobby Deck Config screen edits these (`src/lib/config-fields.ts`). Resolved rules are
-documented as RD1–RD23 in `docs/last-card-design.md` (referenced throughout the engine, e.g. "RD19:
+documented as RD1–RD24 in `docs/last-card-design.md` (referenced throughout the engine, e.g. "RD19:
 cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`.
 
 ### Adding a new card kind (TDD — keep `npm run test:engine` green)

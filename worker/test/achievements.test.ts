@@ -2,10 +2,10 @@
 import { env } from 'cloudflare:workers';
 import { runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it, vi } from 'vitest';
-import { createGame, DEFAULT_CONFIG, type Card, type CardKind, type GameState, type LogEntry } from '@last-card/engine';
+import { createGame, DEFAULT_CONFIG, WIN_TEXT, type Card, type CardKind, type GameState, type LogEntry } from '@last-card/engine';
 import type { AchievementId, AchievementsResponse, LeaderboardEntry, Profile } from '@last-card/protocol';
 import {
-  achievementProgress, addGame, ALL_SPECIAL_KINDS, EMPTY_PROGRESS, gameFacts, nextTally, type GameFacts, type GameTally,
+  achievementProgress, addGame, liveSignature, ALL_SPECIAL_KINDS, EMPTY_PROGRESS, gameFacts, nextTally, type GameFacts, type GameTally,
 } from '../src/achievements';
 import { DIRECTORY_NAME } from '../src/directory';
 import { editGame } from './game-helpers';
@@ -31,7 +31,8 @@ const won = (game: GameState, hand: Card[] = []): GameState => ({
   ...game, phase: 'gameOver', winnerId: 'a', players: game.players.map((p) => (p.id === 'a' ? { ...p, hand } : p)),
 });
 const facts = (over: Partial<GameFacts> = {}): GameFacts =>
-  ({ comeback: false, ironSkin: false, lastStanding: false, overloaded: false, biggestPlay: 0, blocks: 0, kinds: [], ...over });
+  ({ comeback: false, ironSkin: false, lastStanding: false, overloaded: false, biggestPlay: 0, blocks: 0, kinds: [],
+    fiveColors: false, deckOut: false, bigTable: false, bombBlocks: 0, duelWins: 0, ...over });
 
 describe('nextTally', () => {
   it('counts each log line once, even when a state is stored again', () => {
@@ -49,6 +50,14 @@ describe('nextTally', () => {
 
   it('counts the cards a /2 made its player draw', () => {
     expect(tallyOf(after(newGame(), [{ kind: 'system', detail: true, cards: cardsOf(10) }])).players.a.peakDraw).toBe(10);
+  });
+
+  it('counts bomb blocks and duel wins, also on a tally stored before they existed', () => {
+    const g = after(newGame(), [
+      { kind: 'shield', text: 'shielded the bomb' }, { kind: 'counter', text: 'countered' }, { kind: 'system', text: 'won the duel against B' },
+    ]);
+    const old = { seed: 's1', nextSeq: 0, players: { a: { peakHand: 7, peakDraw: 0, peakPlay: 0, blocks: 3, overloaded: false, kinds: [] } } } as unknown as GameTally;
+    expect(nextTally(old, g).players.a).toMatchObject({ blocks: 5, bombBlocks: 1, duelWins: 1 });
   });
 
   it('starts over for the next game', () => {
@@ -77,6 +86,18 @@ describe('gameFacts', () => {
     const start = { ...base, config: { ...base.config, startingHandSize: 15 }, players: base.players.map((p) => ({ ...p, hand: cardsOf(15) })) };
     const end = won(start);
     expect(gameFacts(end, tallyOf(start, end), 'a').comeback).toBe(false);
+  });
+
+  it('winning with five colours, on an empty deck and at a table of six people', () => {
+    const base = newGame();
+    const people = Array.from({ length: 6 }, (_, i) => ({ ...base.players[0], id: i === 0 ? 'a' : `p${i}` }));
+    const end = won(after({ ...base, config: { ...base.config, colors: 5 }, players: people }, [{ kind: 'win', text: WIN_TEXT.deckOut }]));
+    expect(gameFacts(end, tallyOf(end), 'a')).toMatchObject({ fiveColors: true, deckOut: true, bigTable: true });
+    expect(gameFacts(end, tallyOf(end), 'p1')).toMatchObject({ fiveColors: false, deckOut: false, bigTable: false });
+    const plain = won(after(base, [{ kind: 'win', text: WIN_TEXT.timeUp }]));
+    expect(gameFacts(plain, tallyOf(plain), 'a')).toMatchObject({ fiveColors: false, deckOut: false, bigTable: false });
+    const five = { ...end, players: end.players.map((p, i) => (i === 5 ? { ...p, isBot: true } : p)) };
+    expect(gameFacts(five, tallyOf(five), 'a').bigTable).toBe(false);
   });
 
   it('last standing needs an overloaded opponent, not just one who left', () => {
@@ -115,6 +136,18 @@ describe('progress', () => {
     expect(unlocked(0, 0, one)).toEqual([]);
     const two = addGame(one, false, facts({ blocks: 12, kinds: ALL_SPECIAL_KINDS.slice(half) }));
     expect(unlocked(0, 0, two)).toEqual(['shieldMaster', 'collector']);
+  });
+});
+
+describe('second set of achievements', () => {
+  it('unlock at their goals; blocks and duels already count mid-game', () => {
+    const reached = (f: Partial<GameFacts>): AchievementId[] => achievementProgress({ games: 0, wins: 0, ...addGame(EMPTY_PROGRESS, true, facts(f)) })
+      .filter((a) => a.value >= a.goal).map((a) => a.id);
+    expect(reached({ fiveColors: true, deckOut: true, bigTable: true, bombBlocks: 1, duelWins: 5 }))
+      .toEqual(['fiveColors', 'deckOut', 'bombBlock', 'duelist', 'bigTable']);
+    expect(reached({ duelWins: 4 })).toEqual([]);
+    const signatures = [facts(), facts({ bombBlocks: 1 }), facts({ duelWins: 1 })].map(liveSignature);
+    expect(new Set(signatures).size).toBe(3);
   });
 });
 

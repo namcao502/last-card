@@ -1,6 +1,6 @@
 // Server-driven turns: bots, turn deadline, offline skip / forfeit, audience join mid-game.
 import { describe, expect, it, vi } from 'vitest';
-import { activeId } from '@last-card/engine';
+import { activeId, DEFAULT_CONFIG, WIN_TEXT } from '@last-card/engine';
 import type { StateMessage } from '@last-card/protocol';
 import { connect, newRoomCode } from './helpers';
 import { editGame, forceDue, readDue, readGame, setLastSeen } from './game-helpers';
@@ -98,5 +98,44 @@ describe('audience join during a live game', () => {
     expect(state.hand).toEqual([]);
     expect(state.seats.find((s) => s.id === 'auw')).toMatchObject({ isAudience: true, status: 'out' });
     expect((await readGame(code))!.players.some((p) => p.id === 'auw')).toBe(false);
+  });
+});
+
+describe('time limit', () => {
+  const timedRoom = async (host: string, timeLimitMin: number) => {
+    const code = await newRoomCode(host, { name: 'Host', config: { ...DEFAULT_CONFIG, timeLimitMin } });
+    const client = await connect(code, host, { member: true });
+    await client.act('addBot');
+    await client.act('start');
+    return { code, client, state: await client.waitState(playing) };
+  };
+
+  it('ends the game on the fewest cards when the clock runs out', async () => {
+    const { code, client, state } = await timedRoom('tlh', 10);
+    expect(state.pub?.gameEndsAt).toBeGreaterThan(state.now + 9 * 60_000);
+    expect((await readDue(code)).clock).toBe(state.pub?.gameEndsAt);
+    await editGame(code, (g) => ({ ...g, players: g.players.map((p) => (p.id === 'tlh' ? { ...p, hand: p.hand.slice(0, 2) } : p)) }));
+    await forceDue(code, 'clock');
+    const over = await client.waitState((s) => s.meta.phase === 'gameOver');
+    expect(over.pub).toMatchObject({ winnerId: 'tlh', gameEndsAt: null });
+    expect(over.pub?.log.at(-1)?.text).toBe(WIN_TEXT.timeUp);
+    expect((await readDue(code)).clock).toBeUndefined();
+  });
+
+  it('stands still while paused', async () => {
+    const { code, client } = await timedRoom('tph', 10);
+    await client.act('pause');
+    const paused = await client.waitState((s) => s.meta.paused === true);
+    expect(paused.pub?.gameEndsAt).toBeNull();
+    expect((await readDue(code)).clock).toBeUndefined();
+    await client.act('resume');
+    const resumed = await client.waitState((s) => s.meta.paused === false && s.pub?.gameEndsAt != null);
+    expect(resumed.pub!.gameEndsAt! - resumed.now).toBeGreaterThan(9 * 60_000);
+  });
+
+  it('is absent without a limit', async () => {
+    const { code, state } = await timedRoom('tnh', 0);
+    expect(state.pub?.gameEndsAt).toBeNull();
+    expect((await readDue(code)).clock).toBeUndefined();
   });
 });

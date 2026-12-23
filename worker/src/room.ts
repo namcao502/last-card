@@ -8,7 +8,7 @@ import {
 import { gameFacts, liveSignature } from './achievements';
 import { HttpError, verifyIdToken } from './auth';
 import { DIRECTORY_NAME } from './directory';
-import { botStep, offlineStep, planTurn, publicState, timeoutStep } from './game';
+import { botStep, gameEndsAt, offlineStep, planTurn, publicState, timeoutStep, timeUpStep } from './game';
 import { isAbandoned, nextIdleCheck, ROOM_IDLE_MS } from './lifecycle';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
 import { ACTION_RATE_KEYS, ActionError, NO_LOOK, runAction, withSeatLook, type ActionResult, type SeatLook } from './room-actions';
@@ -22,9 +22,9 @@ export type { RoomRecord, SeatRecord, ParticipantRecord } from './room-store';
 interface Attachment { uid: string | null; look?: SeatLook; chatSent?: boolean }
 export interface InitRoomArgs { code: string; hostId: string; hostName: string; config: RuleConfig; isPublic: boolean }
 
-/** Alarm purposes: idle reap, bot move, turn deadline, offline-on-turn grace. */
-type DuePurpose = 'idle' | 'bot' | 'turn' | 'grace';
-const TURN_PURPOSES: readonly DuePurpose[] = ['bot', 'turn', 'grace'];
+/** Alarm purposes: idle reap, game time limit, bot move, turn deadline, offline-on-turn grace. */
+type DuePurpose = 'idle' | 'clock' | 'bot' | 'turn' | 'grace';
+const TURN_PURPOSES: readonly DuePurpose[] = ['clock', 'bot', 'turn', 'grace'];
 
 function randomSeed(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -227,7 +227,7 @@ export class RoomDO extends DurableObject<Env> {
     const plan = planTurn(this.store.game(), this.store.meta()?.paused === true, (id) => online.has(id),
       Date.now(), restamp ? null : this.store.turnDeadline());
     this.store.putTurnDeadline(plan.deadline);
-    await this.setDues({ bot: plan.bot, turn: plan.turn, grace: plan.grace });
+    await this.setDues({ clock: gameEndsAt(this.store), bot: plan.bot, turn: plan.turn, grace: plan.grace });
   }
 
   /** Remove everything the room holds, free its code, and close every socket. */
@@ -287,6 +287,7 @@ export class RoomDO extends DurableObject<Env> {
 
   /** One timer-driven step; true when the game changed. Paused or finished games are left alone by the steps. */
   private driveTurn(purpose: Exclude<DuePurpose, 'idle'>, now: number): boolean {
+    if (purpose === 'clock') return timeUpStep(this.store);
     if (purpose === 'bot') return botStep(this.store);
     const game = this.store.game();
     const actorId = game ? activeId(game) : null;
@@ -344,7 +345,7 @@ export class RoomDO extends DurableObject<Env> {
     const drawn = game?.drawnPlayable;
     return {
       type: 'state', meta: clientMeta, seats, presence,
-      pub: game ? publicState(game, this.store.turnDeadline()) : null,
+      pub: game ? publicState(game, this.store.turnDeadline(), gameEndsAt(this.store)) : null,
       hand: me?.hand ?? [],
       drawnPlayableCardId: drawn && drawn.playerId === uid ? drawn.cardId : null,
       chatMuted: Object.keys(this.store.chatMuted()),

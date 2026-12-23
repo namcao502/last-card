@@ -78,8 +78,19 @@ describe('VictoryOverlay', () => {
         </GameSourceContext.Provider>
       </LanguageProvider>,
     ));
-    expect(host.textContent).toContain('fewest cards wins');
+    expect(host.textContent).toContain('The deck ran out: fewest cards wins');
     expect(host.querySelector('ol li')?.textContent).toContain('Me');
+  });
+
+  it('VictoryOverlay_TimeUp_SaysSo', () => {
+    act(() => root.render(
+      <LanguageProvider initialLocale="en">
+        <GameSourceContext.Provider value={{ roundEnd: { primaryLabel: 'Back', onPrimary: vi.fn(), onHome: vi.fn() } } as unknown as GameSourceValue}>
+          <VictoryOverlay meta={meta} seats={seats} winnerId="me" timeUp />
+        </GameSourceContext.Provider>
+      </LanguageProvider>,
+    ));
+    expect(host.textContent).toContain('Time is up: fewest cards wins');
   });
 
   it('VictoryOverlay_KnockedOutPlayer_RanksLast', () => {

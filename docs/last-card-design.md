@@ -277,7 +277,9 @@ removed from the turn rotation, becoming an audience member. Rules:
 - They **cannot be targeted** by duel / eye / swap / steal / gift, and are not hit by the bomb.
 - They stay in the room as audience (can watch + chat) but hold no seat in turn order.
 - Their whole hand goes to the **bottom of the discard pile**, so it returns with the next reshuffle. (Kept, those
-  cards could drain the deck until no one could move.) A player who rejoins is dealt a new starting hand.
+  cards could drain the deck until no one could move.)
+- They stay out for the rest of the game (`knockedOut`): the room refuses to seat them again until the next one.
+  A player who only left or lost connection may still come back.
 - The game ends (`gameOver`) when only **one active player remains** (that player wins), in addition to
   the normal firstToEmpty win.
 - The check runs after every draw resolution (a single +14 stack can push a hand past 30). `MAX_HAND = 30`.
@@ -286,6 +288,11 @@ removed from the turn rotation, becoming an audience member. Rules:
 skipped turn counts as a pass (`emptyPasses`). Any play, or any card drawn, resets it. When the passes reach the number
 of active players, the fewest cards win, then the lowest `cardPoints`, then turn order. Bomb responses do not count.
 Views carry `cardsLeft` and `passesLeft` for the warning.
+
+**RD24 - Time limit.** `RuleConfig.timeLimitMin` (0 = none, the default). The room starts the clock with the game, stops
+it while paused, and calls `endOnTime` when it runs out: a pending stack, draw-until-color threat or bomb is paid first
+(stalling does not dodge it), then the fewest cards win with the RD23 tie-breaks. `PublicState.gameEndsAt` carries the
+end time to the clients. Practice games have no limit.
 
 **RD21 - Draw-then-play.** A plain `draw` with **no** pending stack draws one card; if that card is
 immediately playable, the turn stays open (`drawnPlayable` is set) and the player may either play **that

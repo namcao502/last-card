@@ -35,6 +35,7 @@ export function advance(s: GameState, steps = 1): void {
 export function eliminateIfOverloaded(s: GameState, p: PlayerState): void {
   if (p.hand.length > MAX_HAND && p.status === 'active') {
     p.status = 'out';
+    p.knockedOut = true;
     pushLog(s, { actorId: p.id, actorName: p.name, kind: 'eliminate', text: `overloaded (${p.hand.length}) and is out` });
     s.discardPile.unshift(...p.hand);
     p.hand = [];

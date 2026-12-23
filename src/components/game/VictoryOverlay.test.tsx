@@ -69,6 +69,24 @@ describe('VictoryOverlay', () => {
       .toEqual(['Unlocked: Opening win', 'Unlocked: Overloaded, Big play']);
   });
 
+  it('VictoryOverlay_KnockedOutPlayer_RanksLast', () => {
+    const table = [
+      { ...seats[0], id: 'out', name: 'Out', handCount: 0, status: 'out' as const },
+      { ...seats[0], id: 'far', name: 'Far', handCount: 9 },
+      { ...seats[0], id: 'me', name: 'Me', handCount: 0 },
+    ];
+    act(() => root.render(
+      <LanguageProvider initialLocale="en">
+        <GameSourceContext.Provider value={{ roundEnd: { primaryLabel: 'Back', onPrimary: vi.fn(), onHome: vi.fn() } } as unknown as GameSourceValue}>
+          <VictoryOverlay meta={meta} seats={table} winnerId="me" />
+        </GameSourceContext.Provider>
+      </LanguageProvider>,
+    ));
+    expect(Array.from(host.querySelectorAll('ol li')).map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Me'), expect.stringContaining('Far'), expect.stringContaining('Out'),
+    ]);
+  });
+
   it('VictoryOverlay_Practice_NoLeaderboardLine', () => {
     render({ primaryLabel: 'Play again', onPrimary: vi.fn(), onHome: vi.fn() });
     expect(host.querySelector('[data-testid="result-stats"]')).toBeNull();

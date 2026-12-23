@@ -712,7 +712,7 @@ export const en = {
       noBlackName: 'No finishing on black',
       noBlackDesc: 'You cannot win by playing a black/special card as your last card.',
       overloadName: 'Overload knockout',
-      overloadDesc: 'Reach more than 30 cards and you are eliminated to the audience (you can still watch and chat).',
+      overloadDesc: 'Reach more than 30 cards and you are eliminated to the audience (you can still watch and chat). Your hand goes back under the discard pile.',
       winningName: 'Winning',
       winningDesc: 'First to empty their hand wins - or the last active player standing.',
     },

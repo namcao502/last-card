@@ -25,7 +25,8 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
   if (meta.phase !== 'gameOver') return null;
 
   const winner = seats.find((s) => s.id === winnerId);
-  const standings = [...seats].sort((a, b) => a.handCount - b.handCount);
+  // Knocked-out players hold no cards (their hand went back to the pile), so they rank last by status.
+  const standings = [...seats].sort((a, b) => Number(a.status === 'out') - Number(b.status === 'out') || a.handCount - b.handCount);
   const myUnlocked = meta.unlocked?.[myId];
   const newGame = roundEnd.newGame;
   const startNewGame = async () => {

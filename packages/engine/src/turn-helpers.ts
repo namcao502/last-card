@@ -30,10 +30,13 @@ export function advance(s: GameState, steps = 1): void {
   s.goAgain = false;
 }
 
-/** Single elimination chokepoint (RD20): call after ANY hand growth (draws, gift, steal, drawUntilColor). */
+/** Single elimination chokepoint (RD20): call after ANY hand growth (draws, gift, steal, drawUntilColor).
+ *  The hand goes under the discard pile: kept, 30+ cards would leave the game and the deck could run dry for good. */
 export function eliminateIfOverloaded(s: GameState, p: PlayerState): void {
   if (p.hand.length > MAX_HAND && p.status === 'active') {
     p.status = 'out';
     pushLog(s, { actorId: p.id, actorName: p.name, kind: 'eliminate', text: `overloaded (${p.hand.length}) and is out` });
+    s.discardPile.unshift(...p.hand);
+    p.hand = [];
   }
 }

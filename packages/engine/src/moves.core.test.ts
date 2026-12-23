@@ -166,6 +166,17 @@ describe('applyMove - core', () => {
     expect(r.pending).toBeNull();
     expect(r.turnIndex).toBe(2);
   });
+  it('a knocked-out hand goes under the discard pile, so no card leaves the game (RD20)', () => {
+    const full = Array.from({ length: 30 }, (_, i) => C({ id: `h${i}`, color: 'blue', value: 1 }));
+    const s = mk({ pending: { total: 2, topValue: 2, source: 'colorDraw' } as PendingDraw }, [full, [], []]);
+    const count = (g: GameState) => g.drawPile.length + g.discardPile.length + g.players.reduce((n, p) => n + p.hand.length, 0);
+    const r = applyMove(s, { type: 'draw', playerId: 'p1' });
+    expect(r.players[0]).toMatchObject({ status: 'out', hand: [] });
+    expect(r.discardPile).toHaveLength(33);
+    expect(r.discardPile.at(-1)!.id).toBe('top'); // the card to match stays on top
+    expect(count(r)).toBe(count(s));
+    expect(r.winnerId).toBeNull(); // an empty hand from a knockout is no win
+  });
   it('a player whose hand exceeds 30 is eliminated (RD20) and skipped', () => {
     const big = Array.from({ length: 28 }, (_, i) => C({ id: `h${i}`, color: 'green', value: (i % 9) + 1 }));
     const pending: PendingDraw = { total: 6, topValue: 6, source: 'blackDraw' };

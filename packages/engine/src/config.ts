@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COLORS, DEFAULT_DECK, type DeckCounts } from './cards';
+import { COLORS, DEFAULT_DECK, FIFTH_COLOR, type DeckCounts, type PlayColor } from './cards';
 
 const count = z.number().int().min(0).max(40);
 export const deckCountsSchema = z.object({
@@ -27,13 +27,10 @@ export const ruleConfigSchema = z.object({
   startingHandSize: z.number().int().min(1).max(15),
   maxPlayers: z.number().int().min(2).max(10),
   deck: deckCountsSchema,
-  /**
-   * Five-element mode; absent = the standard four colours. `generate`: the colour the current one generates may
-   * follow it. `overcome`: matching the number with a colour that overcomes the current one costs the next player 1.
-   */
-  elements: z.object({ generate: z.boolean(), overcome: z.boolean() }).optional(),
+  /** 4, or 5 to add purple. Defaulted: configs from before the option lack it. */
+  colors: z.number().int().min(4).max(5).default(4),
 }).refine(
-  (c) => c.startingHandSize * c.maxPlayers + 1 <= deckTotal(c.deck, COLORS.length + (c.elements ? 1 : 0)),
+  (c) => c.startingHandSize * c.maxPlayers + 1 <= deckTotal(c.deck, c.colors),
   { message: 'startingHandSize x maxPlayers must leave room in the deck', path: ['startingHandSize'] },
 );
 
@@ -44,7 +41,13 @@ export const DEFAULT_CONFIG: RuleConfig = {
   startingHandSize: 7,
   maxPlayers: 6,
   deck: DEFAULT_DECK,
+  colors: 4,
 };
+
+/** The colours in a game's deck. `colors` is missing on configs stored before the option (= 4). */
+export function colorsOf(config: { colors?: number }): readonly PlayColor[] {
+  return config.colors === 5 ? [...COLORS, FIFTH_COLOR] : COLORS;
+}
 
 type ConfigPatch = Partial<Omit<RuleConfig, 'deck'>> & { deck?: Partial<DeckCounts> };
 
@@ -56,7 +59,7 @@ export function mergeConfig(patch: ConfigPatch): RuleConfig {
     startingHandSize: patch.startingHandSize ?? d.startingHandSize,
     maxPlayers: patch.maxPlayers ?? d.maxPlayers,
     deck: { ...d.deck, ...patch.deck },
-    ...(patch.elements ? { elements: patch.elements } : {}),
+    colors: patch.colors ?? d.colors,
   };
   return ruleConfigSchema.parse(merged);
 }

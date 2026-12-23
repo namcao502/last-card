@@ -21,6 +21,11 @@ describe('practice-game', () => {
     expect(toView(s, undefined, 123).pub.turnDeadline).toBe(123);
   });
 
+  it('startPractice_FiveColours_AddsPurple', () => {
+    const purple = (s: ReturnType<typeof startPractice>) => s.drawPile.filter((c) => c.color === 'purple').length;
+    expect(purple(startPractice(2, 'Me', 'seed-a', 5))).toBeGreaterThan(0);
+    expect(purple(startPractice(2, 'Me', 'seed-a'))).toBe(0);
+  });
   it('startPractice_DealsHandsToAllPlayers', () => {
     const s = startPractice(3, 'Me', 'seed-a');
     expect(s.players).toHaveLength(4);

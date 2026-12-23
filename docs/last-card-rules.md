@@ -20,7 +20,8 @@ of draw stacks, reversals, duels, bombs, and cards that mess with other players'
 ## 2. The deck
 
 There are four colors - **Red, Green, Blue, Yellow** - plus **Black** (colorless) cards that can be
-played on anything. Default deck (180 cards):
+played on anything. A room may add a fifth color, **Purple**, with the same cards as the others (211 cards
+in all). Default deck (180 cards):
 
 ### Colored cards (counts are per color, so multiply by 4)
 

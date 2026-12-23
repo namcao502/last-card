@@ -32,8 +32,7 @@ async function createRoom(request: Request, env: Env): Promise<Response> {
   const name = String(body.name ?? 'Player').slice(0, 20);
   const isPublic = body.isPublic !== false; // default public; only an explicit false makes it private
   const parsed = ruleConfigSchema.safeParse(body.config);
-  // Five-element rooms stay closed until the client can show them (engine only so far).
-  const config: RuleConfig = { ...(parsed.success ? parsed.data : DEFAULT_CONFIG), elements: undefined };
+  const config: RuleConfig = parsed.success ? parsed.data : DEFAULT_CONFIG;
 
   const directory = env.DIRECTORY.getByName(DIRECTORY_NAME);
   const alloc = await directory.allocateCode(uid);

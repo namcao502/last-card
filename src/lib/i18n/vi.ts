@@ -101,7 +101,7 @@ export const vi: Dict = {
     green: 'Xanh lá',
     blue: 'Xanh dương',
     yellow: 'Vàng',
-    white: 'Trắng bạc',
+    purple: 'Tím',
     black: 'Đen',
   },
   legal: {
@@ -318,6 +318,8 @@ export const vi: Dict = {
     title: 'Tập với máy',
     botCountLabel: 'Số máy',
     speedLabel: 'Tốc độ máy đánh',
+    colorsLabel: 'Số màu',
+    colorsOption: (n: number) => `${n} màu`,
     speedSlow: 'Chậm',
     speedNormal: 'Vừa',
     speedFast: 'Nhanh',
@@ -537,6 +539,7 @@ export const vi: Dict = {
     presetLite: 'Gọn nhẹ',
     presetChaos: 'Hỗn loạn',
     deckTotal: 'Tổng số lá:',
+    fiveColors: '5 màu',
     tooSmall: (needed: number, total: number) =>
       `Bộ bài quá ít: cần ${needed} lá để chia, mà chỉ có ${total} lá. Giảm số lá trên tay, bớt người chơi hoặc thêm lá.`,
     cardDetailsAria: (label: string) => `Chi tiết lá ${label}`,
@@ -553,6 +556,7 @@ export const vi: Dict = {
     fields: {
       'maxPlayers': 'Số người tối đa',
       'startingHandSize': 'Số lá khởi đầu',
+      'colors': 'Số màu (5 là thêm Tím)',
       'deck.numberPerColor': 'Số (mỗi 0-10, theo màu)',
       'deck.colorDraw2PerColor': '+2 có màu (theo màu)',
       'deck.colorDraw4PerColor': '+4 có màu (theo màu)',

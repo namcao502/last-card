@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { needsColor, isTargeted, type Card, type Move } from '@last-card/engine';
+import { needsColor, isTargeted, type Card, type CardColor, type Move } from '@last-card/engine';
 import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from '../GameCard';
 import { useT } from '@/lib/i18n/context';
@@ -15,13 +15,15 @@ interface PlayDraftOverlayProps {
   finalizeDraft: (patch: Partial<PlayDraft>) => void;
   submit: (move: Move) => void;
   hand: Card[];
+  /** Colours a play may name in this room. */
+  colors: readonly CardColor[];
   activeOpponents: SeatRow[];
   myId: string;
 }
 
 /** Collects the extra inputs a play needs - active color, target, gift card, or minus discards -
  *  driven by the effective (copied, for a recycle) card. */
-export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand, activeOpponents, myId }: PlayDraftOverlayProps) {
+export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand, colors, activeOpponents, myId }: PlayDraftOverlayProps) {
   const t = useT();
 
   // RD19: a recycled minus is black, so dumping every remaining card would empty the hand on a black
@@ -47,7 +49,7 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
     : showGift ? t.game.chooseGift
     : t.game.dumpColor(t.colors[draft.effective.color]);
 
-  if (showColor) return <ColorDiamond onPick={(c) => finalizeDraft({ chosenColor: c })} onClose={() => setDraft(null)} />;
+  if (showColor) return <ColorDiamond colors={colors} onPick={(c) => finalizeDraft({ chosenColor: c })} onClose={() => setDraft(null)} />;
 
   return (
     <Overlay onClose={() => setDraft(null)} label={label} step={step}>

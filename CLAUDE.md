@@ -25,7 +25,7 @@ npm run test:web               # client unit tests (src/components, src/lib)
 npm run test:worker            # Worker + Durable Object tests (vitest + @cloudflare/vitest-plugin)
 npm run test:e2e               # Playwright smoke + practice (no backend)
 npm run test:e2e:gameplay      # gameplay + online specs: starts Auth emulator, wrangler dev and vite itself (needs Java 21)
-npm run sim:elements -- 2000   # bot-vs-bot numbers for the five-element variants
+npm run sim:bots -- 1000       # bot-vs-bot game length / stuck turns, to check a rule change
 npx vitest run packages/engine/src/moves.special.test.ts   # a single engine test file
 
 # Local end-to-end (3 terminals, requires Java 21 for the Auth emulator); env/.env.local from env/.env.local.example
@@ -111,11 +111,10 @@ emulator's unsigned tokens; their `aud` must equal `FIREBASE_PROJECT_ID` (E2E us
 - `cards.ts` — `Card`, `CardKind`, `CardColor`, `buildDeck`, `cardName`, `cardPoints`.
 - `card-traits.ts` — `CARD_TRAITS` per-kind table, `needsColor`, `isTargeted`, `isDrawLike`.
 - `effects.ts` — `EFFECTS` per-kind effect functions; `turn-helpers.ts` — `advance`, `pushLog`, `logDetail`, `eliminateIfOverloaded`.
-- `config.ts` — `RuleConfig` (zod), `DEFAULT_CONFIG`, `mergeConfig` (validates), `deckTotal`.
+- `config.ts` — `RuleConfig` (zod), `DEFAULT_CONFIG`, `mergeConfig` (validates), `deckTotal`, `colorsOf` (4 colours, or 5 with purple: never hardcode `COLORS`).
 - `state.ts` — `GameState`, `PlayerState`, `LogEntry`, `createGame`, turn helpers (`nextActiveIndex`, `recycleTarget`, `activeId`).
 - `combos.ts` — `classifySet`: validates multi-card plays (pair/run/pairsRun/x2/single).
 - `rules.ts` — `isMoveLegal` (pure, exhaustive legality), `isPlayable`, `getPlayableCards`, `canStackDraw`.
-- `elements.ts` — optional five-element mode (`RuleConfig.elements`): fifth colour, generate / overcome; `colorsOf(config)`. Engine only so far.
 - `types.ts` — `Move` union, `parseMove`, `LegalityResult`; `reasons.ts` — `REASON_CODES`, stable rejection codes the client maps to UI text.
 - `moves.ts` — `applyMove` (immutable: always `clone()` first), effect resolution, draw stacks, duel/bomb sub-phases, `skipTurn`, `forfeit`, `seatPlayer`.
 - `view.ts` — `redactFor(state, viewerId)` -> `PublicView` (what the server projects to clients).

@@ -91,7 +91,7 @@ function Stepper({ field, value, onChange, disabled }: { field: ConfigField; val
 
 export function DeckConfig({ config, onChange, disabled }: DeckConfigProps) {
   const t = useT();
-  const total = deckTotal(config.deck);
+  const total = deckTotal(config.deck, config.colors);
   const needed = config.startingHandSize * config.maxPlayers + 1;
   const fitsDeck = needed <= total;
   const set = (path: string, v: unknown) => onChange(setPath(config, path, v));

@@ -286,3 +286,19 @@ test('changing the table theme in one tab repaints another open tab', async ({ c
   await a.getByRole('button', { name: 'Night' }).click();
   await expect.poll(() => theme(b)).toBe('neon');
 });
+
+test('practice with five colours: picked in the setup, dealt, and offered by a Wild', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('lc-practice-tips', '1'));
+  await page.goto('/practice');
+  await page.getByRole('button', { name: '1', exact: true }).click();
+  await page.getByRole('button', { name: '5 colors' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page).toHaveURL(/colors=5/);
+  // Seed f23: my turn first, one Wild and a purple number in the opening hand.
+  await page.goto('/practice?bots=1&colors=5&seed=f23');
+  await expect(page.getByRole('button', { name: /^Purple/ })).not.toHaveCount(0);
+  await page.getByRole('button', { name: 'Wild', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('button')).toHaveCount(5);
+  await page.getByRole('dialog').getByRole('button', { name: 'Purple' }).click();
+  await expect(page.getByText('Color: Purple')).toBeVisible();
+});

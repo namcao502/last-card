@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { LayoutGroup, MotionConfig, useAnimationControls } from 'motion/react';
-import { classifySet, needsColor, isTargeted, type Card, type Move, type LogEntry } from '@last-card/engine';
+import { classifySet, colorsOf, needsColor, isTargeted, type Card, type Move, type LogEntry } from '@last-card/engine';
 import { useGameSource } from './source/GameSource';
 import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from './GameCard';
@@ -578,6 +578,7 @@ export function GameTable() {
           finalizeDraft={finalizeDraft}
           submit={submit}
           hand={hand}
+          colors={colorsOf(meta.config)}
           activeOpponents={activeOpponents}
           myId={myId}
         />

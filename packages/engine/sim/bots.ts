@@ -1,22 +1,19 @@
-// Bot-vs-bot comparison of the four-colour game with the five-element variants. Run: npm run sim:elements [games]
+// Bot-vs-bot numbers for rule changes: game length, stuck turns, games that never end. Run: npm run sim:bots [games]
 import {
   activeId, applyMove, botChooseMove, createGame, getPlayableCards, isBlack, isMoveLegal, mergeConfig,
   type GameState, type RuleConfig,
 } from '../src/index';
 
 const GAMES = Number(process.argv[2] ?? 2000);
-const PLAYERS = [2, 4, 6];
+const PLAYERS = [2, 4, 6, 10];
 const MAX_MOVES = 5000;
 
 const VARIANTS: Array<[string, RuleConfig]> = [
   ['4 colours', mergeConfig({})],
-  ['5 colours', mergeConfig({ elements: { generate: false, overcome: false } })],
-  ['5 + generate', mergeConfig({ elements: { generate: true, overcome: false } })],
-  ['5 + overcome', mergeConfig({ elements: { generate: false, overcome: true } })],
-  ['5 + both', mergeConfig({ elements: { generate: true, overcome: true } })],
+  ['5 colours', mergeConfig({ colors: 5 })],
 ];
 
-interface Tally { moves: number[]; turns: number; stuck: number; colouredOptions: number; drawn: number; overcomes: number; knockedOut: number; firstSeatWins: number; unfinished: number }
+interface Tally { moves: number[]; turns: number; stuck: number; colouredOptions: number; drawn: number; knockedOut: number; firstSeatWins: number; unfinished: number }
 
 /** A turn that starts free: no stack, threat, chain or just-drawn card limits what may be played. */
 const isFreeTurn = (s: GameState): boolean =>
@@ -40,7 +37,6 @@ function playGame(config: RuleConfig, players: number, seed: string, t: Tally): 
     const next = applyMove(s, move);
     for (const e of next.log.filter((x) => x.seq >= s.eventSeq)) {
       t.drawn += e.drawCount ?? 0;
-      t.overcomes += e.detail && / overcomes /.test(e.text) ? 1 : 0;
       t.knockedOut += e.kind === 'eliminate' ? 1 : 0;
     }
     s = next;
@@ -54,7 +50,7 @@ function playGame(config: RuleConfig, players: number, seed: string, t: Tally): 
 for (const players of PLAYERS) {
   console.log(`\n${players} players, ${GAMES} games each`);
   console.table(Object.fromEntries(VARIANTS.map(([name, config]) => {
-    const t: Tally = { moves: [], turns: 0, stuck: 0, colouredOptions: 0, drawn: 0, overcomes: 0, knockedOut: 0, firstSeatWins: 0, unfinished: 0 };
+    const t: Tally = { moves: [], turns: 0, stuck: 0, colouredOptions: 0, drawn: 0, knockedOut: 0, firstSeatWins: 0, unfinished: 0 };
     for (let g = 0; g < GAMES; g++) playGame(config, players, `sim-${g}`, t);
     const sorted = [...t.moves].sort((a, b) => a - b);
     const mean = sorted.reduce((a, b) => a + b, 0) / GAMES;
@@ -64,7 +60,7 @@ for (const players of PLAYERS) {
       meanMoves: round(mean), '+-95%': round((1.96 * sd) / Math.sqrt(GAMES)),
       median: sorted[Math.floor(GAMES / 2)], p90: sorted[Math.floor(GAMES * 0.9)],
       'stuck%': round((100 * t.stuck) / t.turns), colouredOptions: round(t.colouredOptions / t.turns),
-      cardsDrawn: round(t.drawn / GAMES), overcomes: round(t.overcomes / GAMES), knockedOut: round(t.knockedOut / GAMES),
+      cardsDrawn: round(t.drawn / GAMES), knockedOut: round(t.knockedOut / GAMES),
       'firstSeat%': round((100 * t.firstSeatWins) / GAMES), unfinished: t.unfinished,
     }];
   })));

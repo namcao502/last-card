@@ -15,7 +15,7 @@ export function PracticeDialog() {
         <DialogHeader>
           <DialogTitle className="text-2xl font-black">{t.practice.title}</DialogTitle>
         </DialogHeader>
-        <PracticePicker onStart={(bots, speed) => navigate(practiceUrl(bots, speed))} />
+        <PracticePicker onStart={(bots, speed, colors) => navigate(practiceUrl(bots, speed, colors))} />
       </DialogContent>
     </Dialog>
   );

@@ -1,17 +1,13 @@
 import { isBlack, type Card, type CardColor } from './cards';
-import { colorsOf, generates, type PlayColor } from './elements';
-import { canStackDraw, getPlayableCards, triggersOvercome } from './rules';
+import { colorsOf } from './config';
+import { canStackDraw, getPlayableCards } from './rules';
 import { recycleTarget, type GameState, type PlayerState } from './state';
 import type { Move } from './types';
 import { needsColor, isTargeted } from './card-traits';
 
-/** Cards in `hand` that could follow `color`: its own, plus the colour it generates when that rule is on. */
-function followers(s: GameState, hand: Card[], color: PlayColor): number {
-  const next = s.config.elements?.generate ? generates(color) : color;
-  return hand.filter(c => c.color === color || c.color === next).length;
-}
 function bestColor(s: GameState, hand: Card[]): CardColor {
-  return [...colorsOf(s.config)].sort((a, b) => followers(s, hand, b) - followers(s, hand, a))[0];
+  const count = (color: CardColor): number => hand.filter(c => c.color === color).length;
+  return [...colorsOf(s.config)].sort((a, b) => count(b) - count(a))[0];
 }
 /** The opponent with the fewest cards; a steal skips one-card hands (it may not take a last card). */
 function weakest(s: GameState, botId: string, kind?: Card['kind']): PlayerState | undefined {
@@ -72,11 +68,7 @@ export function botChooseMove(state: GameState, botId: string): Move {
       && c.kind !== 'mult' && c.kind !== 'div'
       && !(isTargeted(effectiveOf(c)) && !weakest(state, botId, effectiveOf(c).kind)));
   if (playable.length === 0) return { type: 'draw', playerId: botId };
-  // Five elements: among equally cheap cards take the one that hits the next player, then the best colour to stay on.
-  const elementScore = (c: Card): number => (state.config.elements && !isBlack(c)
-    ? (triggersOvercome(state, c) ? 100 : 0) + followers(state, me.hand.filter(x => x.id !== c.id), c.color as PlayColor)
-    : 0);
-  const card = [...playable].sort((a, b) => rank(a) - rank(b) || elementScore(b) - elementScore(a))[0];
+  const card = [...playable].sort((a, b) => rank(a) - rank(b))[0];
   const effective = effectiveOf(card);
 
   const m: Extract<Move, { type: 'play' }> = { type: 'play', playerId: botId, cardIds: [card.id] };

@@ -80,6 +80,7 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {t.browser.roomLine(r.hostName, r.players, r.maxPlayers, r.deckTotal)}
+                  {r.colors === 5 && ` · ${t.deck.fiveColors}`}
                 </p>
                 {bots > 0 && playable && <p className="text-xs font-semibold text-lc-yellow">{t.browser.takeBotSeat(bots)}</p>}
               </div>

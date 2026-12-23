@@ -62,12 +62,16 @@ describe('bot takeover', () => {
   });
 });
 
-describe('five-element option', () => {
-  it('is dropped at room creation while the client cannot show it', async () => {
-    const elements = { generate: true, overcome: true };
-    const code = await newRoomCode('elHost', { name: 'Hana', config: { ...DEFAULT_CONFIG, startingHandSize: 5, elements } });
-    const { meta } = await (await connect(code, 'elHost', { member: true })).waitState();
-    expect(meta.config.startingHandSize).toBe(5);
-    expect(meta.config.elements).toBeUndefined();
+describe('five colours', () => {
+  it('a room keeps the option, deals purple cards and says so in the browser', async () => {
+    const code = await newRoomCode('fcHost', { name: 'Hana', isPublic: true, config: { ...DEFAULT_CONFIG, colors: 5 } });
+    const host = await connect(code, 'fcHost', { member: true });
+    expect((await host.waitState()).meta.config.colors).toBe(5);
+    expect(await lobbyEntry(code)).toMatchObject({ colors: 5, deckTotal: 211 });
+    await host.act('addBot');
+    await host.act('start');
+    await host.waitState(live);
+    const game = (await readGame(code))!;
+    expect([...game.drawPile, ...game.discardPile, ...game.players.flatMap((p) => p.hand)].filter((c) => c.color === 'purple')).toHaveLength(31);
   });
 });

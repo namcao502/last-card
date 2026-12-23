@@ -1,7 +1,6 @@
 export * from './cards';
 export * from './card-traits';
 export * from './config';
-export * from './elements';
 export * from './reasons';
 export * from './types';
 export * from './rng';

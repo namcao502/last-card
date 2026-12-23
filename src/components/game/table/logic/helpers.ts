@@ -3,7 +3,6 @@ import type { PublicState } from '@/lib/hooks/useRoom';
 import { CARD_COLORS } from '@/lib/constants';
 import type { PileEntry } from '../Tray';
 
-export const WILD_COLORS: CardColor[] = ['red', 'green', 'blue', 'yellow'];
 export const ACTIONABLE_PHASES = ['playing', 'duel', 'bombResponse'];
 export const DISCARD_PILE_MAX = 10;   // how many recently-played cards to keep fanned on the board
 
@@ -20,7 +19,7 @@ export interface PlayDraft {
 
 /** Hand display order: group by color (red -> green -> blue -> yellow -> black), then value
  *  ascending (value-less specials sort last within a color), with kind as a stable tiebreak. */
-const HAND_COLOR_RANK: Record<CardColor, number> = { red: 0, green: 1, blue: 2, yellow: 3, white: 4, black: 5 };
+const HAND_COLOR_RANK: Record<CardColor, number> = { red: 0, green: 1, blue: 2, yellow: 3, purple: 4, black: 5 };
 export function compareHand(a: Card, b: Card): number {
   return (HAND_COLOR_RANK[a.color] - HAND_COLOR_RANK[b.color])
     || ((a.value ?? 99) - (b.value ?? 99))

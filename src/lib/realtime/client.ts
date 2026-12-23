@@ -2,7 +2,7 @@ import { readHidePhoto } from '@/lib/avatar';
 import type { ReasonDetails } from '@last-card/engine';
 import {
   CLOSE_FORBIDDEN, CLOSE_ROOM_DELETED, CLOSE_UNAUTHORIZED,
-  type Action, type ActionName, type ChatMsg, type Peek, type ServerErrorCode, type ServerMessage, type StateMessage,
+  type Action, type ActionName, type ChatMsg, type Peek, type ServerErrorCode, type ServerMessage, type StateMessage, type UnlockedMessage,
 } from '@last-card/protocol';
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'deleted' | 'unauthorized' | 'closed';
@@ -30,6 +30,7 @@ interface RoomEvents {
   state: StateMessage;
   chat: readonly ChatMsg[];
   peek: Peek | null;
+  unlocked: UnlockedMessage;
   status: ConnectionStatus;
 }
 
@@ -169,6 +170,7 @@ export class RoomConnection {
       case 'state': this.state = msg; this.clockOffsetMs = msg.now - Date.now(); this.emit('state', msg); break;
       case 'chat': this.addChat(msg.messages); break;
       case 'peek': this.peek = { targetId: msg.targetId, cards: msg.cards }; this.emit('peek', this.peek); break;
+      case 'unlocked': this.emit('unlocked', msg); break;
       case 'result': this.settle(msg.id, msg.ok ? null : new RealtimeError(msg.error ?? 'Request failed', codeFor(msg.error ?? ''), msg.code, msg.details)); break;
     }
   }

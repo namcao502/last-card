@@ -88,6 +88,7 @@ export function PracticeGameSource({ botCount, speed, myName, myPhotoUrl, seed, 
     dismissPeek,
     submitMove,
     forceTimeout,
+    onUnlocked: null,
     setPaused: null,
     roundEnd: { primaryLabel: t.practice.playAgain, onPrimary: playAgain, onHome: () => navigate('/') },
   }), [view, peek, myName, t, dismissPeek, submitMove, forceTimeout, playAgain, navigate]);

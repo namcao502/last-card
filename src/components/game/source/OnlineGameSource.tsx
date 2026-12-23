@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { Move } from '@last-card/engine';
 import { toast } from 'sonner';
+import type { UnlockedMessage } from '@last-card/protocol';
 import { useRoom } from '@/lib/hooks/useRoom';
+import { useRoomConnection } from '@/lib/realtime/useRoomConnection';
 import { useHand } from '@/lib/hooks/useHand';
 import { usePeek } from '@/lib/hooks/usePeek';
 import { usePresence } from '@/lib/hooks/usePresence';
@@ -18,6 +20,11 @@ export function OnlineGameSource({ roomId, children }: { roomId: string; childre
   const { peek, dismiss } = usePeek(roomId);
   const { user, nickname } = useAuth();
   usePresence(roomId);
+  const conn = useRoomConnection(roomId);
+  const onUnlocked = useMemo(
+    () => (conn ? (listener: (msg: UnlockedMessage) => void) => conn.on('unlocked', listener) : null),
+    [conn],
+  );
   const t = useT();
   const navigate = useNavigate();
   const myId = user?.uid ?? '';
@@ -50,6 +57,7 @@ export function OnlineGameSource({ roomId, children }: { roomId: string; childre
     dismissPeek: dismiss,
     submitMove,
     forceTimeout,
+    onUnlocked,
     setPaused,
     roundEnd: {
       primaryLabel: t.roundEnd.backToLobby,
@@ -64,7 +72,7 @@ export function OnlineGameSource({ roomId, children }: { roomId: string; childre
     },
     // dismiss is recreated each render by usePeek; peek identity covers its behaviour
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [roomId, myId, nickname, meta, seats, pub, presence, clockOffsetMs, hand, peek, t, navigate, submitMove, forceTimeout, setPaused]);
+  }), [roomId, myId, nickname, meta, seats, pub, presence, clockOffsetMs, hand, peek, t, navigate, submitMove, forceTimeout, onUnlocked, setPaused]);
 
   return <GameSourceContext.Provider value={value}>{children}</GameSourceContext.Provider>;
 }

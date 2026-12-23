@@ -53,6 +53,8 @@ export const en = {
     unlockedOn: (date: string) => `Unlocked ${date}`,
     error: 'Could not load your achievements. Try again in a moment.',
     newlyUnlocked: 'Achievement unlocked',
+    standing: (names: string) => `Unlocked: ${names}`,
+    playerUnlocked: (player: string) => `${player} unlocked`,
     reward: (cardBack: string) => `Reward: ${cardBack} card back`,
     showBadge: 'Show next to my name',
     badgeShown: 'Shown next to your name',

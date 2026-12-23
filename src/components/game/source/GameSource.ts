@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { Move } from '@last-card/engine';
+import type { UnlockedMessage } from '@last-card/protocol';
 import type { RoomMeta, SeatRow, PublicState, PresenceInfo } from '@/lib/hooks/useRoom';
 import type { HandState } from '@/lib/hooks/useHand';
 import type { Peek } from '@/lib/hooks/usePeek';
@@ -24,6 +25,8 @@ export interface GameSourceValue {
   submitMove: (move: Move) => Promise<void>;
   /** Practice: no-op. */
   forceTimeout: () => Promise<void>;
+  /** Listen for achievements unlocked during the game; returns the unsubscribe. null in practice. */
+  onUnlocked: ((listener: (msg: UnlockedMessage) => void) => () => void) | null;
   /** null = no pause control. */
   setPaused: ((paused: boolean) => Promise<void>) | null;
   roundEnd: {

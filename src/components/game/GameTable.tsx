@@ -29,6 +29,7 @@ import { impactSpec, impactTier, LAND_DELAY_S, stackGrowth } from './table/logic
 import type { Impact } from './table/Effects';
 import { HintPill, hintText } from './table/HintPill';
 import { NoticeBanner, type ShownNotice } from './table/NoticeBanner';
+import { AchievementToast } from './table/AchievementToast';
 import { SpectatorRail } from './table/SpectatorRail';
 import { RimArrows } from './table/RimArrows';
 import { newDrawReveals, REVEAL_HOLD_MS, type DrawReveal } from './table/logic/draw-reveal';
@@ -91,6 +92,7 @@ export function GameTable() {
   const docked = useMediaQuery(DOCK_QUERY);
   // Bumped with every stamp so the mascot cheers (a winner adds one more).
   const [cheerKey, setCheerKey] = useState(0);
+  const cheer = useCallback(() => setCheerKey((k) => k + 1), []);
   // Id of the hand card currently being dragged toward the table (HTML5 drag-and-drop, desktop).
   const [dragId, setDragId] = useState<string | null>(null);
   // Stamp for the newest log entry that earns one; `seq` remounts it.
@@ -528,6 +530,7 @@ export function GameTable() {
     {/* Outside the Stage: its transformed box would clip a fixed full-screen layer. */}
     <VictoryOverlay key={meta.phase === 'gameOver' ? 'over' : 'live'} meta={meta} seats={seats} winnerId={pub.winnerId} />
     {winnerId && <Confetti key={winnerId} />}
+    <AchievementToast onMine={cheer} />
 
     <CornerControls
       roomCode={mode === 'online' ? meta.code : undefined}

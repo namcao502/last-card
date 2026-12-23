@@ -1,14 +1,15 @@
 // Achievements: per-game tally from the log, unlock rules, and the room -> directory -> API flow.
 import { env } from 'cloudflare:workers';
 import { runInDurableObject } from 'cloudflare:test';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createGame, DEFAULT_CONFIG, type Card, type CardKind, type GameState, type LogEntry } from '@last-card/engine';
 import type { AchievementId, AchievementsResponse, LeaderboardEntry, Profile } from '@last-card/protocol';
 import {
   achievementProgress, addGame, ALL_SPECIAL_KINDS, EMPTY_PROGRESS, gameFacts, nextTally, type GameFacts, type GameTally,
 } from '../src/achievements';
 import { DIRECTORY_NAME } from '../src/directory';
-import { api, connect, emulatorToken, newRoomCode } from './helpers';
+import { editGame } from './game-helpers';
+import { api, connect, emulatorToken, newRoomCode, type RoomClient } from './helpers';
 
 const card = (kind: CardKind, id: string = kind): Card => ({ id, kind, color: 'black', value: null });
 const cardsOf = (n: number): Card[] => Array.from({ length: n }, (_, i) => card('wild', `x${i}`));
@@ -141,8 +142,11 @@ describe('GET /api/achievements/me', () => {
     expect(await host.act('start')).toMatchObject({ ok: true });
     expect(await guest.act('becomeAudience')).toMatchObject({ ok: true });
     // An earlier push still in flight may show game over first; the one after recording carries the unlocks.
-    const over = await host.waitState((s) => s.meta.myUnlocked !== undefined);
-    expect(over.meta.myUnlocked).toEqual(['firstGame', 'firstWin']);
+    // Everyone sees every player's unlocks.
+    for (const client of [host, guest]) {
+      const over = await client.waitState((s) => s.meta.unlocked !== undefined);
+      expect(over.meta.unlocked).toEqual({ achHost: ['firstGame', 'firstWin'], achGuest: ['firstGame'] });
+    }
 
     const hostList = await mine('achHost');
     expect(hostList.find((a) => a.id === 'firstWin')?.unlockedAt).toEqual(expect.any(Number));
@@ -156,7 +160,7 @@ describe('GET /api/achievements/me', () => {
     await host.act('addBot');
     await host.act('start');
     await host.act('becomeAudience');
-    expect((await host.waitState((s) => s.meta.phase === 'gameOver')).meta.myUnlocked).toBeUndefined();
+    expect((await host.waitState((s) => s.meta.phase === 'gameOver')).meta.unlocked).toBeUndefined();
     expect((await mine('achSolo')).every((a) => a.value === 0 && a.unlockedAt === null)).toBe(true);
   });
 
@@ -174,6 +178,62 @@ describe('GET /api/achievements/me', () => {
     expect((await play(true)).achOld).toEqual(['streak']);
     await play(false);
     expect((await mine('achOld')).find((a) => a.id === 'streak')).toMatchObject({ value: 0, unlockedAt: expect.any(Number) as number });
+  });
+});
+
+describe('unlocks during a game', () => {
+  const run: Card[] = [1, 2, 3, 4].map((value) => ({ id: `run${value}`, kind: 'number', color: 'red', value }));
+  const unlocks = (client: RoomClient) => client.received.filter((m) => m.type === 'unlocked');
+  /** Start the game and let the host play a run of four. */
+  async function playRun(code: string, host: RoomClient, uid: string): Promise<void> {
+    expect(await host.act('start')).toMatchObject({ ok: true });
+    await host.waitState((s) => s.meta.phase === 'playing');
+    await editGame(code, (g) => ({
+      ...g, currentColor: 'red', turnIndex: g.players.findIndex((p) => p.id === uid),
+      discardPile: [{ id: 'top', kind: 'number', color: 'red', value: 9 }],
+      players: g.players.map((p) => (p.id === uid ? { ...p, hand: [...run, card('wild', 'w1'), card('wild', 'w2')] } : p)),
+    }));
+    expect(await host.act('move', { move: { type: 'play', playerId: uid, cardIds: run.map((c) => c.id) } })).toMatchObject({ ok: true });
+  }
+
+  it('tells the whole room at once, saves it, and repeats it on the results only', async () => {
+    const code = await newRoomCode('lvHost', { name: 'Hana' });
+    const host = await connect(code, 'lvHost', { member: true });
+    const guest = await connect(code, 'lvGuest');
+    await guest.act('join', { name: 'Gil' });
+    await playRun(code, host, 'lvHost');
+    for (const client of [host, guest]) {
+      await vi.waitFor(() => expect(unlocks(client)).toEqual([{ type: 'unlocked', uid: 'lvHost', ids: ['bigPlay'] }]));
+    }
+    // Saved right away: an abandoned game keeps it. Finished-game milestones still wait.
+    const saved = (await myAchievements('lvHost')).items.filter((a) => a.unlockedAt !== null).map((a) => a.id);
+    expect(saved).toEqual(['bigPlay']);
+
+    await guest.act('becomeAudience');
+    const over = await host.waitState((s) => s.meta.unlocked?.lvHost !== undefined && s.meta.unlocked.lvHost.length > 1);
+    expect(over.meta.unlocked?.lvHost).toEqual(['bigPlay', 'firstGame', 'firstWin']);
+    expect(unlocks(host)).toHaveLength(1);
+  });
+
+  it('stays quiet against bots only', async () => {
+    const code = await newRoomCode('lvSolo', { name: 'Solo' });
+    const host = await connect(code, 'lvSolo', { member: true });
+    await host.act('addBot');
+    await playRun(code, host, 'lvSolo');
+    await host.act('becomeAudience');
+    await host.waitState((s) => s.meta.phase === 'gameOver');
+    expect(unlocks(host)).toEqual([]);
+    expect((await myAchievements('lvSolo')).items.every((a) => a.unlockedAt === null)).toBe(true);
+  });
+
+  it('counts this game on top of the saved totals', async () => {
+    const directory = env.DIRECTORY.getByName(DIRECTORY_NAME);
+    await directory.recordGame([{ uid: 'lvSum', name: 'S', photoUrl: null, won: false, facts: facts({ blocks: 24 }) }]);
+    expect(await directory.unlockLive([{ uid: 'lvSum', facts: facts({ blocks: 0 }) }])).toEqual({});
+    expect(await directory.unlockLive([{ uid: 'lvSum', facts: facts({ blocks: 1 }) }])).toEqual({ lvSum: ['shieldMaster'] });
+    expect(await directory.unlockLive([{ uid: 'lvSum', facts: facts({ blocks: 2 }) }])).toEqual({});
+    // Reading does not add the live game twice: the total is still the finished one.
+    expect((await myAchievements('lvSum')).items.find((a) => a.id === 'shieldMaster')?.value).toBe(24);
   });
 });
 

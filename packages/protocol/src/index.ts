@@ -28,8 +28,8 @@ export interface RoomMeta {
    * than two humans. Absent for spectators and before the game ends.
    */
   myResult?: 'won' | 'lost' | 'notCounted';
-  /** Game over: achievements this game unlocked for the viewer; absent when there are none. */
-  myUnlocked?: AchievementId[];
+  /** Game over: what this game unlocked, by uid; absent when nobody unlocked anything. */
+  unlocked?: Record<string, AchievementId[]>;
 }
 // Adds the server-set turn-timer deadline to the redacted public view.
 export type PublicState = Omit<PublicView, 'players' | 'you'> & { turnDeadline?: number | null; rev?: number };
@@ -162,9 +162,11 @@ export interface ResultMessage {
   code?: ServerErrorCode; details?: ReasonDetails;   // stable key for the client's translation
 }
 export interface PeekMessage extends Peek { type: 'peek' }
+/** A player unlocked achievements during the game; sent once to everyone in the room. */
+export interface UnlockedMessage { type: 'unlocked'; uid: string; ids: AchievementId[] }
 /** First the last 50 messages, then one message per new chat line. */
 export interface ChatMessage { type: 'chat'; messages: ChatMsg[] }
-export type ServerMessage = StateMessage | ResultMessage | PeekMessage | ChatMessage;
+export type ServerMessage = StateMessage | ResultMessage | PeekMessage | ChatMessage | UnlockedMessage;
 
 /** WebSocket close codes the server uses. */
 export const CLOSE_UNAUTHORIZED = 4001; // no/invalid hello token, or a message before hello

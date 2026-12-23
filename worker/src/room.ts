@@ -3,9 +3,9 @@ import { DurableObject } from 'cloudflare:workers';
 import { activeId, deckTotal, type GameState, type RuleConfig } from '@last-card/engine';
 import {
   clientMessageSchema, CLOSE_FORBIDDEN, CLOSE_ROOM_DELETED, CLOSE_UNAUTHORIZED,
-  type ActionMessage, type ChatMsg, type LobbyRoom, type PresenceInfo, type RoomMeta, type SeatRow, type ServerMessage, type StateMessage,
+  type AchievementId, type ActionMessage, type ChatMsg, type LobbyRoom, type PresenceInfo, type RoomMeta, type SeatRow, type ServerMessage, type StateMessage,
 } from '@last-card/protocol';
-import { gameFacts } from './achievements';
+import { gameFacts, liveSignature } from './achievements';
 import { HttpError, verifyIdToken } from './auth';
 import { DIRECTORY_NAME } from './directory';
 import { botStep, offlineStep, planTurn, publicState, timeoutStep } from './game';
@@ -13,7 +13,7 @@ import { isAbandoned, nextIdleCheck, ROOM_IDLE_MS } from './lifecycle';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
 import { ACTION_RATE_KEYS, ActionError, NO_LOOK, runAction, withSeatLook, type ActionResult, type SeatLook } from './room-actions';
 import { RoomStore, type DueTimes, type SeatRecord } from './room-store';
-import { gameResults } from './stats';
+import { countedHumans, gameResults } from './stats';
 
 export type { RoomRecord, SeatRecord, ParticipantRecord } from './room-store';
 
@@ -34,6 +34,9 @@ export class RoomDO extends DurableObject<Env> {
   private readonly store: RoomStore;
   // A hello still verifying (remote JWKS fetch); later messages on that socket wait for it.
   private readonly helloInFlight = new Map<WebSocket, Promise<void>>();
+
+  // Live-achievement signature last sent per player. Lost on hibernation: the repeated request unlocks nothing new.
+  private readonly liveSent = new Map<string, string>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -175,6 +178,33 @@ export class RoomDO extends DurableObject<Env> {
     await this.recordResult();
     await this.syncLobby();
     this.broadcastState();
+    await this.announceLiveUnlocks();
+  }
+
+  /** Achievements a move completes mid-game: saved right away and announced to the whole room. */
+  private async announceLiveUnlocks(): Promise<void> {
+    const game = this.store.game();
+    const tally = this.store.gameTally();
+    if (!game || !tally || game.phase === 'gameOver') return; // a finished game goes through recordResult
+    const due = countedHumans(game)
+      .map((p) => ({ uid: p.id, facts: gameFacts(game, tally, p.id) }))
+      .map((row) => ({ ...row, signature: `${game.seed}/${liveSignature(row.facts)}` }))
+      .filter((row) => this.liveSent.get(row.uid) !== row.signature);
+    if (due.length === 0) return;
+    for (const { uid, signature } of due) this.liveSent.set(uid, signature);
+    let unlocked: Record<string, AchievementId[]>;
+    try {
+      unlocked = await this.env.DIRECTORY.getByName(DIRECTORY_NAME).unlockLive(due.map(({ uid, facts }) => ({ uid, facts })));
+    } catch (err) {
+      // Not worth failing the move: recordResult unlocks it at the end of the game.
+      console.error('Live achievements failed', err);
+      return;
+    }
+    this.store.addGameUnlocks(game.seed, unlocked);
+    const members = this.store.members();
+    for (const [uid, ids] of Object.entries(unlocked)) {
+      for (const s of this.openSockets()) if (members[s.uid]) this.send(s.ws, { type: 'unlocked', uid, ids });
+    }
   }
 
   /** A game that just ended goes to the leaderboard and achievements once (the seed marks it recorded). */
@@ -187,7 +217,7 @@ export class RoomDO extends DurableObject<Env> {
     if (!rows || !tally) return;
     const recorded = rows.map((r) => ({ ...r, facts: gameFacts(game, tally, r.uid) }));
     const byUid = await this.env.DIRECTORY.getByName(DIRECTORY_NAME).recordGame(recorded);
-    this.store.putGameUnlocks({ seed: game.seed, byUid });
+    this.store.addGameUnlocks(game.seed, byUid);
   }
 
   /** Arm bot / turn / grace timers for whoever is on turn. `restamp`: a committed action starts a fresh deadline. */
@@ -303,7 +333,7 @@ export class RoomDO extends DurableObject<Env> {
       code: meta.code, hostId: meta.hostId, phase: meta.phase, maxPlayers: meta.maxPlayers, config: meta.config,
       isPublic: meta.isPublic, lateJoin: meta.lateJoin !== false,
       ...myResultFor(meta.phase === 'gameOver' ? game : undefined, this.store.seats(), uid),
-      ...this.myUnlocksFor(game, uid),
+      ...this.unlocksOf(game),
       ...(meta.paused !== undefined ? { paused: meta.paused } : {}),
     };
     const seats: SeatRow[] = Object.entries(this.store.seats())
@@ -321,12 +351,12 @@ export class RoomDO extends DurableObject<Env> {
     };
   }
 
-  /** Achievements the finished game unlocked for the viewer (see RoomMeta.myUnlocked). */
-  private myUnlocksFor(game: GameState | undefined, uid: string): Pick<RoomMeta, 'myUnlocked'> {
+  /** Achievements the finished game unlocked (see RoomMeta.unlocked). */
+  private unlocksOf(game: GameState | undefined): Pick<RoomMeta, 'unlocked'> {
     if (game?.phase !== 'gameOver') return {};
     const unlocks = this.store.gameUnlocks();
-    const mine = unlocks?.seed === game.seed ? unlocks.byUid[uid] ?? [] : [];
-    return mine.length !== 0 ? { myUnlocked: mine } : {};
+    const byUid = unlocks?.seed === game.seed ? unlocks.byUid : {};
+    return Object.keys(byUid).length !== 0 ? { unlocked: byUid } : {};
   }
 
   /** Push a fresh snapshot to every member socket; a socket new to membership gets the chat history first. */

@@ -1,6 +1,6 @@
 import { CARD_TRAITS } from './card-traits';
 
-export type CardColor = 'red' | 'green' | 'blue' | 'yellow' | 'white' | 'black';
+export type CardColor = 'red' | 'green' | 'blue' | 'yellow' | 'purple' | 'black';
 export type CardKind =
   | 'number' | 'draw' | 'playAgain' | 'skip' | 'minus'
   | 'mult' | 'div' | 'duel' | 'bomb' | 'reverseDraw' | 'recycle'
@@ -8,8 +8,10 @@ export type CardKind =
 // value: number 0-10; draw amount; reverseDraw 4|10; mult/div 2; else null. NEVER undefined.
 export interface Card { id: string; color: CardColor; kind: CardKind; value: number | null }
 
-/** The standard colours; a five-element game adds white (see elements.ts, `colorsOf`). */
-export const COLORS: Exclude<CardColor, 'black'>[] = ['red', 'green', 'blue', 'yellow'];
+export type PlayColor = Exclude<CardColor, 'black'>;
+/** The standard colours. A room may add FIFTH_COLOR: use `colorsOf(config)` for the colours of a game. */
+export const COLORS: PlayColor[] = ['red', 'green', 'blue', 'yellow'];
+export const FIFTH_COLOR: PlayColor = 'purple';
 export const isBlack = (c: Card): boolean => c.color === 'black';
 export const isDraw = (c: Card): boolean => c.kind === 'draw';
 

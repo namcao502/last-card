@@ -38,7 +38,7 @@ describe('parseMove (untrusted callable input)', () => {
   it.each([
     ['non-array cardIds', { type: 'play', playerId: 'p1', cardIds: 'a' }],
     ['empty cardIds', { type: 'play', playerId: 'p1', cardIds: [] }],
-    ['unknown color', { type: 'play', playerId: 'p1', cardIds: ['a'], chosenColor: 'purple' }],
+    ['unknown color', { type: 'play', playerId: 'p1', cardIds: ['a'], chosenColor: 'orange' }],
     ['black as chosen color', { type: 'play', playerId: 'p1', cardIds: ['a'], chosenColor: 'black' }],
     ['unknown type', { type: 'cheat', playerId: 'p1' }],
     ['missing playerId', { type: 'draw' }],
@@ -53,7 +53,7 @@ describe('isMoveLegal guards the engine even without parseMove', () => {
     const s = mk([[C({ id: 'a', value: 5 }), pad], [], []]);
     expect(isMoveLegal(s, { type: 'play', playerId: 'p1', cardIds: ['a', 'a'] }).ok).toBe(false);
   });
-  it.each(['purple', 'black'])('rejects chosenColor %s on a wild', (color) => {
+  it.each(['orange', 'black'])('rejects chosenColor %s on a wild', (color) => {
     const s = mk([[C({ id: 'w', color: 'black', kind: 'wild', value: null }), pad], [], []]);
     const move = { type: 'play' as const, playerId: 'p1', cardIds: ['w'], chosenColor: color as CardColor };
     expect(isMoveLegal(s, move).ok).toBe(false);

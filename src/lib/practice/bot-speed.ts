@@ -24,6 +24,13 @@ export function parseSpeed(raw: string | null): BotSpeed {
   return BOT_SPEEDS.find((s) => s === raw) ?? DEFAULT_SPEED;
 }
 
+export const COLOR_COUNTS = [4, 5] as const;
+export type ColorCount = (typeof COLOR_COUNTS)[number];
+
+export function parseColors(raw: string | null): ColorCount {
+  return raw === '5' ? 5 : 4;
+}
+
 /** `1..5` -> the count, anything else -> null (caller decides the fallback). */
 export function parseBots(raw: string | null): number | null {
   if (raw === null) return null;

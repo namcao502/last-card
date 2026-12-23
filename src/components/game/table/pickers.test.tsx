@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Card } from '@last-card/engine';
+import { COLORS, colorsOf, type Card } from '@last-card/engine';
 import { LanguageProvider } from '@/lib/i18n/context';
 import type { SeatRow } from '@/lib/hooks/useRoom';
 import { TargetPicker } from './TargetPicker';
@@ -75,7 +75,7 @@ describe('table pickers', () => {
     const submit = vi.fn();
     const lead = card('m', 'red', 'minus', null);
     const hand = [lead, card('r1', 'red', 'number', 3), card('r2', 'red', 'number', 7), card('b1', 'blue', 'number', 4)];
-    render(<PlayDraftOverlay draft={minusDraft(lead)} setDraft={vi.fn()} finalizeDraft={vi.fn()} submit={submit} hand={hand} activeOpponents={[]} myId="me" />);
+    render(<PlayDraftOverlay draft={minusDraft(lead)} setDraft={vi.fn()} finalizeDraft={vi.fn()} submit={submit} hand={hand} colors={COLORS} activeOpponents={[]} myId="me" />);
     const btn = discardAllButton();
     expect(btn?.textContent).toBe('Discard all (2)');
     act(() => btn!.click());
@@ -86,13 +86,23 @@ describe('table pickers', () => {
     const lead = card('rc', 'black', 'recycle', null);
     const draft: PlayDraft = { ...minusDraft(lead), chosenColor: 'red' };
     const hand = [lead, card('r1', 'red', 'number', 3)];
-    render(<PlayDraftOverlay draft={draft} setDraft={vi.fn()} finalizeDraft={vi.fn()} submit={vi.fn()} hand={hand} activeOpponents={[]} myId="me" />);
+    render(<PlayDraftOverlay draft={draft} setDraft={vi.fn()} finalizeDraft={vi.fn()} submit={vi.fn()} hand={hand} colors={COLORS} activeOpponents={[]} myId="me" />);
     expect(discardAllButton()?.disabled).toBe(true);
   });
 
   it('MinusPicker_NoSameColorCards_NoDiscardAll', () => {
     const lead = card('m', 'red', 'minus', null);
-    render(<PlayDraftOverlay draft={minusDraft(lead)} setDraft={vi.fn()} finalizeDraft={vi.fn()} submit={vi.fn()} hand={[lead, card('b1', 'blue', 'number', 4)]} activeOpponents={[]} myId="me" />);
+    render(<PlayDraftOverlay draft={minusDraft(lead)} setDraft={vi.fn()} finalizeDraft={vi.fn()} submit={vi.fn()} hand={[lead, card('b1', 'blue', 'number', 4)]} colors={COLORS} activeOpponents={[]} myId="me" />);
     expect(discardAllButton()).toBeUndefined();
+  });
+
+  it.each([[4, 4], [5, 5]])('PlayDraftOverlay_WildWith%iColours_OffersEachAndPicksTheLast', (colors, count) => {
+    const finalizeDraft = vi.fn();
+    const wild = card('w', 'black', 'wild', null);
+    render(<PlayDraftOverlay draft={{ cardIds: ['w'], lead: wild, effective: wild }} setDraft={vi.fn()} finalizeDraft={finalizeDraft} submit={vi.fn()} hand={[wild]} colors={colorsOf({ colors })} activeOpponents={[]} myId="me" />);
+    const tiles = document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button[aria-label]');
+    expect(tiles).toHaveLength(count);
+    act(() => tiles[count - 1].click());
+    expect(finalizeDraft).toHaveBeenCalledWith({ chosenColor: colors === 5 ? 'purple' : 'yellow' });
   });
 });

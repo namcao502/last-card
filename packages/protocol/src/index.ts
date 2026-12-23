@@ -49,6 +49,8 @@ export interface LobbyRoom {
   createdAt: number;
   deckTotal: number;
   startingHandSize: number;
+  /** Card colours in the deck (4 or 5). */
+  colors?: number;
   phase?: 'lobby' | 'playing' | 'duel' | 'bombResponse';
   /** Bot seats a joining human may take over. */
   bots?: number;

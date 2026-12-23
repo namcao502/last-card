@@ -1,5 +1,5 @@
 import {
-  createGame, applyMove, isMoveLegal, redactFor, topCard, activeId, botChooseMove, DEFAULT_CONFIG,
+  createGame, applyMove, mergeConfig, isMoveLegal, redactFor, topCard, activeId, botChooseMove,
   type GameState, type Move,
 } from '@last-card/engine';
 import type { RoomMeta, SeatRow, PublicState } from '@/lib/hooks/useRoom';
@@ -12,9 +12,9 @@ export const PRACTICE_ME = 'you';
 const PROJECTED_LOG = 40;
 const ACTIONABLE_PHASES = ['playing', 'duel', 'bombResponse'];
 
-export function startPractice(botCount: number, myName: string, seed: string): GameState {
+export function startPractice(botCount: number, myName: string, seed: string, colors = 4): GameState {
   const bots = Array.from({ length: botCount }, (_, i) => ({ id: `bot-${i + 1}`, name: `Bot ${i + 1}`, isBot: true }));
-  return createGame([{ id: PRACTICE_ME, name: myName, isBot: false }, ...bots], DEFAULT_CONFIG, seed);
+  return createGame([{ id: PRACTICE_ME, name: myName, isBot: false }, ...bots], mergeConfig({ colors }), seed);
 }
 
 /** Validates with the engine, applies, and returns the Eye peek (if any). Throws a ServerError (code + reason) when illegal. */

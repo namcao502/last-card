@@ -1,6 +1,5 @@
-import { isBlack, type Card, type CardColor, type CardKind } from './cards';
-import type { RuleConfig } from './config';
-import { colorsOf, generates, overcomes, type PlayColor } from './elements';
+import { isBlack, type Card, type CardColor, type CardKind, type PlayColor } from './cards';
+import { colorsOf } from './config';
 import { topCard, recycleTarget, activeId, type GameState, type PendingDraw } from './state';
 import { classifySet } from './combos';
 import { CARD_TRAITS, needsColor, isTargeted, isDrawLike } from './card-traits';
@@ -32,16 +31,7 @@ export function canRecycleOffStack(copied: Card | null): boolean {
 /** A card the player could lead with no stack on them; adds the recycle copy check to isPlayable. */
 export function isLeadPlayable(state: GameState, card: Card): boolean {
   if (card.kind === 'recycle' && !canRecycleOffStack(recycleSource(state.discardPile))) return false;
-  // A play-again chain must keep its colour, so the generate rule does not apply inside it.
-  return isPlayable(card, topCard(state), state.currentColor, state.colorLocked, state.goAgain ? undefined : state.config.elements);
-}
-
-/** Whether playing `card` now also triggers the overcome rule: same number, and its colour beats the current one. */
-export function triggersOvercome(state: GameState, card: Card): boolean {
-  const top = topCard(state);
-  return state.config.elements?.overcome === true && !state.colorLocked && !isBlack(card)
-    && card.kind === 'number' && top.kind === 'number' && card.value === top.value
-    && overcomes(card.color as PlayColor) === state.currentColor;
+  return isPlayable(card, topCard(state), state.currentColor, state.colorLocked);
 }
 
 export function canStackDraw(pending: PendingDraw, card: Card): boolean {
@@ -57,7 +47,7 @@ function stackDrawReject(pending: PendingDraw, card: Card): Rejection {
 }
 
 /** Pure matching (no pending logic). Pending rules are enforced in isMoveLegal. */
-export function isPlayable(card: Card, top: Card, currentColor: CardColor, colorLocked: boolean, elements?: RuleConfig['elements']): boolean {
+export function isPlayable(card: Card, top: Card, currentColor: CardColor, colorLocked: boolean): boolean {
   // Stack-response-only cards are never a normal lead play: shield/counter are played via their
   // dedicated moves, and x2//2 only act on a pending draw stack (all enforced in isMoveLegal /
   // surfaced by the pending branches of the client + getPlayableCards).
@@ -66,7 +56,6 @@ export function isPlayable(card: Card, top: Card, currentColor: CardColor, color
   if (isBlack(card)) return true;                       // colorless plays on anything, bypasses lock
   if (colorLocked) return card.color === currentColor;
   if (card.color === currentColor) return true;
-  if (elements?.generate && currentColor !== 'black' && card.color === generates(currentColor)) return true;
   if (card.kind === 'number' && top.kind === 'number') return card.value === top.value;
   if (card.kind !== 'number') return card.kind === top.kind;
   return false;
@@ -162,7 +151,7 @@ export function isMoveLegal(state: GameState, move: Move): LegalityResult {
     return reject('stackOnlyCard', 'x2 and /2 only play on a draw stack');
   if (CARD_TRAITS[c.lead.kind].ownMove)
     return reject('useShieldAction', 'Use the shield/counter action');
-  if (!isPlayable(c.lead, top, state.currentColor, state.colorLocked, state.config.elements))
+  if (!isPlayable(c.lead, top, state.currentColor, state.colorLocked))
     return reject('notPlayable', 'Card is not playable on the pile');
   if (state.goAgain && !isBlack(c.lead) && c.lead.color !== state.currentColor && c.lead.kind !== 'playAgain')
     return reject('mustContinueColor', 'Must continue with the play-again color');

@@ -1,6 +1,6 @@
 import { isBlack, isDraw, cardName, type Card, type CardColor, type CardKind } from './cards';
-import { activePlayers, nextActiveIndex, recycleTarget, type GameState, type PlayerState, type PlayerSeed, type PendingDraw } from './state';
-import { isLeadPlayable, triggersOvercome } from './rules';
+import { activePlayers, recycleTarget, type GameState, type PlayerState, type PlayerSeed, type PendingDraw } from './state';
+import { isLeadPlayable } from './rules';
 import { needsColor } from './card-traits';
 import { EFFECTS, type EffectFn } from './effects';
 import { advance, eliminateIfOverloaded, logDetail, pushLog } from './turn-helpers';
@@ -195,7 +195,6 @@ function applyPlay(s: GameState, move: Extract<Move, { type: 'play' }>): GameSta
   const actor = s.players.find(p => p.id === move.playerId)!;
   const cards = move.cardIds.map(id => actor.hand.find(c => c.id === id)!);
   const combo = (classifySet(cards) as { ok: true; combo: Combo }).combo; // legality already validated
-  const overcame = s.pending == null && triggersOvercome(s, combo.lead) ? s.currentColor : null; // before the pile changes
   actor.hand = actor.hand.filter(c => !move.cardIds.includes(c.id));
   for (const c of combo.cards) s.discardPile.push(c);
   const stacking = s.pending != null;                      // responding to an existing draw stack
@@ -265,19 +264,9 @@ function applyPlay(s: GameState, move: Extract<Move, { type: 'play' }>): GameSta
     return checkEnd(s);
   }
 
-  if (overcame !== null && actor.hand.length !== 0) overcomeDraw(s, actor, combo.lead, overcame);
-
   // Special effects (skip/playAgain/minus/reverseDraw/recycle/duel/bomb/targeted/drawUntilColor/wild).
   applyEffect(s, combo, move);
   return checkEnd(s);
-}
-
-/** Five elements: the next player draws 1 but keeps their turn. The card stays secret, so the log has no `cards`. */
-function overcomeDraw(s: GameState, actor: PlayerState, lead: Card, beaten: CardColor): void {
-  const victim = s.players[nextActiveIndex(s, s.turnIndex, 1)];
-  logDetail(s, actor, `${lead.color} overcomes ${beaten}`, { targetId: victim.id });
-  pushLog(s, { actorId: victim.id, actorName: victim.name, kind: 'draw', text: 'drew a card', drawCount: 1 });
-  drawCards(s, victim, 1);                                  // may overload them: the advance below then skips them
 }
 
 function endDuel(s: GameState): GameState {

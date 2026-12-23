@@ -4,7 +4,7 @@ import type { GameState, Move } from '@last-card/engine';
 import type { Peek } from '@/lib/hooks/usePeek';
 import { useT } from '@/lib/i18n/context';
 import { TIMING } from '@/lib/constants';
-import { AFTER_MY_MOVE_MS, botDelayMs, type BotSpeed } from '@/lib/practice/bot-speed';
+import { AFTER_MY_MOVE_MS, botDelayMs, type BotSpeed, type ColorCount } from '@/lib/practice/bot-speed';
 import {
   PRACTICE_ME, startPractice, applyPracticeMove, nextBotMove, toView, isMyActionableTurn, practiceTimeoutMove,
 } from '@/lib/practice/practice-game';
@@ -12,13 +12,13 @@ import { GameSourceContext, type GameSourceValue } from './GameSource';
 
 const NO_PRESENCE = {};
 
-interface PracticeGameSourceProps { botCount: number; speed: BotSpeed; myName: string; myPhotoUrl?: string; seed?: string; children: ReactNode }
+interface PracticeGameSourceProps { botCount: number; speed: BotSpeed; colors: ColorCount; myName: string; myPhotoUrl?: string; seed?: string; children: ReactNode }
 
 /** In-browser game source: runs the engine locally with bots, no Firebase. */
-export function PracticeGameSource({ botCount, speed, myName, myPhotoUrl, seed, children }: PracticeGameSourceProps) {
+export function PracticeGameSource({ botCount, speed, colors, myName, myPhotoUrl, seed, children }: PracticeGameSourceProps) {
   const t = useT();
   const navigate = useNavigate();
-  const [state, setState] = useState<GameState>(() => startPractice(botCount, myName, seed ?? crypto.randomUUID()));
+  const [state, setState] = useState<GameState>(() => startPractice(botCount, myName, seed ?? crypto.randomUUID(), colors));
   const [peek, setPeek] = useState<Peek | null>(null);
   // Always the latest state, so submitMove stays stable and rejects against current legality.
   const stateRef = useRef(state);
@@ -54,8 +54,8 @@ export function PracticeGameSource({ botCount, speed, myName, myPhotoUrl, seed, 
   const dismissPeek = useCallback(() => setPeek(null), []);
   const playAgain = useCallback(async () => {
     setPeek(null);
-    setState(startPractice(botCount, myName, crypto.randomUUID()));
-  }, [botCount, myName]);
+    setState(startPractice(botCount, myName, crypto.randomUUID(), colors));
+  }, [botCount, myName, colors]);
 
   // My turn clock: restamped whenever the event count or phase changes on my actionable turn.
   const turnKey = isMyActionableTurn(state) ? `${state.eventSeq}:${state.phase}` : null;

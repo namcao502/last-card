@@ -111,7 +111,7 @@ export const en = {
     green: 'Green',
     blue: 'Blue',
     yellow: 'Yellow',
-    white: 'Silver',
+    purple: 'Purple',
     black: 'Black',
   },
   legal: {
@@ -331,6 +331,8 @@ export const en = {
     title: 'Practice vs bots',
     botCountLabel: 'Number of bots',
     speedLabel: 'Bot speed',
+    colorsLabel: 'Card colors',
+    colorsOption: (n: number) => `${n} colors`,
     speedSlow: 'Slow',
     speedNormal: 'Normal',
     speedFast: 'Fast',
@@ -551,6 +553,7 @@ export const en = {
     presetLite: 'Lite',
     presetChaos: 'Chaos',
     deckTotal: 'Deck total:',
+    fiveColors: '5 colors',
     tooSmall: (needed: number, total: number) =>
       `Deck too small: ${needed} cards needed to deal, only ${total} in deck. Reduce hand size / players or add cards.`,
     cardDetailsAria: (label: string) => `${label} card details`,
@@ -567,6 +570,7 @@ export const en = {
     fields: {
       'maxPlayers': 'Max players',
       'startingHandSize': 'Starting hand size',
+      'colors': 'Colors (5 adds purple)',
       'deck.numberPerColor': 'Numbers (each 0-10, per color)',
       'deck.colorDraw2PerColor': 'Colored +2 (per color)',
       'deck.colorDraw4PerColor': 'Colored +4 (per color)',

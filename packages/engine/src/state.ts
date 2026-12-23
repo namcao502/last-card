@@ -1,6 +1,5 @@
 import { buildDeck, type Card, type CardColor } from './cards';
-import type { RuleConfig } from './config';
-import { colorsOf } from './elements';
+import { colorsOf, type RuleConfig } from './config';
 import { createRng, shuffle } from './rng';
 
 export type GamePhase = 'playing' | 'duel' | 'bombResponse' | 'gameOver';

@@ -1,6 +1,6 @@
 // One Durable Object per room code: room records in SQLite-backed KV, presence = open hibernatable WebSockets.
 import { DurableObject } from 'cloudflare:workers';
-import { activeId, deckTotal, type GameState, type RuleConfig } from '@last-card/engine';
+import { activeId, colorsOf, deckTotal, type GameState, type RuleConfig } from '@last-card/engine';
 import {
   clientMessageSchema, CLOSE_FORBIDDEN, CLOSE_ROOM_DELETED, CLOSE_UNAUTHORIZED,
   type AchievementId, type ActionMessage, type ChatMsg, type LobbyRoom, type PresenceInfo, type RoomMeta, type SeatRow, type ServerMessage, type StateMessage,
@@ -78,7 +78,8 @@ export class RoomDO extends DurableObject<Env> {
     const entry: LobbyRoom = {
       code: meta.code, hostId: meta.hostId, hostName: seatMap[meta.hostId]?.name ?? 'Host', players,
       maxPlayers: meta.maxPlayers, phase: meta.phase, createdAt: meta.createdAt,
-      deckTotal: deckTotal(meta.config.deck), startingHandSize: meta.config.startingHandSize,
+      deckTotal: deckTotal(meta.config.deck, meta.config.colors), startingHandSize: meta.config.startingHandSize,
+      colors: colorsOf(meta.config).length,
       bots: seats.filter((s) => s.isBot && !s.isAudience && s.status === 'active').length, lateJoin: meta.lateJoin !== false,
     };
     await directory.upsertLobby(entry);

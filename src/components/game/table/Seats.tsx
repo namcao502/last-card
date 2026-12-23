@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n/context';
 import { useServerNow } from '../source/useServerNow';
 import { PieTimer } from './TurnTimer';
 import { PlayerAvatar } from '../PlayerAvatar';
+import { PlayerBadge } from '@/components/achievements/PlayerBadge';
 import { onEllipse, seatAngle, seatParams } from './logic/table-shape';
 import { useTableShape } from './Stage';
 import { GameCard } from '../GameCard';
@@ -207,6 +208,7 @@ function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
       >
         <PlayerAvatar id={seat.id} name={seat.name} photoUrl={seat.photoUrl} className="h-full w-full" />
         {onTurn && <PieTimer deadline={deadline} />}
+        {seat.badge && <PlayerBadge id={seat.badge} className="absolute -bottom-1 -left-1.5 h-[22px] w-[22px] shadow-[0_0_0_2px_var(--color-lc-ivory)]" />}
         {!out && (
           <span
             className={cn(

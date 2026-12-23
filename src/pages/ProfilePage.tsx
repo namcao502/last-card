@@ -6,6 +6,7 @@ import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { AchievementGrid } from '@/components/profile/AchievementGrid';
 import { ProfileForm } from '@/components/profile/ProfileForm';
 import { Button } from '@/components/ui/button';
+import { useAchievements } from '@/lib/hooks/useAchievements';
 import { useAuth } from '@/lib/auth-context';
 import { useT } from '@/lib/i18n/context';
 import { applyProfile, readLocalProfile } from '@/lib/profile';
@@ -14,11 +15,12 @@ import { saveProfile } from '@/lib/realtime/api';
 export function ProfilePage() {
   const t = useT();
   const { user, ready, nickname, setNickname, signInGoogle } = useAuth();
+  const achievements = useAchievements();
 
   const save = async (profile: Profile): Promise<void> => {
     try {
-      await saveProfile(profile);
-      applyProfile(profile, setNickname);
+      // Apply what the server kept: it turns a locked card back into classic.
+      applyProfile(await saveProfile(profile), setNickname);
       toast.success(t.profile.saved);
     } catch {
       toast.error(t.profile.saveError);
@@ -48,10 +50,11 @@ export function ProfilePage() {
             uid={user.uid}
             photoUrl={user.photoURL ?? undefined}
             initial={readLocalProfile(nickname, user.displayName ?? '')}
+            unlocked={achievements.unlocked}
             onSave={save}
           />
         )}
-        {ready && user && <AchievementGrid key={user.uid} />}
+        {ready && user && <AchievementGrid load={achievements.load} onBadge={achievements.setBadge} />}
       </section>
       <SiteFooter />
     </main>

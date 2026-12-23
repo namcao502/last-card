@@ -8,6 +8,7 @@ import { translateServerError } from '@/lib/server-errors';
 import { ResultStats } from './ResultStats';
 import { UnlockedAchievements } from './UnlockedAchievements';
 import { PlayerAvatar } from './PlayerAvatar';
+import { PlayerBadge } from '@/components/achievements/PlayerBadge';
 
 interface VictoryOverlayProps {
   meta: RoomMeta;
@@ -52,7 +53,7 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
       role="dialog"
       aria-modal="true"
       aria-label={t.roundEnd.gameOver}
-      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-4"
+      className="fixed inset-0 z-50 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto p-4"
       style={{ background: 'var(--paper-grain), var(--frame)' }}
     >
       <div className="victory-rise flex w-full max-w-sm flex-col items-center pt-14">
@@ -95,7 +96,10 @@ export function VictoryOverlay({ meta, seats, winnerId }: VictoryOverlayProps) {
                 >
                   <span className="w-5 text-center font-heading text-lg font-black tabular-nums text-lc-ink/60">{i + 1}</span>
                   <PlayerAvatar id={s.id} name={s.name} photoUrl={s.photoUrl} className="h-9 w-9 border-2 border-lc-ink/15" />
-                  <span className="min-w-0 flex-1 truncate font-semibold">{s.name}</span>
+                  <span className="flex min-w-0 flex-1 items-center gap-1.5 font-semibold">
+                    <span className="truncate">{s.name}</span>
+                    {s.badge && <PlayerBadge id={s.badge} />}
+                  </span>
                   <span className={`text-sm font-semibold tabular-nums ${s.status === 'out' ? 'text-lc-red' : 'text-lc-ink/70'}`}>
                     {s.status === 'out' ? t.roundEnd.out : t.roundEnd.cards(s.handCount)}
                   </span>

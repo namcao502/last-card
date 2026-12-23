@@ -1,6 +1,6 @@
 // Room actions: lifecycle join, leave, start, move, pause, chat...; game and chat delegate.
 import { forfeit, seatPlayer, takeOverSeat } from '@last-card/engine';
-import type { Action, ActionName, ChatMsg, Peek } from '@last-card/protocol';
+import type { AchievementId, Action, ActionName, ChatMsg, Peek } from '@last-card/protocol';
 import { postChat, reportChat, setChatMuted } from './chat';
 import { pauseGame, resumeGame, startGame, submitMove } from './game';
 import { ActionError } from './action-error';
@@ -50,7 +50,7 @@ function claimPlayerEntry(room: RoomHost, uid: string): void {
 }
 
 function join(
-  room: RoomHost, uid: string, args: { name?: string; role?: 'player' | 'audience' }, photoUrl: string | null,
+  room: RoomHost, uid: string, args: { name?: string; role?: 'player' | 'audience' }, look: SeatLook,
 ): ActionOutcome {
   const meta = requireMeta(room);
   const name = String(args.name ?? 'Player').slice(0, 20);
@@ -58,7 +58,7 @@ function join(
   const existing = seats[uid];
   const seatFor = (isAudience: boolean, seatIndex: number): SeatRecord => ({
     name, isBot: false, seatIndex, isAudience, connected: true, handCount: 0, status: isAudience ? 'out' : 'active', turn: false,
-    ...(photoUrl !== null ? { photoUrl } : {}),
+    ...lookFields(look),
   });
 
   if (args.role === 'audience') {
@@ -108,15 +108,23 @@ function updateRoomSettings(room: RoomHost, uid: string, args: { isPublic?: bool
   return 'changed';
 }
 
-/** Seats with `uid`'s photo set (or removed when null); the same object when nothing changes. */
-export function withSeatPhoto(
-  seats: Record<string, SeatRecord>, uid: string, photoUrl: string | null,
-): Record<string, SeatRecord> {
+/** What a player's account adds to their seat: verified photo and chosen achievement badge. */
+export interface SeatLook { photoUrl: string | null; badge: AchievementId | null }
+export const NO_LOOK: SeatLook = { photoUrl: null, badge: null };
+
+/** Seat fields for a look; null parts are left out rather than stored as undefined. */
+function lookFields({ photoUrl, badge }: SeatLook): Pick<SeatRecord, 'photoUrl' | 'badge'> {
+  return { ...(photoUrl !== null ? { photoUrl } : {}), ...(badge !== null ? { badge } : {}) };
+}
+
+/** Seats with `uid`'s look replaced; the same object when nothing changes. */
+export function withSeatLook(seats: Record<string, SeatRecord>, uid: string, look: SeatLook): Record<string, SeatRecord> {
   const seat = seats[uid];
-  if (!seat || (seat.photoUrl ?? null) === photoUrl) return seats;
-  const next: SeatRecord = { ...seat, photoUrl: photoUrl ?? undefined };
-  if (photoUrl === null) delete next.photoUrl; // drop the key rather than store undefined
-  return { ...seats, [uid]: next };
+  if (!seat || ((seat.photoUrl ?? null) === look.photoUrl && (seat.badge ?? null) === look.badge)) return seats;
+  const next: SeatRecord = { ...seat };
+  delete next.photoUrl;
+  delete next.badge;
+  return { ...seats, [uid]: { ...next, ...lookFields(look) } };
 }
 
 function addBot(room: RoomHost, uid: string): ActionOutcome {
@@ -202,12 +210,12 @@ function leave(room: RoomHost, uid: string): ActionOutcome {
 
 /** What an action asks the RoomDO to do besides replying: push state, tear down, peek, broadcast chat. */
 export interface ActionResult { outcome: ActionOutcome; peek?: Peek; chat?: ChatMsg }
-export interface ActionContext { now: number; newSeed: () => string; photoUrl?: string | null }
+export interface ActionContext { now: number; newSeed: () => string; look?: SeatLook }
 
 /** Run one action for `uid`. Throws ActionError with the client-facing message. */
 export function runAction(room: RoomHost, uid: string, action: Action, ctx: ActionContext): ActionResult {
   switch (action.action) {
-    case 'join': return { outcome: join(room, uid, action.args, ctx.photoUrl ?? null) };
+    case 'join': return { outcome: join(room, uid, action.args, ctx.look ?? NO_LOOK) };
     case 'addBot': return { outcome: addBot(room, uid) };
     case 'removeBot': return { outcome: removeBot(room, uid, action.args.botId) };
     case 'becomeAudience': return { outcome: becomeAudience(room, uid) };

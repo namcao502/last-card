@@ -11,15 +11,15 @@ import { DIRECTORY_NAME } from './directory';
 import { botStep, offlineStep, planTurn, publicState, timeoutStep } from './game';
 import { isAbandoned, nextIdleCheck, ROOM_IDLE_MS } from './lifecycle';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
-import { ACTION_RATE_KEYS, ActionError, runAction, withSeatPhoto, type ActionResult } from './room-actions';
+import { ACTION_RATE_KEYS, ActionError, NO_LOOK, runAction, withSeatLook, type ActionResult, type SeatLook } from './room-actions';
 import { RoomStore, type DueTimes, type SeatRecord } from './room-store';
 import { gameResults } from './stats';
 
 export type { RoomRecord, SeatRecord, ParticipantRecord } from './room-store';
 
 // chatSent: this socket already got the chat history (sent once, before its first state as a member).
-// photoUrl: the verified Google photo this socket's user shows at the table (null when hidden or absent).
-interface Attachment { uid: string | null; photoUrl: string | null; chatSent?: boolean }
+// look: the photo and badge this socket's user shows at the table (absent on sockets opened before it existed).
+interface Attachment { uid: string | null; look?: SeatLook; chatSent?: boolean }
 export interface InitRoomArgs { code: string; hostId: string; hostName: string; config: RuleConfig; isPublic: boolean }
 
 /** Alarm purposes: idle reap, bot move, turn deadline, offline-on-turn grace. */
@@ -87,7 +87,7 @@ export class RoomDO extends DurableObject<Env> {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ uid: null, photoUrl: null } satisfies Attachment);
+    server.serializeAttachment({ uid: null } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -117,12 +117,12 @@ export class RoomDO extends DurableObject<Env> {
 
   private async hello(ws: WebSocket, token: string, hidePhoto: boolean): Promise<void> {
     let uid: string;
-    let photoUrl: string | null;
+    let look: SeatLook;
     try {
       const user = await verifyIdToken(token, this.env);
       uid = user.uid;
-      photoUrl = hidePhoto ? null : user.photoUrl;
-      ws.serializeAttachment({ uid, photoUrl } satisfies Attachment);
+      look = { photoUrl: hidePhoto ? null : user.photoUrl, badge: await this.badgeOf(uid) };
+      ws.serializeAttachment({ uid, look } satisfies Attachment);
     } catch (err) {
       const forbidden = err instanceof HttpError && err.status === 403;
       ws.close(forbidden ? CLOSE_FORBIDDEN : CLOSE_UNAUTHORIZED, forbidden ? 'Sign in with Google to play' : 'Unauthorized');
@@ -130,9 +130,19 @@ export class RoomDO extends DurableObject<Env> {
     }
     // The host seat is created over HTTP without a photo, and a returning player may have changed the preference.
     const seats = this.store.seats();
-    const updated = withSeatPhoto(seats, uid, photoUrl);
+    const updated = withSeatLook(seats, uid, look);
     if (updated !== seats) this.store.putSeats(updated);
     this.broadcastState();
+  }
+
+  /** A badge is decoration: when the directory cannot be reached the player still gets in, without it. */
+  private async badgeOf(uid: string): Promise<SeatLook['badge']> {
+    try {
+      return await this.env.DIRECTORY.getByName(DIRECTORY_NAME).badge(uid);
+    } catch (err) {
+      console.error('Badge lookup failed', err);
+      return null;
+    }
   }
 
   /** Rate-limit, run the action, reply, then tear down or sync the lobby and push state. */
@@ -143,7 +153,7 @@ export class RoomDO extends DurableObject<Env> {
       if (!consumeRate(this.ctx.storage.sql, uid, ACTION_RATE_KEYS[msg.action], Date.now())) {
         throw new ActionError('Too many requests - slow down', 'rateLimited');
       }
-      result = runAction(this.store, uid, msg, { now: Date.now(), newSeed: randomSeed, photoUrl: photoOf(ws) });
+      result = runAction(this.store, uid, msg, { now: Date.now(), newSeed: randomSeed, look: lookOf(ws) });
     } catch (err) {
       if (!(err instanceof ActionError)) console.error('Room action failed', msg.action, err);
       const failure = err instanceof ActionError
@@ -327,9 +337,9 @@ export class RoomDO extends DurableObject<Env> {
       const chatSent = (ws.deserializeAttachment() as Attachment | null)?.chatSent === true;
       if (snapshot && !chatSent) {
         this.send(ws, { type: 'chat', messages: this.store.chat() });
-        ws.serializeAttachment({ uid, photoUrl: photoOf(ws), chatSent: true } satisfies Attachment);
+        ws.serializeAttachment({ uid, look: lookOf(ws), chatSent: true } satisfies Attachment);
       } else if (!snapshot && chatSent) {
-        ws.serializeAttachment({ uid, photoUrl: photoOf(ws) } satisfies Attachment); // left the room: a rejoin gets the history again
+        ws.serializeAttachment({ uid, look: lookOf(ws) } satisfies Attachment); // left the room: a rejoin gets the history again
       }
       if (snapshot) this.send(ws, snapshot);
     }
@@ -361,8 +371,8 @@ function myResultFor(game: GameState | undefined, seats: Record<string, SeatReco
   return { myResult: row ? (row.won ? 'won' : 'lost') : 'notCounted' };
 }
 
-function photoOf(ws: WebSocket): string | null {
-  return (ws.deserializeAttachment() as Attachment | null)?.photoUrl ?? null;
+function lookOf(ws: WebSocket): SeatLook {
+  return (ws.deserializeAttachment() as Attachment | null)?.look ?? NO_LOOK;
 }
 
 function uidOf(ws: WebSocket): string | null {

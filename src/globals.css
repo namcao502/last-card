@@ -211,6 +211,9 @@
 html[data-card-back="navy"] { --card-back: #2f4a7a; }
 html[data-card-back="forest"] { --card-back: #2f6b4f; }
 html[data-card-back="gold"] { --card-back: #b8862f; }
+html[data-card-back="royal"] { --card-back: #6b3fa0; }
+html[data-card-back="ember"] { --card-back: #c4561d; }
+html[data-card-back="midnight"] { --card-back: #1d2342; }
 [data-table-theme="tea"] { --sky1: #f1e6cc; --sky2: #e7d4af; --h1: #cdb88d; --h2: #ab976d; --h3: #7f8b64; --frame: #8a5a3c; --frame2: #d6a84c; --felt: #2f4636; --felt2: #24372a; --ink: #fbf6ec; }
 
 @keyframes mascot-cheer { 30% { transform: translateX(-50%) translateY(-22px) scale(1.15) rotate(8deg); } }

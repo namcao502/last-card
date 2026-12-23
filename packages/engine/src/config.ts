@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_DECK, type DeckCounts } from './cards';
+import { COLORS, DEFAULT_DECK, type DeckCounts } from './cards';
 
 const count = z.number().int().min(0).max(40);
 export const deckCountsSchema = z.object({
@@ -12,8 +12,8 @@ export const deckCountsSchema = z.object({
   shield: count, counter: count,
 });
 
-export function deckTotal(d: DeckCounts): number {
-  const colored = 4 * (d.numberPerColor * 11 + d.colorDraw2PerColor + d.colorDraw4PerColor +
+export function deckTotal(d: DeckCounts, colorCount: number = COLORS.length): number {
+  const colored = colorCount * (d.numberPerColor * 11 + d.colorDraw2PerColor + d.colorDraw4PerColor +
     d.playAgainPerColor + d.skipPerColor + d.minusPerColor);
   const black = d.blackDraw2 + d.blackDraw4 + d.blackDraw6 + d.blackDraw8 + d.blackDraw10 +
     d.mult + d.div + d.duel + d.bomb + d.reverseDraw4 + d.reverseDraw10 + d.recycle + d.wild +
@@ -27,8 +27,13 @@ export const ruleConfigSchema = z.object({
   startingHandSize: z.number().int().min(1).max(15),
   maxPlayers: z.number().int().min(2).max(10),
   deck: deckCountsSchema,
+  /**
+   * Five-element mode; absent = the standard four colours. `generate`: the colour the current one generates may
+   * follow it. `overcome`: matching the number with a colour that overcomes the current one costs the next player 1.
+   */
+  elements: z.object({ generate: z.boolean(), overcome: z.boolean() }).optional(),
 }).refine(
-  (c) => c.startingHandSize * c.maxPlayers + 1 <= deckTotal(c.deck),
+  (c) => c.startingHandSize * c.maxPlayers + 1 <= deckTotal(c.deck, COLORS.length + (c.elements ? 1 : 0)),
   { message: 'startingHandSize x maxPlayers must leave room in the deck', path: ['startingHandSize'] },
 );
 
@@ -51,6 +56,7 @@ export function mergeConfig(patch: ConfigPatch): RuleConfig {
     startingHandSize: patch.startingHandSize ?? d.startingHandSize,
     maxPlayers: patch.maxPlayers ?? d.maxPlayers,
     deck: { ...d.deck, ...patch.deck },
+    ...(patch.elements ? { elements: patch.elements } : {}),
   };
   return ruleConfigSchema.parse(merged);
 }

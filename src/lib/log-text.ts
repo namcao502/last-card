@@ -3,7 +3,7 @@ import type { Dict } from '@/lib/i18n';
 
 type Rule = [RegExp, (m: RegExpMatchArray, t: Dict) => string];
 
-const COLORS: ReadonlySet<string> = new Set(['red', 'green', 'blue', 'yellow', 'black']);
+const COLORS: ReadonlySet<string> = new Set(['red', 'green', 'blue', 'yellow', 'white', 'black']);
 const color = (name: string, t: Dict): string => (COLORS.has(name) ? t.colors[name as CardColor] : name);
 
 // Mirrors the English phrases the engine writes (moves.ts, effects.ts, turn-helpers.ts); first match wins.

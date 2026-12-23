@@ -1,6 +1,6 @@
 import { CARD_TRAITS } from './card-traits';
 
-export type CardColor = 'red' | 'green' | 'blue' | 'yellow' | 'black';
+export type CardColor = 'red' | 'green' | 'blue' | 'yellow' | 'white' | 'black';
 export type CardKind =
   | 'number' | 'draw' | 'playAgain' | 'skip' | 'minus'
   | 'mult' | 'div' | 'duel' | 'bomb' | 'reverseDraw' | 'recycle'
@@ -8,6 +8,7 @@ export type CardKind =
 // value: number 0-10; draw amount; reverseDraw 4|10; mult/div 2; else null. NEVER undefined.
 export interface Card { id: string; color: CardColor; kind: CardKind; value: number | null }
 
+/** The standard colours; a five-element game adds white (see elements.ts, `colorsOf`). */
 export const COLORS: Exclude<CardColor, 'black'>[] = ['red', 'green', 'blue', 'yellow'];
 export const isBlack = (c: Card): boolean => c.color === 'black';
 export const isDraw = (c: Card): boolean => c.kind === 'draw';
@@ -32,11 +33,11 @@ export const DEFAULT_DECK: DeckCounts = {
   eye: 3, swap: 2, steal: 3, gift: 3, drawUntilColor: 3, shield: 4, counter: 4,
 };
 
-export function buildDeck(counts: DeckCounts): Card[] {
+export function buildDeck(counts: DeckCounts, colors: readonly CardColor[] = COLORS): Card[] {
   const cards: Card[] = [];
   let n = 0;
   const push = (c: Omit<Card, 'id'>, times = 1) => { for (let i = 0; i < times; i++) cards.push({ ...c, id: `c${n++}` }); };
-  for (const color of COLORS) {
+  for (const color of colors) {
     for (let v = 0; v <= 10; v++) push({ color, kind: 'number', value: v }, counts.numberPerColor);
     push({ color, kind: 'draw', value: 2 }, counts.colorDraw2PerColor);
     push({ color, kind: 'draw', value: 4 }, counts.colorDraw4PerColor);

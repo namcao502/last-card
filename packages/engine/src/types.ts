@@ -19,7 +19,7 @@ const idList = z.array(id).max(60);
 const moveSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('play'), playerId: id, cardIds: idList.min(1),
-    chosenColor: z.enum(['red', 'green', 'blue', 'yellow']).optional(),
+    chosenColor: z.enum(['red', 'green', 'blue', 'yellow', 'white']).optional(),
     targetId: id.optional(), giftCardId: id.optional(), minusDiscardIds: idList.optional(),
   }),
   z.object({ type: z.literal('draw'), playerId: id }),

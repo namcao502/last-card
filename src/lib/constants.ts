@@ -15,14 +15,16 @@ export const COLORS = {
   ink: 'var(--color-lc-ink)',
   ivory: 'var(--color-lc-ivory)',
   white: '#ffffff',
+  metal: 'var(--color-lc-metal)',
 } as const;
 
 /** Card fill color by card color. */
-export const CARD_COLORS: Record<'red' | 'green' | 'blue' | 'yellow' | 'black', string> = {
+export const CARD_COLORS: Record<'red' | 'green' | 'blue' | 'yellow' | 'white' | 'black', string> = {
   red: COLORS.red,
   green: COLORS.green,
   blue: COLORS.blue,
   yellow: COLORS.yellow,
+  white: COLORS.metal, // five-element mode only
   black: COLORS.black,
 };
 

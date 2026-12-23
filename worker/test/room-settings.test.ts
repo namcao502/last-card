@@ -61,3 +61,13 @@ describe('bot takeover', () => {
     expect(await b.act('join', { name: 'B' })).toMatchObject({ ok: false, code: 'roomFull' });
   });
 });
+
+describe('five-element option', () => {
+  it('is dropped at room creation while the client cannot show it', async () => {
+    const elements = { generate: true, overcome: true };
+    const code = await newRoomCode('elHost', { name: 'Hana', config: { ...DEFAULT_CONFIG, startingHandSize: 5, elements } });
+    const { meta } = await (await connect(code, 'elHost', { member: true })).waitState();
+    expect(meta.config.startingHandSize).toBe(5);
+    expect(meta.config.elements).toBeUndefined();
+  });
+});

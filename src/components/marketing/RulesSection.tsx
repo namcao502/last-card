@@ -63,6 +63,7 @@ export function RulesReference() {
         { name: it.noBlackName, desc: it.noBlackDesc, cards: RULE_CARD_EXAMPLES.noBlackFinish },
         { name: it.overloadName, desc: it.overloadDesc },
         { name: it.winningName, desc: it.winningDesc },
+        { name: it.pointsName, desc: it.pointsDesc },
       ],
     },
   ];

@@ -73,7 +73,7 @@ export const vi: Dict = {
       cleanWin: { name: 'Khỏi cần rút', hint: 'Đánh hết bài mà không rút lá nào' },
       photoFinish: { name: 'Sát nút', hint: 'Đánh hết bài khi có người khác chỉ còn 1 lá' },
       survivor: { name: 'Sống dai', hint: 'Thắng sau khi từng cầm từ 25 lá' },
-      timeUp: { name: 'Đúng giờ', hint: 'Thắng khi ván hết giờ' },
+      timeUp: { name: 'Đúng giờ', hint: 'Phòng có giới hạn giờ: hết giờ mà bạn còn ít bài nhất' },
       bomber: { name: 'Pháo thủ', hint: 'Đánh 10 lá Bom' },
       thief: { name: 'Siêu đạo chích', hint: 'Đánh 10 lá Cướp' },
       bigHit: { name: 'Đòn chí mạng', hint: 'Khiến người khác rút từ 20 lá trong một chồng phạt' },
@@ -729,6 +729,8 @@ export const vi: Dict = {
       overloadDesc: 'Quá 30 lá là bị loại và chỉ được xem tới hết ván (vẫn chat được). Bài trên tay được trả xuống dưới chồng bài đã đánh.',
       winningName: 'Chiến thắng',
       winningDesc: 'Ai hết bài trước thì thắng, hoặc là người cuối cùng còn trong ván. Hết bài để bốc mà cả bàn liên tiếp không ai đánh thì người ít bài nhất thắng (bằng nhau thì tính điểm thấp hơn). Phòng có giới hạn giờ thì hết giờ cũng tính như vậy.',
+      pointsName: 'Điểm của lá bài',
+      pointsDesc: 'Chỉ dùng khi bằng số lá, ai ít điểm hơn thắng. Lá số, lá cộng và lá Đảo tính bằng số ghi trên lá. Chơi lại, Bỏ lượt, Trừ, x2, /2, Khiên, Phản là 20 điểm. Các lá đặc biệt còn lại là 50 điểm.',
     },
   },
   cards: {

@@ -332,7 +332,8 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
 - **Running out of draw cards.** When the draw pile is empty, all discarded cards except the one on top
   are shuffled back into a new draw pile.
 - **Time limit (optional).** The host can set a time limit for the room. When time is up, any draw stack, threat or bomb
-  still open is paid, then the player with the **fewest cards** wins (then the lowest points).
+  still open is paid, then the player with the **fewest cards** wins (then the lowest points:
+  number, draw and reverse cards count their number; Play again, Skip, Minus, x2, /2, Shield and Counter 20; the rest 50).
 - **No cards left at all.** When every card is in a hand except the top discard, drawing does nothing: it is a
   pass. If everyone passes in a row (one full round without a card played), the game ends and the **fewest cards**
   win; a tie goes to the lowest hand points, then to whoever would act first. The table warns when 10 cards or

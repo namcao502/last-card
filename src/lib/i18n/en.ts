@@ -82,7 +82,7 @@ export const en = {
       cleanWin: { name: 'Clean win', hint: 'Play out your hand without drawing a single card' },
       photoFinish: { name: 'Photo finish', hint: 'Play your last card while someone else has only one left' },
       survivor: { name: 'Hard to kill', hint: 'Win after holding 25 or more cards' },
-      timeUp: { name: 'Right on time', hint: 'Win when the time limit runs out' },
+      timeUp: { name: 'Right on time', hint: 'In a room with a time limit: have the fewest cards when time runs out' },
       bomber: { name: 'Bombardier', hint: 'Play 10 Bombs' },
       thief: { name: 'Master thief', hint: 'Play 10 Steal cards' },
       bigHit: { name: 'Heavy blow', hint: 'Make another player draw 20 or more cards from one stack' },
@@ -745,6 +745,8 @@ export const en = {
       overloadDesc: 'Reach more than 30 cards and you are eliminated to the audience until the next game (you can still watch and chat). Your hand goes back under the discard pile.',
       winningName: 'Winning',
       winningDesc: 'First to empty their hand wins - or the last active player standing. If no cards are left to draw and everyone passes in a row, the fewest cards win (then the lowest points). The same goes when a room\'s time limit runs out.',
+      pointsName: 'Card points',
+      pointsDesc: 'Only used to break a tie on cards; lower is better. Number, draw and reverse cards count their number. Play again, Skip, Minus, x2, /2, Shield and Counter are 20. Every other special card is 50.',
     },
   },
   // Card inspect text + face short labels. `cardInfo(card, t)` reads from here.

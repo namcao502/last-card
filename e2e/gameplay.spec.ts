@@ -52,6 +52,6 @@ test('the profile page lists the account achievements, all locked for a new play
   await page.goto('/');
   await signInViaEmulator(page);
   await page.goto('/profile');
-  await expect(page.getByTestId(/^achievement-/)).toHaveCount(19, { timeout: 20_000 });
+  await expect(page.getByTestId(/^achievement-/)).toHaveCount(28, { timeout: 20_000 });
   await expect(page.getByTestId('achievement-regular')).toContainText('0/25');
 });

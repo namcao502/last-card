@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it, vi } from 'vitest';
-import { createGame, DEFAULT_CONFIG, WIN_TEXT, type Card, type CardKind, type GameState, type LogEntry } from '@last-card/engine';
+import { applyMove, createGame, DEFAULT_CONFIG, WIN_TEXT, type Card, type CardKind, type GameState, type LogEntry } from '@last-card/engine';
 import type { AchievementId, AchievementsResponse, LeaderboardEntry, Profile } from '@last-card/protocol';
 import {
   achievementProgress, addGame, liveSignature, ALL_SPECIAL_KINDS, EMPTY_PROGRESS, gameFacts, nextTally, type GameFacts, type GameTally,
@@ -32,7 +32,8 @@ const won = (game: GameState, hand: Card[] = []): GameState => ({
 });
 const facts = (over: Partial<GameFacts> = {}): GameFacts =>
   ({ comeback: false, ironSkin: false, lastStanding: false, overloaded: false, biggestPlay: 0, blocks: 0, kinds: [],
-    fiveColors: false, deckOut: false, bigTable: false, bombBlocks: 0, duelWins: 0, ...over });
+    fiveColors: false, deckOut: false, bigTable: false, bombBlocks: 0, duelWins: 0,
+    cleanWin: false, photoFinish: false, survivor: false, timeUp: false, bombs: 0, steals: 0, biggestHit: 0, knockOuts: 0, ...over });
 
 describe('nextTally', () => {
   it('counts each log line once, even when a state is stored again', () => {
@@ -58,6 +59,34 @@ describe('nextTally', () => {
     ]);
     const old = { seed: 's1', nextSeq: 0, players: { a: { peakHand: 7, peakDraw: 0, peakPlay: 0, blocks: 3, overloaded: false, kinds: [] } } } as unknown as GameTally;
     expect(nextTally(old, g).players.a).toMatchObject({ blocks: 5, bombBlocks: 1, duelWins: 1 });
+  });
+
+  it('credits a paid stack to the last other player on it, with the knock-out', () => {
+    const chain = after(newGame(), [
+      { kind: 'play', actorId: 'a', stackId: 1, cards: [card('draw')] },
+      { kind: 'shield', actorId: 'b', stackId: 1 },
+      { kind: 'play', actorId: 'a', stackId: 1, cards: [card('mult')] },
+    ]);
+    const paid = after(chain, [{ kind: 'eliminate', actorId: 'b' }, { kind: 'draw', actorId: 'b', stackId: 1, drawCount: 24 }]);
+    const { a, b } = tallyOf(chain, paid, paid).players;
+    expect(a).toMatchObject({ biggestHit: 24, knockOuts: 1 });
+    expect(b).toMatchObject({ biggestHit: 0, knockOuts: 0 });
+    // An ordinary draw is nobody's doing.
+    expect(tallyOf(after(newGame(), [{ kind: 'draw', actorId: 'b', drawCount: 1 }])).players.a.biggestHit).toBe(0);
+  });
+
+  it('credits a stack played through the real engine', () => {
+    const plus: Card = { id: 'plus', kind: 'draw', color: 'black', value: 10 };
+    const base = newGame();
+    const start: GameState = { ...base, players: base.players.map((p) => (p.id === 'a' ? { ...p, hand: [plus, ...cardsOf(3)] } : { ...p, hand: cardsOf(25) })) };
+    const played = applyMove(start, { type: 'play', playerId: 'a', cardIds: ['plus'], chosenColor: 'red' });
+    const end = applyMove(played, { type: 'draw', playerId: 'b' });
+    expect(tallyOf(start, played, end).players.a).toMatchObject({ biggestHit: 10, knockOuts: 1 });
+  });
+
+  it('counts bombs and steals played', () => {
+    const g = after(newGame(), [{ cards: [card('bomb')] }, { cards: [card('steal')] }, { cards: [card('steal')] }]);
+    expect(tallyOf(g).players.a).toMatchObject({ bombs: 1, steals: 2 });
   });
 
   it('starts over for the next game', () => {
@@ -98,6 +127,17 @@ describe('gameFacts', () => {
     expect(gameFacts(plain, tallyOf(plain), 'a')).toMatchObject({ fiveColors: false, deckOut: false, bigTable: false });
     const five = { ...end, players: end.players.map((p, i) => (i === 5 ? { ...p, isBot: true } : p)) };
     expect(gameFacts(five, tallyOf(five), 'a').bigTable).toBe(false);
+  });
+
+  it('clean win, photo finish, survivor and a win on time', () => {
+    const win = (text: string, entries: Array<Partial<LogEntry>>, handA: Card[], handB: Card[]): GameFacts => {
+      const end = won(after(newGame(), [...entries, { kind: 'win', text }], { a: handA, b: handB }), handA);
+      return gameFacts(end, tallyOf(end), 'a');
+    };
+    expect(win(WIN_TEXT.emptied, [], [], cardsOf(1))).toMatchObject({ cleanWin: true, photoFinish: true, survivor: false, timeUp: false });
+    expect(win(WIN_TEXT.emptied, [{ kind: 'draw', drawCount: 1 }], [], cardsOf(2))).toMatchObject({ cleanWin: false, photoFinish: false });
+    expect(win(WIN_TEXT.lastStanding, [], cardsOf(25), cardsOf(1))).toMatchObject({ cleanWin: false, photoFinish: false, survivor: true });
+    expect(win(WIN_TEXT.timeUp, [], cardsOf(2), cardsOf(3))).toMatchObject({ timeUp: true, cleanWin: false });
   });
 
   it('last standing needs an overloaded opponent, not just one who left', () => {
@@ -145,9 +185,11 @@ describe('second set of achievements', () => {
       .filter((a) => a.value >= a.goal).map((a) => a.id);
     expect(reached({ fiveColors: true, deckOut: true, bigTable: true, bombBlocks: 1, duelWins: 5 }))
       .toEqual(['fiveColors', 'deckOut', 'bombBlock', 'duelist', 'bigTable']);
-    expect(reached({ duelWins: 4 })).toEqual([]);
-    const signatures = [facts(), facts({ bombBlocks: 1 }), facts({ duelWins: 1 })].map(liveSignature);
-    expect(new Set(signatures).size).toBe(3);
+    expect(reached({ duelWins: 4, bombs: 9, steals: 9, biggestHit: 19 })).toEqual([]);
+    expect(reached({ cleanWin: true, photoFinish: true, survivor: true, timeUp: true, bombs: 10, steals: 10, biggestHit: 20, knockOuts: 1 }))
+      .toEqual(['cleanWin', 'photoFinish', 'survivor', 'timeUp', 'bomber', 'thief', 'bigHit', 'knockOut']);
+    const signatures = [facts(), facts({ bombBlocks: 1 }), facts({ duelWins: 1 }), facts({ bombs: 1 }), facts({ steals: 1 }), facts({ biggestHit: 1 }), facts({ knockOuts: 1 })].map(liveSignature);
+    expect(new Set(signatures).size).toBe(signatures.length);
   });
 });
 

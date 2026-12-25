@@ -1,3 +1,4 @@
+import { useT } from '@/lib/i18n/context';
 import { TIMING } from '@/lib/constants';
 import { useServerNow } from '../source/useServerNow';
 
@@ -13,6 +14,7 @@ export function useTurnClock(deadline: number | null): { secs: number; pct: numb
 
 /** Conic pie at the avatar's top-left: remaining fraction, red in the last seconds. Owns its own clock. */
 export function PieTimer({ deadline }: { deadline: number | null }) {
+  const t = useT();
   const clock = useTurnClock(deadline);
   if (!clock) return null;
   const warn = clock.secs <= TIMING.timerWarnSeconds;
@@ -20,7 +22,7 @@ export function PieTimer({ deadline }: { deadline: number | null }) {
   return (
     <span
       role="timer"
-      aria-label={`${clock.secs} seconds left`}
+      aria-label={t.game.secondsLeft(clock.secs)}
       className="absolute -left-3 -top-2 z-10 grid h-[30px] w-[30px] place-items-center rounded-full shadow-[0_0_0_3px_var(--color-lc-ivory),var(--paper-lift)] sm:h-[34px] sm:w-[34px]"
       style={{ background: `conic-gradient(${fill} ${clock.pct}%, var(--color-lc-ivory) 0)` }}
     >

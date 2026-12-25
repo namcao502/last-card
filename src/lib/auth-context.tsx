@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 import { toast } from 'sonner';
+import type { Dict } from './i18n';
+import { useT } from './i18n/context';
 
 type Session = typeof import('./firebase/session');
 let sessionPromise: Promise<Session> | null = null;
@@ -11,16 +13,16 @@ function loadSession(): Promise<Session> {
 }
 
 /** Map a Firebase Auth error code to a user-facing message, keeping the raw code for unmapped cases. */
-function authErrorMessage(code: string): string {
+function authErrorMessage(code: string, t: Dict): string {
   switch (code) {
     case 'auth/operation-not-allowed':
-      return 'Google sign-in is not enabled for this project.';
+      return t.errors.signInDisabled;
     case 'auth/unauthorized-domain':
-      return 'This domain is not authorized for sign-in.';
+      return t.errors.signInDomain;
     case 'auth/popup-blocked':
-      return 'The sign-in popup was blocked by the browser.';
+      return t.errors.signInPopupBlocked;
     default:
-      return `Sign-in failed${code ? ` (${code})` : ''}. Please try again.`;
+      return t.errors.signInFailed(code);
   }
 }
 
@@ -37,6 +39,7 @@ interface AuthCtx {
 const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const t = useT();
   const [user, setUser] = useState<User | null>(null);
   const [nickname, setNick] = useState('');
   const [ready, setReady] = useState(false);
@@ -75,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const code = (e as { code?: string }).code ?? '';
       // The user dismissing the popup themselves is not an error worth surfacing.
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-      toast.error(authErrorMessage(code));
+      toast.error(authErrorMessage(code, t));
     }
   };
   const signInGoogleIdToken = async (idToken: string) => {
@@ -83,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { auth, signInWithCredential, GoogleAuthProvider } = await loadSession();
       await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
     } catch (e) {
-      toast.error(authErrorMessage((e as { code?: string }).code ?? ''));
+      toast.error(authErrorMessage((e as { code?: string }).code ?? '', t));
     }
   };
   const signOutUser = async () => {

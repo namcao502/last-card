@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
 import { useLobbies } from '@/lib/hooks/useLobbies';
-import { callJoinRoom, callDeleteRoom } from '@/lib/realtime/actions';
+import { useJoinRoom } from '@/lib/hooks/useJoinRoom';
+import { callDeleteRoom } from '@/lib/realtime/actions';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 import { translateServerError } from '@/lib/server-errors';
@@ -11,31 +12,21 @@ import { canJoinAsPlayer } from '@/lib/lobby-pick';
 import { QuickPlayButton } from '@/components/marketing/QuickPlayButton';
 
 export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
-  const navigate = useNavigate();
-  const { nickname, ready, user } = useAuth();
+  const { join, busy: joining } = useJoinRoom();
+  const { ready, user } = useAuth();
   const { rooms, loading } = useLobbies();
-  const [busy, setBusy] = useState('');
+  const [deleting, setDeleting] = useState('');
+  const busy = joining || deleting;
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const t = useT();
-
-  const join = async (code: string, role: 'player' | 'audience') => {
-    setBusy(code);
-    try {
-      await callJoinRoom({ code, name: nickname || t.createJoin.nicknamePlaceholder, role });
-      navigate(`/?room=${code}`);
-    } catch (e) {
-      toast.error(translateServerError(e, t) || t.errors.generic);
-      setBusy('');
-    }
-  };
 
   // Host-only: delete one of your own rooms straight from the browse list (the lobby index
   // entry disappears on success, so the list refreshes itself).
   const remove = async (code: string) => {
-    setBusy(code);
+    setDeleting(code);
     try { await callDeleteRoom({ roomId: code }); setConfirmDelete(null); }
     catch (e) { toast.error(translateServerError(e, t) || t.errors.generic); }
-    finally { setBusy(''); }
+    finally { setDeleting(''); }
   };
 
   return (

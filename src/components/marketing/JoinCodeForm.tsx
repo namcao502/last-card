@@ -17,7 +17,7 @@ export function JoinCodeForm() {
   };
 
   return (
-    <form onSubmit={submit} className="mt-5 flex items-center gap-2.5 text-sm text-muted-foreground">
+    <form onSubmit={submit} className="mt-4 flex items-center gap-2.5 text-sm text-muted-foreground">
       <label htmlFor="hero-join-code">{t.hero.haveCode}</label>
       <input
         id="hero-join-code"

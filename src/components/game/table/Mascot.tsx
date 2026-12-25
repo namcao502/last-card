@@ -4,10 +4,11 @@ import { cn } from '@/lib/utils';
 interface MascotProps {
   /** Bump to play the cheer animation once. */
   cheerKey: number;
+  className?: string;
 }
 
 /** Cat perched on top of the arch: still until it cheers when `cheerKey` changes. */
-export function Mascot({ cheerKey }: MascotProps) {
+export function Mascot({ cheerKey, className }: MascotProps) {
   // Remount the svg on each new cheerKey so the one-shot animation restarts.
   const [cheering, setCheering] = useState(0);
   useEffect(() => {
@@ -24,6 +25,7 @@ export function Mascot({ cheerKey }: MascotProps) {
         // Sky above the top-left corner: the top of the rim is where opponents sit.
         'absolute left-[12%] top-3 z-[5] h-[76px] w-[76px] -translate-x-1/2 drop-shadow-[0_6px_6px_rgba(50,30,20,.35)]',
         cheering > 0 && 'table-mascot-cheer',
+        className,
       )}
     >
       <svg aria-hidden="true" viewBox="0 0 100 100" className="h-full w-full">

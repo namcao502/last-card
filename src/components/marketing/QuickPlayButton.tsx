@@ -8,10 +8,13 @@ import { cn } from '@/lib/utils';
 
 interface QuickPlayButtonProps {
   className?: string;
+  /** The home page's main button: filled, with its own label. */
+  variant?: 'default' | 'outline';
+  label?: string;
 }
 
 /** One tap to an online game: signs in if needed, then joins an open room or opens one with bots. */
-export function QuickPlayButton({ className }: QuickPlayButtonProps) {
+export function QuickPlayButton({ className, variant = 'outline', label }: QuickPlayButtonProps) {
   const t = useT();
   const navigate = useNavigate();
   const { user, nickname, signInGoogle } = useAuth();
@@ -40,8 +43,8 @@ export function QuickPlayButton({ className }: QuickPlayButtonProps) {
   };
 
   return (
-    <button type="button" disabled={busy} onClick={() => { void run(); }} data-testid="quick-play" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), className)}>
-      {busy ? t.common.processing : t.hero.quickPlay}
+    <button type="button" disabled={busy} onClick={() => { void run(); }} data-testid="quick-play" className={cn(buttonVariants({ variant, size: 'lg' }), className)}>
+      {busy ? t.common.processing : label ?? t.hero.quickPlay}
     </button>
   );
 }

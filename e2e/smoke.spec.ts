@@ -7,9 +7,9 @@ test.describe('Landing page', () => {
   test('renders the hero and CTAs', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Empty your hand first');
-    await expect(page.getByRole('link', { name: 'Play vs bots' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Create a Room' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Browse Rooms' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Play now' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'New room' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Find room' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Room code' })).toBeVisible();
   });
 
@@ -24,7 +24,7 @@ test.describe('Landing page', () => {
 
   test('has the anchored one-page sections', async ({ page }) => {
     await page.goto('/');
-    for (const id of ['how-to-play', 'cards', 'about']) {
+    for (const id of ['how-to-play', 'cards']) {
       await expect(page.locator(`#${id}`)).toBeAttached();
     }
   });
@@ -44,9 +44,9 @@ test.describe('Room popups (URL-driven)', () => {
     });
   }
 
-  test('the hero "Create a Room" CTA opens the create dialog', async ({ page }) => {
+  test('the hero "New room" CTA opens the create dialog', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Create a Room' }).click();
+    await page.getByRole('link', { name: 'New room' }).click();
     await expect(page).toHaveURL(/\?create/); // client-side nav; auto-retry until the URL updates
     await expect(page.getByText('Create a room', { exact: true })).toBeVisible();
   });
@@ -104,7 +104,7 @@ test.describe('PWA + security', () => {
 test.describe('Practice vs bots', () => {
   test('/practice starts a local game and the draw button works', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Play vs bots' }).click();
+    await page.getByRole('link', { name: 'Play now' }).click();
     await expect(page).toHaveURL(/\?practice/);
     await expect(page.getByRole('group', { name: 'Number of bots' })).toBeVisible();
     await page.getByRole('button', { name: '2', exact: true }).click();

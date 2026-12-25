@@ -8,7 +8,7 @@ export type { LobbyRoom };
 const POLL_MS = 5000;
 
 /** Poll the public room index (no push channel); returns rooms (lobby + in-progress), newest first. */
-export function useLobbies() {
+export function useLobbies(pollMs: number = POLL_MS) {
   const { user } = useAuth();
   const uid = user?.uid ?? null;
   const [rooms, setRooms] = useState<LobbyRoom[]>([]);
@@ -24,8 +24,8 @@ export function useLobbies() {
       if (!cancelled) setLoading(false);
     };
     void load();
-    const id = setInterval(() => { void load(); }, POLL_MS);
+    const id = setInterval(() => { if (!document.hidden) void load(); }, pollMs);
     return () => { cancelled = true; clearInterval(id); };
-  }, [uid]);
+  }, [uid, pollMs]);
   return { rooms, loading };
 }

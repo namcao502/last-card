@@ -1,7 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { motion } from 'motion/react';
 import { Mascot } from './Mascot';
-import { ThemeScenery } from './ThemeScenery';
+import { SceneBackdrop } from './SceneBackdrop';
 import type { TableTheme } from '@/lib/theme';
 import { tableEllipse, type TableEllipse } from './logic/table-shape';
 
@@ -15,12 +15,6 @@ interface StageProps {
   overlay?: ReactNode;
   children: ReactNode;
 }
-
-const CLOUDS: readonly { w: number; top: string; left: string }[] = [
-  { w: 120, top: '14%', left: '8%' },
-  { w: 80, top: '24%', left: '78%' },
-  { w: 150, top: '8%', left: '40%' },
-];
 
 /** Design size of the table box; pieces inside are laid out in px for this size. */
 const BASE_W = 980;
@@ -92,8 +86,6 @@ function ellipseBox(e: TableEllipse, grow: number): CSSProperties {
   return { left: e.cx - e.rx - grow, top: e.cy - e.ry - grow, width: 2 * (e.rx + grow), height: 2 * (e.ry + grow), borderRadius: '50%' };
 }
 
-const HILL_SHADOW = 'drop-shadow(0 -2px 0 rgba(255,255,255,.35)) drop-shadow(0 6px 8px rgba(50,30,20,.18))';
-
 export function Stage({ accent, cheerKey, theme, overlay, children }: StageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const fit = useStageFit(stageRef);
@@ -105,26 +97,7 @@ export function Stage({ accent, cheerKey, theme, overlay, children }: StageProps
       className="absolute inset-0 overflow-hidden text-[color:var(--ink)]"
       style={{ background: 'linear-gradient(var(--sky1), var(--sky2))' }}
     >
-      <ThemeScenery theme={theme} />
-      <svg
-        aria-hidden
-        viewBox="0 0 1200 500"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute bottom-0 left-0 h-[55%] w-full"
-      >
-        <path style={{ filter: HILL_SHADOW }} fill="var(--h1)" d="M0 230 C160 150 300 210 420 160 C560 100 700 190 860 140 C1000 100 1100 160 1200 130 V500 H0Z" />
-        <path style={{ filter: HILL_SHADOW }} fill="var(--h2)" d="M0 330 C140 270 280 320 430 280 C600 235 720 310 900 270 C1040 240 1120 280 1200 260 V500 H0Z" />
-        <path style={{ filter: HILL_SHADOW }} fill="var(--h3)" d="M0 420 C180 370 330 410 520 380 C700 350 860 400 1020 370 C1100 356 1160 370 1200 362 V500 H0Z" />
-      </svg>
-      <div aria-hidden className={theme === 'neon' ? 'hidden' : 'pointer-events-none absolute inset-0'}>
-        {CLOUDS.map((c) => (
-          <span
-            key={c.top}
-            className="absolute h-[26px] rounded-full bg-lc-ivory opacity-85 before:absolute before:-top-3.5 before:left-[22%] before:h-[30px] before:w-[44%] before:rounded-full before:bg-lc-ivory before:content-['']"
-            style={{ width: c.w, top: c.top, left: c.left, boxShadow: 'var(--paper-lift)' }}
-          />
-        ))}
-      </div>
+      <SceneBackdrop theme={theme} />
       {/* Large screens: scale every px-sized piece (cards, seats, text) with the table, and widen the box to
           the screen's aspect so the sides are used too. A Motion `scale` (not CSS zoom) lets the card
           flights (layoutId) correct for it; under zoom they start offset by the zoom factor. */}

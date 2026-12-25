@@ -41,7 +41,7 @@ async function screenshot(page: Page, name: string, projectName: string): Promis
 
 test('home: no horizontal scroll, hero CTAs are big enough', async ({ page }, info) => {
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'Play vs bots' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Play now' })).toBeVisible();
   await expectNoHorizontalScroll(page);
   const ctas = page.locator('section').first().getByRole('link');
   const count = await ctas.count();

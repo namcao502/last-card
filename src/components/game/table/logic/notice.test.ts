@@ -19,8 +19,8 @@ const withMeOut = (): NoticeSnapshot['seats'] => [seat(ME, 'Tai', 'out'), seat('
 describe('noticeFor', () => {
   it('eliminatedMe_IsPersistentDanger', () => {
     const n = noticeFor(base(), base({ seats: withMeOut() }), ME, vi);
-    expect(n).toMatchObject({ tone: 'danger', title: 'Bạn bị loại', persistent: true, assertive: true });
-    expect(n?.body).toContain('Quá 30 lá');
+    expect(n).toMatchObject({ tone: 'danger', title: 'Bạn bị loại rồi', persistent: true, assertive: true });
+    expect(n?.body).toContain('quá 30 lá');
   });
   it('bombOnMe', () => {
     const n = noticeFor(base(), base({ phase: 'bombResponse', turnId: ME, bombPending: [ME, 'cy'] }), ME, vi);
@@ -28,7 +28,7 @@ describe('noticeFor', () => {
   });
   it('duelAgainstMe', () => {
     const n = noticeFor(base(), base({ phase: 'duel', turnId: ME, duel: { challengerId: 'bob', opponentId: ME } }), ME, vi);
-    expect(n).toMatchObject({ tone: 'danger', title: 'Bob thách đấu bạn!' });
+    expect(n).toMatchObject({ tone: 'danger', title: 'Bob thách bạn tay đôi!' });
   });
   it('duelAgainstOther_NoNotice', () => {
     const n = noticeFor(base(), base({ phase: 'duel', turnId: 'bob', duel: { challengerId: 'cy', opponentId: 'bob' } }), ME, vi);
@@ -49,13 +49,13 @@ describe('noticeFor', () => {
   it('swappedByOther', () => {
     const log = [entry(5, { detail: true, text: 'swapped hands with Tai', targetId: ME })];
     const n = noticeFor(base(), base({ log }), ME, vi);
-    expect(n).toMatchObject({ tone: 'info', body: 'Bob đổi bài với bạn.' });
+    expect(n).toMatchObject({ tone: 'info', body: 'Bob vừa đổi cả tay bài với bạn.' });
   });
   it('stolenGiftedPeekedAndSkipped', () => {
     const run = (text: string) => noticeFor(base(), base({ log: [entry(5, { detail: true, text, targetId: ME })] }), ME, vi);
-    expect(run('took a random card from Tai')?.body).toBe('Bob cướp 1 lá của bạn.');
-    expect(run('gave a card to Tai')?.body).toBe('Bob tặng bạn 1 lá.');
-    expect(run("peeked at Tai's hand")?.body).toBe('Bob đã xem bài của bạn.');
+    expect(run('took a random card from Tai')?.body).toBe('Bob vừa cướp 1 lá của bạn.');
+    expect(run('gave a card to Tai')?.body).toBe('Bob vừa tặng bạn 1 lá.');
+    expect(run("peeked at Tai's hand")?.body).toBe('Bob vừa xem trộm bài của bạn.');
     expect(run('skips Tai')?.title).toBe('Bạn mất lượt');
     expect(run('tried to steal from Tai (no cards)')).toBeNull();
   });
@@ -86,7 +86,7 @@ describe('noticeFor', () => {
   });
   it('priority_EliminatedBeatsStack', () => {
     const next = base({ seats: withMeOut(), turnId: ME, pendingTotal: 6 });
-    expect(noticeFor(base(), next, ME, vi)?.title).toBe('Bạn bị loại');
+    expect(noticeFor(base(), next, ME, vi)?.title).toBe('Bạn bị loại rồi');
   });
   it('priority_BombBeatsStack', () => {
     const next = base({ phase: 'bombResponse', turnId: ME, bombPending: [ME], pendingTotal: 2 });
@@ -115,8 +115,8 @@ describe('noticeFor', () => {
   });
   it('channel_EventsBecomePillText', () => {
     const run = (text: string) => noticeFor(base(), base({ log: [entry(5, { detail: true, text, targetId: ME })] }), ME, vi);
-    expect(run('swapped hands with Tai')).toMatchObject({ channel: 'pill', pillText: 'Bob đổi bài với bạn.' });
-    expect(run('skips Tai')).toMatchObject({ channel: 'pill', pillText: 'Bob cho bạn qua lượt.' });
+    expect(run('swapped hands with Tai')).toMatchObject({ channel: 'pill', pillText: 'Bob vừa đổi cả tay bài với bạn.' });
+    expect(run('skips Tai')).toMatchObject({ channel: 'pill', pillText: 'Bob vừa cho bạn nghỉ một lượt.' });
     const skipped = noticeFor(base(), base({ log: [entry(6, { kind: 'skip', actorId: ME, actorName: 'Tai' })] }), ME, vi);
     expect(skipped).toMatchObject({ channel: 'pill', pillText: 'Bạn mất lượt' });
     const out = [entry(7, { kind: 'eliminate', actorId: 'cy', actorName: 'Cy' })];

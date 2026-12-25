@@ -232,6 +232,7 @@ export const en = {
     turnOf: (name: string) => `${name}'s turn`,
     yourTurn: 'Your turn',
     turnTag: 'Playing',
+    secondsLeft: (n: number) => `${n} seconds left`,
     peekNote: 'Only you can see this hand.',
     targetFor: (card: string) => `Use ${card} on whom?`,
     keepCard: 'Keep card',
@@ -478,6 +479,10 @@ export const en = {
     generic: 'Something went wrong. Please try again.',
     moveRejected: 'Move rejected',
     pauseError: 'Could not change pause',
+    signInDisabled: 'Google sign-in is not enabled for this project.',
+    signInDomain: 'This domain is not authorized for sign-in.',
+    signInPopupBlocked: 'The sign-in popup was blocked by the browser.',
+    signInFailed: (code: string) => `Sign-in failed${code ? ` (${code})` : ''}. Please try again.`,
   },
   serverErrors: {
     noCards: 'Select at least one card.',

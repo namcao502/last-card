@@ -73,7 +73,7 @@ function CardFan({ theme }: { theme: string }) {
   return (
     <div aria-hidden data-table-theme={theme} className="relative mx-auto flex h-[218px] items-end justify-center pb-10 md:pb-0 md:col-start-2 md:row-start-1 md:h-[330px] md:items-center">
       <div className="relative flex origin-bottom scale-[.82] md:origin-center md:scale-[.8] lg:scale-110">
-        <Mascot cheerKey={0} className="-top-[58px] left-1/2" />
+        <Mascot cheerKey={0} className="-top-[58px] left-1/2 sm:-top-[58px]" />
         {FAN.map(({ card, rotate, drop }) => (
           <div key={card.id} className="relative z-10 -mx-3.5 transition-transform duration-200 ease-out hover:-translate-y-2.5" style={{ rotate: `${rotate}deg`, top: drop }}>
             <GameCard card={card} />

@@ -14,6 +14,9 @@ interface PeekOverlayProps {
   onClose: () => void;
 }
 
+/** More cards than this and the panel widens, so a long hand fits without scrolling on a computer. */
+const WIDE_FROM = 10;
+
 /** Eye reveal (RD15): the target's hand at full card size, sorted like my own, seen only by me. */
 export function PeekOverlay({ peek, seats, onClose }: PeekOverlayProps) {
   const t = useT();
@@ -30,13 +33,14 @@ export function PeekOverlay({ peek, seats, onClose }: PeekOverlayProps) {
   );
   return (
     <Overlay onClose={onClose} label={t.game.handOf(name)}>
-      <Picker title={t.game.handOf(name)} subtitle={`${t.game.cardsCount(cards.length)} · ${t.game.peekNote}`} icon={icon}>
+      <Picker title={t.game.handOf(name)} subtitle={`${t.game.cardsCount(cards.length)} · ${t.game.peekNote}`} icon={icon} wide={cards.length > WIDE_FROM}
+        footer={<Button size="lg" className="w-full" onClick={onClose}>{t.game.done}</Button>}
+      >
         <div data-testid="peek-cards" className="flex flex-wrap justify-center gap-2">
           {cards.length === 0
             ? <p className="text-sm text-lc-ink/70">{t.game.noCards}</p>
             : cards.map((c) => <GameCard key={c.id} card={c} />)}
         </div>
-        <Button size="lg" className="mt-1 w-full" onClick={onClose}>{t.game.done}</Button>
       </Picker>
     </Overlay>
   );

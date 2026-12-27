@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
 import { ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TIMING } from '@/lib/constants';
@@ -10,7 +9,7 @@ import { PlayerAvatar } from '../PlayerAvatar';
 import { PlayerBadge } from '@/components/achievements/PlayerBadge';
 import { onEllipse, seatAngle, seatParams } from './logic/table-shape';
 import { useTableShape } from './Stage';
-import { GameCard } from '../GameCard';
+import { SeatDrawReveal } from './SeatDrawReveal';
 import type { DrawReveal } from './logic/draw-reveal';
 import type { SeatRow, PresenceInfo } from '@/lib/hooks/useRoom';
 
@@ -61,11 +60,11 @@ export function Seats({ seats, myId, presence, deadline, callout, drawReveals = 
           <div
             key={s.id}
             data-dimmed={spotlight && !spotlight.includes(s.id) ? 'true' : undefined}
-            className={cn('absolute z-30 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300', spotlight && !spotlight.includes(s.id) && 'opacity-40')}
+            className={cn('absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300', reveal ? 'z-40' : 'z-30', spotlight && !spotlight.includes(s.id) && 'opacity-40')}
             style={{ left: pos.x, top: pos.y }}
           >
             {callout && callout.seatId === s.id && <SeatCallout key={callout.seq} text={callout.text} />}
-            {reveal && <SeatDrawReveal key={reveal.seq} reveal={reveal} />}
+            {reveal && <SeatDrawReveal key={reveal.seq} reveal={reveal} seat={pos} shape={shape} />}
             {ring && (
               <span
                 key={ring.key}
@@ -99,36 +98,6 @@ function useHitRings(ordered: SeatRow[]): { id: string; key: number }[] {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature]);
   return rings;
-}
-
-// Small cards (GameCard small is 40px wide) overlap to stay within ROW_MAX.
-const REVEAL_CARD_W = 40;
-const REVEAL_ROW_MAX = 220;
-
-/** The cards a penalty draw pulled, face up over the seat; ignores the pointer so it never blocks the table. */
-function SeatDrawReveal({ reveal }: { reveal: DrawReveal }) {
-  const t = useT();
-  const n = reveal.cards.length;
-  const step = n <= 1 ? 0 : Math.min(REVEAL_CARD_W + 4, (REVEAL_ROW_MAX - REVEAL_CARD_W) / (n - 1));
-  return (
-    <motion.div
-      data-testid="draw-reveal"
-      initial={{ opacity: 0, y: 8, scale: 0.9 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-      className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-9 flex -translate-x-1/2 flex-col items-center gap-1 rounded-xl border-2 border-lc-ink bg-lc-ivory px-2 pb-2 pt-1 text-lc-ink sm:mb-11"
-      style={{ backgroundImage: 'var(--paper-grain)', boxShadow: 'var(--paper-lift)' }}
-    >
-      <p role="status" className="whitespace-nowrap font-heading text-xs font-bold">{t.game.drewReveal(reveal.playerName, n)}</p>
-      <div className="relative h-14" style={{ width: REVEAL_CARD_W + step * (n - 1) }}>
-        {reveal.cards.map((c, i) => (
-          <div key={c.id} className="absolute top-0" style={{ left: i * step }}>
-            <GameCard card={c} small />
-          </div>
-        ))}
-      </div>
-    </motion.div>
-  );
 }
 
 /** Screen-reader only: the newest action of this seat (the card flight shows it visually). */

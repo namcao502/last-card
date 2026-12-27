@@ -94,8 +94,10 @@ export function GameCard({ card, selected, playable, dimmed, small, large, onCli
           {showIcon ? (
             <CardIcon card={card} className={small ? 'h-5 w-5' : 'h-10 w-10 sm:h-12 sm:w-12'} />
           ) : (
-            <Glyph text={value} className={small ? 'text-xl' : cn('font-bold', faceSize(value))} />
+            <Glyph text={value} className={small ? (value.length >= 3 ? 'text-sm' : 'text-xl') : cn('font-bold', faceSize(value))} />
           )}
+          {/* Small cards have no corners, so a reverse-draw prints its value under the arrow. */}
+          {small && card.kind === 'reverseDraw' && <Glyph text={value} className="mt-0.5 text-xs font-bold" />}
           {label && (
             <Glyph text={label} className="mt-1.5 max-w-full font-sans text-[10px] font-extrabold uppercase tracking-[.04em] [text-shadow:none] sm:text-xs" />
           )}

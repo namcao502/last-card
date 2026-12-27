@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { cn } from '@/lib/utils';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -67,17 +68,21 @@ interface PickerProps {
   subtitle?: string;
   /** Shown left of the title: the card being played, or the player being looked at. */
   icon?: React.ReactNode;
+  /** Room for a long hand on big screens. */
+  wide?: boolean;
+  /** Stays in view under the scrolling content. */
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }
 
-/** Paper panel for the in-game pickers (target, gift, minus, Eye peek). */
-export function Picker({ title, subtitle, icon, children }: PickerProps) {
+/** Paper panel for the in-game pickers (target, gift, minus, Eye peek). Only the content scrolls, inside the rounded frame. */
+export function Picker({ title, subtitle, icon, wide = false, footer, children }: PickerProps) {
   return (
     <div
-      className="max-h-[85dvh] w-[min(92vw,560px)] overflow-y-auto rounded-2xl border-[3px] border-[var(--frame2)] bg-lc-ivory p-4 text-lc-ink shadow-[var(--paper-lift)] sm:p-5"
+      className={cn('flex max-h-[88dvh] flex-col overflow-hidden rounded-2xl border-[3px] border-[var(--frame2)] bg-lc-ivory text-lc-ink shadow-[var(--paper-lift)]', wide ? 'w-[min(92vw,900px)]' : 'w-[min(92vw,560px)]')}
       style={{ backgroundImage: 'var(--paper-grain)' }}
     >
-      <div className="mb-4 flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
         {icon && <div className="shrink-0">{icon}</div>}
         <div className="min-w-0">
           <h3 className="font-serif text-xl font-black leading-tight sm:text-2xl">{title}</h3>
@@ -85,7 +90,8 @@ export function Picker({ title, subtitle, icon, children }: PickerProps) {
         </div>
       </div>
       {/* Stack children vertically so any action (choose player / discard) sits BELOW the cards. */}
-      <div className="flex flex-col gap-3">{children}</div>
+      <div className="paper-scroll flex min-h-0 flex-col gap-3 overflow-y-auto px-4 py-4 sm:px-5">{children}</div>
+      {footer && <div className="shrink-0 border-t border-lc-ink/10 px-4 py-3 sm:px-5">{footer}</div>}
     </div>
   );
 }

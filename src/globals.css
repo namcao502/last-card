@@ -269,6 +269,9 @@ html[data-card-back="midnight"] { --card-back: #1d2342; }
   .draw-tag, .stamp-hit, .my-turn-ring, .stack-blaze { animation: none; }
 }
 
+/* Scrolling content on paper: a slim ink thumb on no track, instead of the browser's bar over the rounded frame. */
+.paper-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--color-lc-ink), transparent 65%) transparent; overscroll-behavior: contain; }
+
 /* Victory: confetti fall and the content rising in. */
 @keyframes confetti-fall { to { transform: translate(var(--dx), 105vh) rotate(720deg); } }
 @keyframes victory-rise { from { transform: scale(0.4); opacity: 0; } }

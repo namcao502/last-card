@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useAchievements } from '@/lib/hooks/useAchievements';
 import { useAuth } from '@/lib/auth-context';
 import { useT } from '@/lib/i18n/context';
+import { PAGE_WIDTH } from '@/lib/layout';
 import { applyProfile, readLocalProfile } from '@/lib/profile';
 import { saveProfile } from '@/lib/realtime/api';
 
@@ -28,9 +29,9 @@ export function ProfilePage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 pb-24">
+    <main className={PAGE_WIDTH}>
       <SiteHeader />
-      <section className="mt-10 space-y-6">
+      <section className="max-w-3xl pb-10 mt-10 space-y-6">
         <Link to="/" className="text-sm font-semibold text-muted-foreground hover:text-foreground">&larr; {t.common.backToHome}</Link>
         <header className="space-y-2">
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{t.profile.title}</h1>

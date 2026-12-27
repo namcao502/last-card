@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, NavLink } from 'react-router';
 import { useEffect, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,16 @@ import { ONLINE_ENABLED } from '@/lib/online';
 import { useT } from '@/lib/i18n/context';
 import { cn } from '@/lib/utils';
 
-export function SiteHeader({ className }: { className?: string }) {
+/** Never wraps: Vietnamese labels are two or three words. The current page is underlined (NavLink sets aria-current). */
+const NAV_LINK = 'hidden whitespace-nowrap underline-offset-8 hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-primary aria-[current=page]:decoration-2 lg:inline';
+
+interface SiteHeaderProps {
+  className?: string;
+  /** For a page that shows its own sign-in button. */
+  hideSignIn?: boolean;
+}
+
+export function SiteHeader({ className, hideSignIn = false }: SiteHeaderProps) {
   const { user, nickname, signInGoogle, signOutUser } = useAuth();
   const t = useT();
   // Transparent at the top of the page; gains a blurred background once scrolled (borrowed technique).
@@ -36,17 +45,17 @@ export function SiteHeader({ className }: { className?: string }) {
         Last Card
       </Link>
       <nav className="flex items-center gap-0.5 text-sm text-muted-foreground sm:gap-5">
-        <a href="/#how-to-play" className="hidden hover:text-foreground lg:inline">{t.header.howToPlay}</a>
-        <a href="/#cards" className="hidden hover:text-foreground lg:inline">{t.header.specialCards}</a>
-        <Link to="/?rules" className="hidden hover:text-foreground lg:inline">{t.header.rules}</Link>
-        {ONLINE_ENABLED && <Link to="/leaderboard" className="hidden hover:text-foreground lg:inline">{t.header.leaderboard}</Link>}
+        <a href="/#how-to-play" className={NAV_LINK}>{t.header.howToPlay}</a>
+        <a href="/#cards" className={NAV_LINK}>{t.header.specialCards}</a>
+        <Link to="/?rules" className={NAV_LINK}>{t.header.rules}</Link>
+        {ONLINE_ENABLED && <NavLink to="/leaderboard" className={NAV_LINK}>{t.header.leaderboard}</NavLink>}
         <LanguageToggle />
         <SeasonPicker />
         <SiteThemePicker />
         {!ONLINE_ENABLED ? null : user ? (
           <>
-            <Link to="/profile" className="whitespace-nowrap text-foreground hover:underline">
-              <span className="hidden sm:inline">{nickname || user.displayName || t.createJoin.nicknamePlaceholder}</span>
+            <Link to="/profile" className="mr-1.5 whitespace-nowrap text-foreground hover:underline sm:mr-0">
+              <span className="hidden max-w-36 truncate sm:block">{nickname || user.displayName || t.createJoin.nicknamePlaceholder}</span>
               <span className="sm:hidden">{t.header.profile}</span>
             </Link>
             <Button variant="outline" size="sm" className="bg-card" aria-label={t.header.signOut} onClick={() => { signOutUser().catch(() => {}); }}>
@@ -54,7 +63,7 @@ export function SiteHeader({ className }: { className?: string }) {
               <span className="hidden sm:inline">{t.header.signOut}</span>
             </Button>
           </>
-        ) : (
+        ) : hideSignIn ? null : (
           <Button variant="outline" size="sm" className="bg-card" aria-label={t.header.signIn} onClick={() => { signInGoogle().catch(() => {}); }}>
             {/* The full label does not fit a phone header next to the toggles. */}
             <span className="sm:hidden">{t.header.signInShort}</span>

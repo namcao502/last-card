@@ -9,20 +9,19 @@ import { SeasonLayer } from '@/components/season/SeasonLayer';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { GoogleOneTap } from '@/components/GoogleOneTap';
 import { useAuth } from '@/lib/auth-context';
+import { PAGE_WIDTH } from '@/lib/layout';
 import { ONLINE_ENABLED } from '@/lib/online';
 
 // Signed-in only: keeps the API client and Firebase out of the landing bundle.
 const HomePanels = lazy(() => import('@/components/home/HomePanels').then((m) => ({ default: m.HomePanels })));
 
-const WIDTH = 'mx-auto w-[min(1080px,100%-40px)]';
-
 export function HomePage() {
   const { user } = useAuth();
   return (
     <main>
-      <SiteHeader className={WIDTH} />
+      <SiteHeader className={PAGE_WIDTH} />
       <HomeHero />
-      <div className={WIDTH}>
+      <div className={PAGE_WIDTH}>
         {ONLINE_ENABLED && user && <Suspense fallback={null}><HomePanels user={user} /></Suspense>}
         <HowToPlaySection />
         <SpecialCardsSection />

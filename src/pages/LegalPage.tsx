@@ -5,6 +5,7 @@ import { useLocale, useT } from '@/lib/i18n/context';
 import * as enDocs from '@/lib/legal/en';
 import * as viDocs from '@/lib/legal/vi';
 import type { LegalDoc } from '@/lib/legal/types';
+import { PAGE_WIDTH } from '@/lib/layout';
 
 interface LegalPageProps {
   doc: 'privacy' | 'terms';
@@ -20,9 +21,9 @@ export function LegalPage({ doc }: LegalPageProps) {
   const t = useT();
   const content = DOCS[locale][doc];
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 pb-24">
+    <main className={PAGE_WIDTH}>
       <SiteHeader />
-      <article className="mt-10 space-y-8">
+      <article className="max-w-3xl pb-10 mt-10 space-y-8">
         <Link to="/" className="text-sm font-semibold text-muted-foreground hover:text-foreground">
           &larr; {t.common.backToHome}
         </Link>

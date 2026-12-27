@@ -1,4 +1,5 @@
 import type { TableTheme } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 import { ThemeScenery } from './ThemeScenery';
 
 const CLOUDS: readonly { w: number; top: string; left: string }[] = [
@@ -9,11 +10,17 @@ const CLOUDS: readonly { w: number; top: string; left: string }[] = [
 
 const HILL_SHADOW = 'drop-shadow(0 -2px 0 rgba(255,255,255,.35)) drop-shadow(0 6px 8px rgba(50,30,20,.18))';
 
+interface SceneBackdropProps {
+  theme: TableTheme;
+  /** Styles the sky layer (sun, birds, clouds...), e.g. to clip it away from a page's text. */
+  skyClassName?: string;
+}
+
 /** Paper hills, clouds and sky decoration of a table theme. The parent sets `data-table-theme` and paints the sky. */
-export function SceneBackdrop({ theme }: { theme: TableTheme }) {
+export function SceneBackdrop({ theme, skyClassName }: SceneBackdropProps) {
   return (
     <>
-      <ThemeScenery theme={theme} />
+      <div aria-hidden className={cn('pointer-events-none absolute inset-0', skyClassName)}><ThemeScenery theme={theme} /></div>
       <svg
         aria-hidden
         viewBox="0 0 1200 500"
@@ -24,7 +31,7 @@ export function SceneBackdrop({ theme }: { theme: TableTheme }) {
         <path style={{ filter: HILL_SHADOW }} fill="var(--h2)" d="M0 330 C140 270 280 320 430 280 C600 235 720 310 900 270 C1040 240 1120 280 1200 260 V500 H0Z" />
         <path style={{ filter: HILL_SHADOW }} fill="var(--h3)" d="M0 420 C180 370 330 410 520 380 C700 350 860 400 1020 370 C1100 356 1160 370 1200 362 V500 H0Z" />
       </svg>
-      <div aria-hidden className={theme === 'neon' ? 'hidden' : 'pointer-events-none absolute inset-0'}>
+      <div aria-hidden className={cn('pointer-events-none absolute inset-0', theme === 'neon' && 'hidden', skyClassName)}>
         {CLOUDS.map((c) => (
           <span
             key={c.top}

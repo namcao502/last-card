@@ -6,10 +6,11 @@ import { createGame, DEFAULT_CONFIG, type GameState } from '@last-card/engine';
 import { CLOSE_ROOM_DELETED } from '@last-card/protocol';
 import { ROOM_KEYS, type RoomRecord } from '../src/room-store';
 import { ROOM_IDLE_MS } from '../src/lifecycle';
-import { api, connect, lobbyEntry, newRoomCode } from './helpers';
+import { connect, lobbyEntry, newRoomCode, openSocket } from './helpers';
 
-async function wsStatus(code: string): Promise<number> {
-  return (await api(`/api/rooms/${code}/ws`, { headers: { Upgrade: 'websocket' } })).status;
+/** What a client that connects to a room that is gone gets. */
+async function closeCode(code: string): Promise<unknown> {
+  return (await openSocket(code)).next();
 }
 
 /** Seed a live game for the given seated players (no `start` action until Task 4). */
@@ -47,7 +48,7 @@ describe('leave', () => {
     await host.act('addBot');
     expect(await host.act('leave')).toMatchObject({ ok: true });
     expect(await host.closed).toBe(CLOSE_ROOM_DELETED);
-    expect(await wsStatus(code)).toBe(404);
+    expect(await closeCode(code)).toEqual({ kind: 'close', code: CLOSE_ROOM_DELETED });
     expect(await lobbyEntry(code)).toBeUndefined();
   });
 
@@ -80,7 +81,7 @@ describe('deleteRoom', () => {
     expect(await g.act('deleteRoom')).toMatchObject({ ok: false, error: 'Only the host may delete the room' });
     expect(await host.act('deleteRoom')).toMatchObject({ ok: true });
     expect(await g.closed).toBe(CLOSE_ROOM_DELETED);
-    expect(await wsStatus(code)).toBe(404);
+    expect(await closeCode(code)).toEqual({ kind: 'close', code: CLOSE_ROOM_DELETED });
     expect(await lobbyEntry(code)).toBeUndefined();
   });
 });
@@ -133,7 +134,7 @@ describe('presence and idle reaping', () => {
       state.storage.kv.put(ROOM_KEYS.due, { idle: old }); // the re-armed alarm now finds idle due
     });
     expect(await runDurableObjectAlarm(stub)).toBe(true);
-    expect(await wsStatus(code)).toBe(404);
+    expect(await closeCode(code)).toEqual({ kind: 'close', code: CLOSE_ROOM_DELETED });
     expect(await lobbyEntry(code)).toBeUndefined();
   });
 });

@@ -23,7 +23,7 @@ export function Mascot({ cheerKey, className }: MascotProps) {
       onAnimationEnd={() => { if (cheering > 0) setCheering(0); }}
       className={cn(
         // Sky above the top-left corner: the top of the rim is where opponents sit.
-        'absolute left-[12%] top-3 z-[5] h-[76px] w-[76px] -translate-x-1/2 drop-shadow-[0_6px_6px_rgba(50,30,20,.35)]',
+        'absolute left-[12%] top-14 z-[5] sm:top-3 h-[76px] w-[76px] -translate-x-1/2 drop-shadow-[0_6px_6px_rgba(50,30,20,.35)]',
         cheering > 0 && 'table-mascot-cheer',
         className,
       )}

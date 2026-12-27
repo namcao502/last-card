@@ -11,8 +11,9 @@ export function SignInGate() {
       <h1 className="text-2xl font-black">{t.signInGate.title}</h1>
       <p className="text-muted-foreground">{t.signInGate.subtitle}</p>
       <Button
+        size="lg"
         onClick={() => { signInGoogle().catch(() => {}); }}
-        className="w-full bg-lc-yellow text-lc-ink hover:bg-lc-yellow/90"
+        className="w-full"
       >
         {t.signInGate.cta}
       </Button>

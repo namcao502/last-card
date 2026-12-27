@@ -27,7 +27,7 @@ export function GameClock({ endsAt }: { endsAt: number }) {
       data-testid="game-clock"
       data-last-call={lastCall}
       className={cn(
-        'pointer-events-none absolute left-3 top-16 z-30 flex max-w-28 flex-wrap items-center gap-x-1.5 sm:max-w-40 sm:flex-nowrap rounded-lg px-2 py-1 text-sm font-bold leading-tight',
+        'pointer-events-none absolute left-3 top-[62px] z-30 flex max-w-[calc(100%-24px)] items-center gap-x-1.5 rounded-lg sm:max-w-40 px-2 py-1 text-sm font-bold leading-tight',
         lastCall ? 'bg-lc-red text-lc-ivory' : 'bg-lc-ivory text-lc-ink',
       )}
       style={{ boxShadow: 'var(--paper-lift)' }}

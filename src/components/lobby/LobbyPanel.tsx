@@ -9,6 +9,7 @@ import { LeaveRoomButton } from './LeaveRoomButton';
 import { RoomSettings } from './RoomSettings';
 import { PlayerAvatar } from '@/components/game/PlayerAvatar';
 import { PlayerBadge } from '@/components/achievements/PlayerBadge';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useT } from '@/lib/i18n/context';
 import { translateServerError } from '@/lib/server-errors';
 import { shareInvite } from '@/lib/share';
@@ -54,7 +55,7 @@ export function LobbyPanel({ roomId, meta, seats }: { roomId: string; meta: Room
       <div className="flex items-center justify-between rounded-xl border border-dashed bg-card p-4">
         <div>
           <p className="text-xs uppercase text-muted-foreground">{t.lobby.roomCode}</p>
-          <p className="text-2xl font-black tracking-[0.3em] text-lc-yellow">{meta.code}</p>
+          <p className="text-2xl font-black tracking-[0.3em] text-primary">{meta.code}</p>
           {meta.config.colors === 5 && <p className="text-xs font-semibold text-muted-foreground">{t.deck.fiveColors}</p>}
           {meta.config.timeLimitMin > 0 && <p className="text-xs font-semibold text-muted-foreground">{t.deck.timeLimit(meta.config.timeLimitMin)}</p>}
         </div>
@@ -108,7 +109,7 @@ export function LobbyPanel({ roomId, meta, seats }: { roomId: string; meta: Room
             </Button>
             <Button
               size="lg"
-              className="flex-1 bg-lc-yellow text-lc-ink hover:bg-lc-yellow/90"
+              className="flex-1"
               disabled={busy || !canStart}
               title={canStart ? undefined : t.lobby.needTwo}
               onClick={async () => { setBusy(true); try { await callStartGame({ roomId }); } finally { setBusy(false); } }}
@@ -133,16 +134,10 @@ export function LobbyPanel({ roomId, meta, seats }: { roomId: string; meta: Room
       </div>
 
       {confirmDelete && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4" onClick={() => !busy && setConfirmDelete(false)}>
-          <div className="w-full max-w-sm rounded-2xl border bg-card p-6 text-center" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-bold">{t.lobby.deleteConfirmTitle}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{t.lobby.deleteConfirmNote}</p>
-            <div className="mt-5 flex flex-col gap-2">
-              <Button size="lg" disabled={busy} onClick={deleteRoom} className="bg-lc-red text-white hover:bg-lc-red/90">{t.lobby.deleteRoom}</Button>
-              <Button size="lg" disabled={busy} variant="ghost" onClick={() => setConfirmDelete(false)}>{t.common.cancel}</Button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog title={t.lobby.deleteConfirmTitle} note={t.lobby.deleteConfirmNote} busy={busy} onClose={() => setConfirmDelete(false)}>
+          <Button size="lg" disabled={busy} onClick={deleteRoom} className="bg-lc-red text-white hover:bg-lc-red/90">{t.lobby.deleteRoom}</Button>
+          <Button size="lg" disabled={busy} variant="ghost" onClick={() => setConfirmDelete(false)}>{t.common.cancel}</Button>
+        </ConfirmDialog>
       )}
     </div>
   );

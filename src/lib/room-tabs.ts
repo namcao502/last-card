@@ -45,10 +45,18 @@ export function enterRoomTab(roomId: string, createChannel: () => BroadcastChann
   channel.onmessage = (e: MessageEvent<TabMessage>) => onMessage(e.data);
   post({ type: 'hello', tabId, roomId });
   claimActive(); // the tab just opened is the one being looked at
+  // Closing or reloading a tab runs no React cleanup, so say goodbye on pagehide too; a tab restored from the
+  // back/forward cache says hello again.
+  const onHide = (): void => post({ type: 'bye', tabId });
+  const onShow = (e: PageTransitionEvent): void => { if (e.persisted) post({ type: 'hello', tabId, roomId }); };
   window.addEventListener('focus', claimActive);
+  window.addEventListener('pagehide', onHide);
+  window.addEventListener('pageshow', onShow);
   document.addEventListener('visibilitychange', onVisible);
   return () => {
     post({ type: 'bye', tabId });
+    window.removeEventListener('pagehide', onHide);
+    window.removeEventListener('pageshow', onShow);
     window.removeEventListener('focus', claimActive);
     document.removeEventListener('visibilitychange', onVisible);
     channel?.close();

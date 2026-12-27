@@ -48,7 +48,7 @@ export function RoomDialogs() {
               <Button
                 size="lg"
                 onClick={() => { signInGoogle().catch(() => {}); }}
-                className="w-full bg-lc-yellow text-lc-ink hover:bg-lc-yellow/90"
+                className="w-full"
               >
                 {t.signInGate.cta}
               </Button>

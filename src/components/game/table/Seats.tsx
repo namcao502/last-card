@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TIMING } from '@/lib/constants';
@@ -105,13 +105,18 @@ function SeatCallout({ text }: { text: string }) {
   return <span role="status" className="sr-only">{text}</span>;
 }
 
+/** Trouble with a seat (offline, knocked out): a light label, readable on any felt or scenery. */
+function SeatLabel({ children }: { children: ReactNode }) {
+  return <div className="mt-1 whitespace-nowrap rounded-full border border-lc-red bg-lc-ivory px-1.5 text-[11px] font-bold leading-4 text-[#8c1f26]">{children}</div>;
+}
+
 /** Offline reconnect countdown. Owns the 500ms clock so only this label re-renders. */
 function ReconnectCountdown({ lastSeen }: { lastSeen: number | undefined }) {
   const t = useT();
   const serverNow = useServerNow();
   const left = lastSeen
     ? Math.max(0, TIMING.reconnectSeconds - Math.floor((serverNow - lastSeen) / 1000)) : null;
-  return <div className="text-[10px] font-semibold text-lc-red">{t.game.offline(left)}</div>;
+  return <SeatLabel>{t.game.offline(left)}</SeatLabel>;
 }
 
 /** Up to FAN_MAX striped backs fanned wide behind the avatar, so a hand's size reads at a glance. */
@@ -155,7 +160,6 @@ function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
       data-turn={onTurn ? 'true' : undefined}
       className={cn(
         'relative flex flex-col items-center text-center transition-transform duration-300',
-        (offline || out) && 'opacity-60',
         onTurn && 'scale-110 sm:scale-[1.15]',
       )}
     >
@@ -167,10 +171,11 @@ function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
           style={{ background: 'radial-gradient(circle, color-mix(in oklab, var(--frame2), transparent 25%) 0%, transparent 68%)' }}
         />
       )}
-      {!out && <CardFan count={seat.handCount} />}
+      {!out && <div className={cn(offline && 'opacity-60')}><CardFan count={seat.handCount} /></div>}
       <div
         data-seat-id={seat.id}
         className={cn(
+          (offline || out) && 'opacity-60',
           'relative grid h-[50px] w-[50px] place-items-center rounded-full border-4 border-[var(--frame2)] bg-lc-ivory shadow-[0_8px_14px_-6px_rgba(0,0,0,.5)] sm:h-16 sm:w-16',
           onTurn && 'my-turn-ring border-lc-ivory shadow-[0_0_0_3px_var(--frame2),0_0_22px_var(--frame2)]',
         )}
@@ -200,7 +205,7 @@ function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
         <span className="truncate">{seat.name}</span>
         {seat.isBot && <em className="rounded-[3px] bg-lc-ink px-1 text-[9px] font-bold not-italic tracking-[.08em] text-lc-ivory">BOT</em>}
       </div>
-      {out && <div className="text-[10px] font-bold text-lc-red">{t.game.audience}</div>}
+      {out && <SeatLabel>{t.game.outTag}</SeatLabel>}
       {offline && <ReconnectCountdown lastSeen={lastSeen} />}
       {onTurn && (
         <span aria-hidden className="draw-tag mt-1 inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-lc-ink py-px pl-1 pr-2 text-[10px] font-extrabold uppercase tracking-wider text-[var(--frame2)] shadow-[var(--paper-lift)]">

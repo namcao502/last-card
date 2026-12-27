@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Leaf } from 'lucide-react';
+import { Check, Leaf } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 import { SEASONS } from '@/lib/season/season';
@@ -21,11 +21,12 @@ function SeasonList({ inline, onPick }: { inline: boolean; onPick?: () => void }
           aria-pressed={s === setting}
           onClick={() => { setSetting(s); onPick?.(); }}
           className={cn(
-            'rounded-lg px-2 py-1.5 text-left text-sm font-semibold hover:bg-black/10',
-            s === setting && 'bg-black/10',
+            'flex items-center gap-1 rounded-lg px-2 py-1.5 text-left text-sm font-semibold hover:bg-foreground/10',
+            s === setting && 'bg-foreground/10',
           )}
         >
-          {label(s)}
+          <span className="min-w-0 flex-1">{label(s)}</span>
+          {s === setting && <Check aria-hidden className="h-4 w-4 shrink-0" strokeWidth={3} />}
         </button>
       ))}
     </div>

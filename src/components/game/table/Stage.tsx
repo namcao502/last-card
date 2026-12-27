@@ -53,7 +53,7 @@ function useStageFit(ref: RefObject<HTMLDivElement | null>): StageFit | null {
 }
 
 /** The round table's ellipse in the table box's own (unscaled) pixels, and whether the phone layout is on. */
-export interface TableShape { e: TableEllipse; compact: boolean }
+export interface TableShape { e: TableEllipse; compact: boolean; /** Height of the table box. */ h: number }
 
 const TableShapeContext = createContext<TableShape | null>(null);
 
@@ -71,7 +71,7 @@ function useMeasuredShape(ref: RefObject<HTMLDivElement | null>): TableShape | n
     if (!el) return;
     const measure = () => {
       const compact = !window.matchMedia(WIDE_QUERY).matches;
-      setShape({ e: tableEllipse(el.offsetWidth, el.offsetHeight, compact), compact });
+      setShape({ e: tableEllipse(el.offsetWidth, el.offsetHeight, compact), compact, h: el.offsetHeight });
     };
     measure();
     const ro = new ResizeObserver(measure);

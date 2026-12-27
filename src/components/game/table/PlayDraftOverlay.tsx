@@ -1,8 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { needsColor, isTargeted, type Card, type CardColor, type Move } from '@last-card/engine';
-import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from '../GameCard';
 import { useT } from '@/lib/i18n/context';
+import { panelButton, panelCancelButton } from './buttons';
 import { Overlay, Picker } from './primitives';
 import { ColorDiamond } from './ColorDiamond';
 import { TargetPicker } from './TargetPicker';
@@ -69,7 +69,7 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
       )}
       {colorReady && draft.effective.kind === 'minus' && (
         <Picker title={t.game.dumpColor(t.colors[draft.effective.color])} icon={<GameCard card={draft.effective} small />}>
-          <div className="flex max-w-md flex-wrap gap-2">
+          <div className="flex max-w-md flex-wrap gap-2 pt-4">
             {minusCandidates.map((c) => {
               const picked = (draft.minusDiscardIds ?? []).includes(c.id);
               return (
@@ -92,22 +92,23 @@ export function PlayDraftOverlay({ draft, setDraft, finalizeDraft, submit, hand,
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {allIds.length > 0 && (
-              <Button
-                size="lg"
+              <button
+                type="button"
+                className={panelButton}
                 disabled={wouldEmpty(allIds)}
                 onClick={() => submit({ type: 'play', playerId: myId, cardIds: draft.cardIds, minusDiscardIds: allIds })}
               >
                 {t.game.discardAll(allIds.length)}
-              </Button>
+              </button>
             )}
-            <Button
-              size="lg"
-              variant={allIds.length > 0 ? 'outline' : 'default'}
+            <button
+              type="button"
+              className={allIds.length > 0 ? panelCancelButton : panelButton}
               disabled={minusWouldEmpty}
               onClick={() => submit({ type: 'play', playerId: myId, cardIds: draft.cardIds, minusDiscardIds: draft.minusDiscardIds ?? [] })}
             >
               {(draft.minusDiscardIds?.length ?? 0) > 0 ? t.game.discardN(draft.minusDiscardIds!.length) : t.game.keepAll}
-            </Button>
+            </button>
           </div>
           {minusWouldEmpty && (
             <span className="mt-2 block text-xs text-lc-red">{t.game.minusKeepOne}</span>

@@ -137,7 +137,7 @@ test.describe.serial('room chat', () => {
     await signIn(bella);
     await joinRoom(bella, room.code, 'Bella');
     // The host sees Bella in the waiting room before starting.
-    await expect(alice.getByText('Bella')).toBeVisible({ timeout: 15_000 });
+    await expect(alice.getByRole('dialog').getByText('Bella')).toBeVisible({ timeout: 15_000 });
     await startGame(alice, bella);
     // The chat lives in the closed drawer; its button shows once the table is up.
     await expect(alice.getByRole('button', { name: 'Open chat' })).toBeVisible({ timeout: 30_000 });

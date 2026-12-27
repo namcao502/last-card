@@ -14,7 +14,8 @@ export interface EllipsePoint { x: number; y: number; angle: number }
 // half a side seat (its fan is ~170px wide) when the width, not the height, limits the table (tablets).
 const WIDE = { top: 34, ryOfH: 0.6, maxRound: 1.1, band: 28, side: 64 };
 // Phones: as wide as the screen and taller than wide, so the hand still sits on the felt.
-const COMPACT = { top: 30, ryOfH: 0.5, band: 14, side: 4 };
+// `top` leaves a row under the corner controls for the clock and the notices, above the top seat's fan.
+const COMPACT = { top: 76, below: 44, band: 14, side: 4 };
 // Seats and arrows go around the top of the table between these angles (deg, y down: 270 = top).
 // Phones use a wider arc so side seats land below the tray, in the gap above the hand.
 const ARC_WIDE: [number, number] = [168, 372];
@@ -24,7 +25,7 @@ const SEAT_INSET = 0.11;
 
 export function tableEllipse(w: number, h: number, compact: boolean): TableEllipse {
   if (compact) {
-    const ry = h * COMPACT.ryOfH;
+    const ry = (h + COMPACT.below - COMPACT.top - COMPACT.band) / 2;
     return { cx: w / 2, cy: COMPACT.top + COMPACT.band + ry, rx: w / 2 - COMPACT.band - COMPACT.side, ry, band: COMPACT.band };
   }
   const ry = h * WIDE.ryOfH;

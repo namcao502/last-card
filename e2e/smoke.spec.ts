@@ -18,7 +18,7 @@ test.describe('Landing page', () => {
     await page.getByRole('textbox', { name: 'Room code' }).fill('abcd');
     await page.getByRole('button', { name: 'Join', exact: true }).click();
     await expect(page).toHaveURL(/\?join&code=ABCD/);
-    await expect(page.getByText('Join a room', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Join a room', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Room code').last()).toHaveValue('ABCD');
   });
 
@@ -40,7 +40,7 @@ test.describe('Room popups (URL-driven)', () => {
   for (const [param, title] of Object.entries(titles)) {
     test(`/?${param} opens the ${param} dialog`, async ({ page }) => {
       await page.goto(`/?${param}`);
-      await expect(page.getByText(title, { exact: true })).toBeVisible();
+      await expect(page.getByRole('dialog').getByText(title, { exact: true })).toBeVisible();
     });
   }
 
@@ -48,7 +48,7 @@ test.describe('Room popups (URL-driven)', () => {
     await page.goto('/');
     await page.getByRole('link', { name: 'New room' }).click();
     await expect(page).toHaveURL(/\?create/); // client-side nav; auto-retry until the URL updates
-    await expect(page.getByText('Create a room', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Create a room', { exact: true })).toBeVisible();
   });
 });
 

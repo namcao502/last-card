@@ -6,9 +6,11 @@ import { Mascot } from '@/components/game/table/Mascot';
 import { SceneBackdrop } from '@/components/game/table/SceneBackdrop';
 import { JoinCodeForm } from '@/components/marketing/JoinCodeForm';
 import { QuickPlayButton } from '@/components/marketing/QuickPlayButton';
+import { SeasonLayer } from '@/components/season/SeasonLayer';
 import { buttonVariants } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-context';
 import { useT } from '@/lib/i18n/context';
+import { SKY_BESIDE_TEXT } from '@/lib/layout';
 import { ONLINE_ENABLED } from '@/lib/online';
 import { useTableTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -48,8 +50,10 @@ export function HomeHero() {
     <section className="relative isolate overflow-hidden">
       {/* Only the picture takes the table palette; the text keeps the site's colours. Mirrored: the sun or moon goes behind the cards, not the title. */}
       <div aria-hidden data-table-theme={theme} className="absolute inset-0 -z-10 -scale-x-100" style={{ background: 'linear-gradient(var(--sky1), var(--sky2))' }}>
-        <SceneBackdrop theme={theme} />
+        <SceneBackdrop theme={theme} skyClassName={theme === 'neon' ? undefined : SKY_BESIDE_TEXT} />
       </div>
+      {/* Snow, petals... fall in the scene, behind the title and the buttons. */}
+      <div aria-hidden className="absolute inset-0 -z-10"><SeasonLayer /></div>
       <div className="mx-auto grid w-[min(1080px,100%-40px)] items-center gap-x-10 pb-9 pt-4 md:grid-cols-[1.05fr_1fr] md:pb-16 md:pt-12">
         <CardFan theme={theme} />
         <div className="md:col-start-1 md:row-start-1">

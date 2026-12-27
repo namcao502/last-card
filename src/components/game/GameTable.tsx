@@ -4,7 +4,6 @@ import { toast } from 'sonner';
 import { LayoutGroup, MotionConfig, useAnimationControls } from 'motion/react';
 import { classifySet, colorsOf, needsColor, isTargeted, WIN_TEXT, type Card, type Move, type LogEntry } from '@last-card/engine';
 import { useGameSource } from './source/GameSource';
-import { Button } from '@/components/ui/button';
 import { GameCard, cardLabel } from './GameCard';
 import { cardInfo } from '@/lib/cards/info';
 import { GameLog } from './GameLog';
@@ -12,13 +11,14 @@ import { VictoryOverlay } from './VictoryOverlay';
 import { useT } from '@/lib/i18n/context';
 import { ServerError, translateServerError } from '@/lib/server-errors';
 import { playSound, type SoundName } from '@/lib/sound';
-import { Overlay } from './table/primitives';
+import { Overlay, Picker } from './table/primitives';
 import { PeekOverlay } from './table/PeekOverlay';
 import { PlayDraftOverlay } from './table/PlayDraftOverlay';
 import { visibleHand, isPendingSettled, type PendingPlay } from './table/logic/pending-play';
 import { Seats, opponentOrder } from './table/Seats';
 import { seatAngle, seatParams } from './table/logic/table-shape';
-import { Hand, cancelButton, frameButton } from './table/Hand';
+import { cancelButton, frameButton, panelButton, panelCancelButton } from './table/buttons';
+import { Hand } from './table/Hand';
 import { Tray, type PileEntry } from './table/Tray';
 import { Confetti, Stamp } from './table/Effects';
 import { stampFor, type StampInfo } from './table/logic/stamp';
@@ -31,7 +31,6 @@ import { HintPill, hintText } from './table/HintPill';
 import { NoticeBanner, type ShownNotice } from './table/NoticeBanner';
 import { GameClock } from './table/GameClock';
 import { AchievementToast } from './table/AchievementToast';
-import { SpectatorRail } from './table/SpectatorRail';
 import { RimArrows } from './table/RimArrows';
 import { newDrawReveals, REVEAL_HOLD_MS, type DrawReveal } from './table/logic/draw-reveal';
 import { noticeFor, type NoticeSnapshot } from './table/logic/notice';
@@ -333,6 +332,7 @@ export function GameTable() {
   const me = seats.find((s) => s.id === myId);
   const iAmAudience = me?.isAudience === true;
   const eliminated = me?.status === 'out';
+  const watching = iAmAudience ? 'spectator' : eliminated ? 'out' : null;
   const isHost = meta.hostId === myId;
   const canPause = ACTIONABLE_PHASES.includes(meta.phase);
   const turnSeat = canPause ? seats.find((s) => s.id === pub.turnId) : undefined;
@@ -442,7 +442,8 @@ export function GameTable() {
   const hint = pillHintFor(pub, {
     myTurn,
     active: { id: pub.turnId, name: seatName(seats, pub.turnId), photoUrl: activeSeat?.photoUrl },
-    info: info?.text ?? null,
+    // The draw that knocked me out was announced as a favour to me; it no longer applies.
+    info: watching !== null && info?.text === t.game.autoDrawing ? null : info?.text ?? null,
     pickColorTop: pickingColor ? pub.discardTop : null,
   });
   const hintMessage = hint.kind === 'duel' && pub.duel
@@ -454,7 +455,6 @@ export function GameTable() {
       <TableFx fx={tableFx} />
       {pub.duel && <DuelLink ids={[pub.duel.challengerId, pub.duel.opponentId]} />}
       <Seats spotlight={pub.duel ? [pub.duel.challengerId, pub.duel.opponentId] : undefined} seats={seats} myId={myId} presence={presence} deadline={timerDeadline} callout={lastAction} drawReveals={drawReveals} />
-      {seats.some((s) => s.isAudience) && <SpectatorRail spectators={seats.filter((s) => s.isAudience)} />}
       <Tray
         pile={pileView}
         drawCount={pub.drawCount}
@@ -477,7 +477,7 @@ export function GameTable() {
         onInspect={setInspect}
       />
       <NoticeBanner notice={notice} onDismiss={dismissNotice} />
-      <div className="pointer-events-none absolute left-1/2 top-[40%] z-40 h-0 w-0 sm:top-[37%]">
+      <div className="pointer-events-none absolute left-1/2 top-[43%] z-40 h-0 w-0 sm:top-[37%]">
         <Stamp stamp={stamp?.info ?? null} stampKey={stamp?.seq ?? 0} />
       </div>
     </>
@@ -494,15 +494,11 @@ export function GameTable() {
         <div className="min-h-0 flex-1" />
 
         <div className="shrink-0 space-y-2">
-        {eliminated && <p className="text-sm font-semibold text-red-300">{t.game.inAudience}</p>}
-
-        {/* Hand (hidden for spectators); its bar carries the contextual actions. */}
-        {iAmAudience ? (
-          <p className="rounded-lg border bg-card p-3 text-sm font-semibold text-muted-foreground">{t.game.spectatingHand}</p>
-        ) : (
+        {/* No hand for someone who only watches: the status dock says so. The bar carries the contextual actions. */}
+        {watching === null && (
           <Hand
             cards={sortedHand}
-            myTurn={myTurn && !eliminated}
+            myTurn={myTurn}
             active={myActionableTurn}
             locked={!!pendingPlay}
             playable={clientPlayable}
@@ -518,15 +514,15 @@ export function GameTable() {
           />
         )}
 
-        {mode === 'online'
-          ? <Suspense fallback={null}><ConnectionBanner eliminated={!!eliminated} /></Suspense>
-          : eliminated && <div className="rounded-lg bg-muted px-4 py-2 text-center text-sm font-semibold">{t.game.audienceBanner}</div>}
+        {mode === 'online' && <Suspense fallback={null}><ConnectionBanner /></Suspense>}
         <HintPill
           hint={hint}
           message={hintMessage}
           avatar={iAmAudience ? null : { id: myId, name: me?.name ?? '', photoUrl: me?.photoUrl }}
           deadline={myActionableTurn ? timerDeadline : null}
           myTurn={myActionableTurn}
+          watching={watching}
+          spectators={seats.filter((s) => s.isAudience).map((s) => s.name)}
         />
         </div>
     </Stage>
@@ -561,16 +557,12 @@ export function GameTable() {
         {/* Paused overlay: blocks the table for everyone; only the host can resume. */}
         {meta.paused && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-            <div className="max-w-sm rounded-xl border bg-card p-6 text-center">
-              <h3 className="text-lg font-bold">{t.game.pausedTitle}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{t.game.pausedByHost}</p>
-              <div className="mt-4 flex flex-col gap-2">
-                {isHost && (
-                  <Button size="lg" disabled={pauseBusy} onClick={() => togglePause(false)}>{t.game.resume}</Button>
-                )}
-                <Button size="lg" variant="outline" onClick={() => navigate('/')}>{t.common.backToHome}</Button>
-              </div>
-            </div>
+            <Picker narrow title={t.game.pausedTitle} subtitle={t.game.pausedByHost}>
+              {isHost && (
+                <button type="button" className={panelButton} disabled={pauseBusy} onClick={() => togglePause(false)}>{t.game.resume}</button>
+              )}
+              <button type="button" className={panelCancelButton} onClick={() => navigate('/')}>{t.common.backToHome}</button>
+            </Picker>
           </div>
         )}
 
@@ -591,12 +583,13 @@ export function GameTable() {
       {/* Card inspect */}
       {inspect && (
         <Overlay onClose={() => setInspect(null)} label={cardInfo(inspect, t).name}>
-          <div className="max-w-xs rounded-xl border bg-card p-5 text-center">
-            <div className="mb-3 flex justify-center"><GameCard card={inspect} /></div>
-            <h3 className="font-bold">{cardInfo(inspect, t).name}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{cardInfo(inspect, t).effect}</p>
-            <Button size="lg" className="mt-4" onClick={() => setInspect(null)}>{t.game.close}</Button>
-          </div>
+          <Picker narrow title={cardInfo(inspect, t).name}>
+            <div className="flex items-center gap-4">
+              <div className="shrink-0"><GameCard card={inspect} /></div>
+              <p className="text-[15px] leading-relaxed">{cardInfo(inspect, t).effect}</p>
+            </div>
+            <button type="button" className={panelButton} onClick={() => setInspect(null)}>{t.game.close}</button>
+          </Picker>
         </Overlay>
       )}
 

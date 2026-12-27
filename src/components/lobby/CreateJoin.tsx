@@ -55,7 +55,7 @@ export function CreateJoin({ mode, embedded = false }: { mode: 'create' | 'join'
   const codeReady = code.trim().length >= LIMITS.roomCodeLength;
 
   return (
-    <div className={embedded ? 'space-y-6' : 'mx-auto w-full max-w-2xl space-y-6 px-6 py-10'}>
+    <div className={embedded ? 'space-y-4' : 'mx-auto w-full max-w-2xl space-y-6 px-6 py-10'}>
       {!embedded && <h1 className="text-2xl font-black">{mode === 'join' ? t.createJoin.joinTitle : t.createJoin.createTitle}</h1>}
       <div className="space-y-2">
         <Label htmlFor="nick">{t.createJoin.nicknameLabel}</Label>
@@ -64,24 +64,23 @@ export function CreateJoin({ mode, embedded = false }: { mode: 'create' | 'join'
       {mode === 'join' ? (
         <div className="space-y-3">
           <Label htmlFor="code">{t.createJoin.roomCodeLabel}</Label>
-          <Input id="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, LIMITS.roomCodeLength))} placeholder="ABCD" className="uppercase tracking-widest" />
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          <Input id="code" value={code} onChange={(e) => { setError(''); setCode(e.target.value.toUpperCase().slice(0, LIMITS.roomCodeLength)); }} placeholder="ABCD" className="uppercase tracking-widest" />
+          {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
           <div className="flex flex-col gap-2">
             <Button size="lg" disabled={busy || !ready || !codeReady} onClick={() => join('player')} className="w-full">{t.createJoin.joinAsPlayer}</Button>
             <Button size="lg" variant="outline" disabled={busy || !ready || !codeReady} onClick={() => join('audience')} className="w-full">{t.createJoin.watchAsAudience}</Button>
           </div>
-          <Link to="/?browse" className={buttonVariants({ variant: 'ghost', size: 'lg' })}>{t.createJoin.browsePrompt}</Link>
+          <Link to="/?browse" className={buttonVariants({ variant: 'ghost', size: 'lg', className: 'w-full' })}>{t.createJoin.browsePrompt}</Link>
         </div>
       ) : (
         <div className="space-y-4">
-          <h2 className="text-lg font-bold">{t.createJoin.deckTitle}</h2>
           <DeckConfig config={config} onChange={setConfig} disabled={busy} />
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={isPublic} disabled={busy} onChange={(e) => setIsPublic(e.target.checked)} className="h-4 w-4 accent-lc-yellow" />
+            <input type="checkbox" checked={isPublic} disabled={busy} onChange={(e) => setIsPublic(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--primary)]" />
             {t.createJoin.publicToggle}
           </label>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button size="lg" variant="outline" disabled={busy || !ready} onClick={create} className="w-full">
+          {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
+          <Button size="lg" disabled={busy || !ready} onClick={create} className="w-full">
             {t.createJoin.createRoom}
           </Button>
         </div>

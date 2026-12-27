@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import type { RoomMeta, SeatRow } from '@/lib/hooks/useRoom';
 import { useGameSource } from './source/GameSource';
-import { Button } from '@/components/ui/button';
 import { useT } from '@/lib/i18n/context';
 import { translateServerError } from '@/lib/server-errors';
+import { cn } from '@/lib/utils';
 import { ResultStats } from './ResultStats';
 import { UnlockedAchievements } from './UnlockedAchievements';
 import { PlayerAvatar } from './PlayerAvatar';
+import { panelButton, panelCancelButton } from './table/buttons';
 import { PlayerBadge } from '@/components/achievements/PlayerBadge';
 
 interface VictoryOverlayProps {
@@ -79,7 +80,7 @@ export function VictoryOverlay({ meta, seats, winnerId, timeUp = false }: Victor
             )}
           </div>
           <h2 className="mt-3 font-heading text-[30px] font-black leading-tight tracking-[-0.01em] sm:text-[34px]">
-            {winner ? t.roundEnd.wins(winner.name) : t.roundEnd.winnerDecided}
+            {!winner ? t.roundEnd.winnerDecided : winner.id === myId ? t.roundEnd.victory : t.roundEnd.wins(winner.name)}
           </h2>
           {winner && (
             <p className="mt-1 text-sm text-lc-ink/70">
@@ -94,17 +95,24 @@ export function VictoryOverlay({ meta, seats, winnerId, timeUp = false }: Victor
           <ol className="mt-1.5 flex w-full flex-col gap-1">
             {standings.map((s, i) => {
               const isWinner = s.id === winnerId;
+              const isMe = s.id === myId;
               const unlocked = meta.unlocked?.[s.id];
               return (
                 <li
                   key={s.id}
-                  className={`flex items-center gap-3 rounded-xl px-2.5 py-1.5 text-left ${isWinner ? 'bg-[var(--frame2)]/35 shadow-[inset_0_0_0_2px_var(--frame2)]' : ''}`}
+                  data-me={isMe || undefined}
+                  className={cn(
+                    'flex items-center gap-3 rounded-xl px-2.5 py-1.5 text-left',
+                    isWinner && 'shadow-[inset_0_0_0_2px_var(--frame2)]',
+                    isMe && 'bg-[var(--frame2)]/35',
+                  )}
                 >
                   <span className="w-5 text-center font-heading text-lg font-black tabular-nums text-lc-ink/60">{i + 1}</span>
                   <PlayerAvatar id={s.id} name={s.name} photoUrl={s.photoUrl} className="h-9 w-9 border-2 border-lc-ink/15" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 font-semibold">
                       <span className="truncate">{s.name}</span>
+                      {isMe && <span className="shrink-0 text-sm font-normal text-lc-ink/70">{t.game.you}</span>}
                       {s.badge && <PlayerBadge id={s.badge} />}
                     </span>
                     {unlocked && (
@@ -121,14 +129,17 @@ export function VictoryOverlay({ meta, seats, winnerId, timeUp = false }: Victor
             })}
           </ol>
 
-          <Button size="lg" disabled={busy} onClick={newGame ? startNewGame : backToLobby} className="mt-5 h-12 w-full rounded-full border-[3px] border-lc-ink bg-[var(--frame2)] font-heading text-lg font-black text-lc-ink shadow-[var(--paper-lift)] hover:bg-[var(--frame2)] hover:brightness-105">
+          <button type="button" disabled={busy} onClick={newGame ? startNewGame : backToLobby} className={cn(panelButton, 'mt-5 h-12 w-full text-lg')}>
             {newGame ? t.roundEnd.newGame : roundEnd.primaryLabel}
-          </Button>
+          </button>
           {newGame && (
-            <Button variant="ghost" disabled={busy} onClick={backToLobby} className="mt-2 font-semibold text-lc-ink/80 hover:bg-black/5 hover:text-lc-ink">
+            <button type="button" disabled={busy} onClick={backToLobby} className={cn(panelCancelButton, 'mt-2 w-full')}>
               {roundEnd.primaryLabel}
-            </Button>
+            </button>
           )}
+          <button type="button" disabled={busy} onClick={roundEnd.onHome} className="mt-2 min-h-11 px-4 text-sm font-semibold text-lc-ink/75 underline-offset-4 hover:text-lc-ink hover:underline">
+            {t.common.backToHome}
+          </button>
         </div>
       </div>
     </div>

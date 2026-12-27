@@ -17,7 +17,7 @@ const SLOT = cn('relative', CARD_SIZE_LARGE);
 
 /** Stack counter colours: it heats up as the running total climbs. */
 const HEAT_CLASS: Record<StackHeat, string> = {
-  calm: 'bg-black/60 text-white',
+  calm: 'bg-lc-ink text-lc-ivory',
   warm: 'bg-lc-yellow text-lc-ink',
   hot: 'bg-orange-500 text-white',
   blazing: 'stack-blaze bg-red-600 text-white',
@@ -82,7 +82,7 @@ export function Tray(props: TrayProps) {
   const deckLabel = `${drawCount} ${t.game.deckSuffix}`;
   const poses = pilePose(pile, window.matchMedia(WIDE_QUERY).matches ? PILE_SPREAD_WIDE : PILE_SPREAD_NARROW);
   return (
-    <div data-testid="tray" className="absolute left-1/2 top-[40%] z-20 [@media(max-height:700px)_and_(max-width:639px)]:top-[45%] sm:top-[37%] -translate-x-1/2 -translate-y-1/2">
+    <div data-testid="tray" className="absolute left-1/2 top-[43%] z-20 [@media(max-height:700px)_and_(max-width:639px)]:top-[45%] sm:top-[37%] -translate-x-1/2 -translate-y-1/2">
       <motion.div
         animate={shake}
         className={cn(
@@ -161,11 +161,12 @@ export function Tray(props: TrayProps) {
           <div
             data-testid="stack-counter"
             data-heat={stackHeat(pendingTotal)}
-            className={cn('absolute -right-3 -top-3 z-30 rounded-lg px-2 py-1 text-center shadow-lg transition-colors duration-300', HEAT_CLASS[stackHeat(pendingTotal)])}
+            className={cn(// Beside the tray, not on it: the top card and its label stay readable.
+              'absolute left-full top-1 z-30 ml-1.5 whitespace-nowrap rounded-xl border-2 border-lc-ivory px-2 py-1 text-center shadow-[var(--paper-lift)] transition-colors duration-300 sm:top-3 sm:ml-2.5 sm:px-3', HEAT_CLASS[stackHeat(pendingTotal)])}
           >
             {/* Re-key on the total so the number pops each time the stack grows. */}
             <div key={pendingTotal} className="animate-badge-bump text-lg font-black motion-reduce:animate-none">+{pendingTotal}</div>
-            <div className="text-[10px]">{t.game.incoming}</div>
+            <div className="text-[10px] font-semibold sm:text-xs">{t.game.incoming}</div>
           </div>
         )}
       </motion.div>

@@ -5,7 +5,6 @@ import { SpecialCardsSection } from '@/components/marketing/SpecialCardsSection'
 import { SiteFooter } from '@/components/marketing/SiteFooter';
 import { HomeHero } from '@/components/home/HomeHero';
 import { RoomDialogsLazy } from '@/components/lobby/RoomDialogsLazy';
-import { SeasonLayer } from '@/components/season/SeasonLayer';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { GoogleOneTap } from '@/components/GoogleOneTap';
 import { useAuth } from '@/lib/auth-context';
@@ -19,7 +18,7 @@ export function HomePage() {
   const { user } = useAuth();
   return (
     <main>
-      <SiteHeader className={PAGE_WIDTH} />
+      <SiteHeader />
       <HomeHero />
       <div className={PAGE_WIDTH}>
         {ONLINE_ENABLED && user && <Suspense fallback={null}><HomePanels user={user} /></Suspense>}
@@ -35,7 +34,6 @@ export function HomePage() {
       </Suspense>
       <InstallPrompt />
       <GoogleOneTap />
-      <SeasonLayer />
     </main>
   );
 }

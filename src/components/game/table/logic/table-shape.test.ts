@@ -24,6 +24,11 @@ describe('tableEllipse', () => {
     expect(e.ry).toBeGreaterThan(e.rx);
     expect(e.cy + e.ry).toBeGreaterThan(776);
   });
+  it('compact_LeavesARowForNoticesAboveTheTopSeat', () => {
+    const e = tableEllipse(390, 717, true);
+    const fanTop = e.cy - e.ry - 58;            // the top seat's card fan rises this far over the rim
+    expect(fanTop).toBeGreaterThanOrEqual(30);  // the box starts ~55px down, where the controls end
+  });
 });
 
 describe('onEllipse', () => {

@@ -40,7 +40,7 @@ export function RoomSettings({ roomId, meta, isHost }: RoomSettingsProps) {
               aria-label={r.label}
               disabled={!isHost || busy !== null}
               onClick={() => { void toggle(r.key); }}
-              className={`mt-0.5 flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:opacity-60 ${meta[r.key] ? 'bg-lc-yellow' : 'bg-muted'}`}
+              className={`mt-0.5 flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:opacity-60 ${meta[r.key] ? 'bg-primary' : 'bg-input'}`}
             >
               <span className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${meta[r.key] ? 'translate-x-5' : ''}`} />
             </button>

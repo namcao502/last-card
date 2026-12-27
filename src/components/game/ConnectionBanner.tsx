@@ -1,17 +1,30 @@
+import { useEffect, useState } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import { useConnectionStatus } from '@/lib/realtime/useRoomConnection';
 import { useGameSource } from './source/GameSource';
 import { useT } from '@/lib/i18n/context';
 
-export function ConnectionBanner({ eliminated }: { eliminated: boolean }) {
+/** Shown while my own connection is down. */
+export function ConnectionBanner() {
   const { roomId } = useGameSource();
   const status = useConnectionStatus(roomId);
-  const t = useT();
+  return status === 'reconnecting' ? <Reconnecting /> : null;
+}
 
-  if (status === 'reconnecting') {
-    return <div className="rounded-lg bg-destructive/15 px-4 py-2 text-center text-sm font-semibold text-destructive">{t.game.reconnecting}</div>;
-  }
-  if (eliminated) {
-    return <div className="rounded-lg bg-muted px-4 py-2 text-center text-sm font-semibold">{t.game.audienceBanner}</div>;
-  }
-  return null;
+/** Mounted for one outage, so the count starts from zero each time. */
+function Reconnecting() {
+  const t = useT();
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div role="status" data-testid="reconnecting" className="mx-auto flex w-fit items-center gap-2 rounded-full border-2 border-lc-red bg-lc-ivory px-4 py-1.5 text-sm font-bold text-[#8c1f26] shadow-[var(--paper-lift)]">
+      <LoaderCircle aria-hidden className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+      {t.game.reconnecting}
+      {/* Ticks every second: screen readers get the sentence once, not the count. */}
+      <span aria-hidden className="tabular-nums">{t.game.seconds(seconds)}</span>
+    </div>
+  );
 }

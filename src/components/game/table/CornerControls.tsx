@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Settings } from 'lucide-react';
+import { Check, Pause, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SeasonPicker } from '@/components/season/SeasonPicker';
 import { LanguageToggle } from '@/components/LanguageToggle';
@@ -40,18 +40,18 @@ interface CornerControlsProps {
 const TILE = 'flex h-11 items-center rounded-xl bg-lc-ivory px-3.5 font-serif text-base font-semibold text-lc-ink shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)]';
 // Each control is a 44px ivory paper tile with an ink icon.
 const PILL = [
-  'flex items-center gap-2',
+  'flex items-center gap-1.5 sm:gap-2',
   '[&_button]:h-11 [&_button]:min-w-11 [&_button]:rounded-xl [&_button]:bg-lc-ivory [&_button]:font-bold [&_button]:text-lc-ink',
   '[&_button]:shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)] [&_button:hover]:bg-lc-ivory [&_button:hover]:brightness-95',
 ].join(' ');
 // Pause / Leave: ivory paper tiles too. Direct children only, so the leave dialog's buttons keep their style.
 const TEXT_TILE = [
-  'flex items-center gap-2',
+  'flex items-center gap-1.5 empty:hidden sm:gap-2',
   '[&>button]:h-11 [&>button]:rounded-xl [&>button]:bg-lc-ivory [&>button]:px-3.5 [&>button]:font-serif [&>button]:text-base [&>button]:font-semibold [&>button]:text-lc-ink',
   '[&>button]:border-0 [&>button]:shadow-[inset_0_0_0_1px_rgba(0,0,0,.14),var(--paper-lift)] [&>button:hover]:bg-lc-ivory [&>button:hover]:brightness-95',
 ].join(' ');
-// The popover sits inside PILL: its rows are not tiles.
-const SHEET_ROW = '[&_button]:h-auto [&_button]:min-w-0 [&_button]:rounded-lg [&_button]:bg-transparent [&_button]:shadow-none [&_button:hover]:bg-black/10';
+// The popover sits inside PILL: its rows are not tiles. The row in use is tinted here, to outrank the reset.
+const SHEET_ROW = '[&_button[aria-pressed=true]]:bg-[var(--frame2)]/35 [&_button]:h-auto [&_button]:min-w-0 [&_button]:rounded-lg [&_button]:bg-transparent [&_button]:shadow-none [&_button:hover]:bg-black/10';
 
 export function CornerControls({ roomCode, showExit = false, turn, leave, onPause, pauseBusy, theme, onThemeChange }: CornerControlsProps) {
   const t = useT();
@@ -76,7 +76,13 @@ export function CornerControls({ roomCode, showExit = false, turn, leave, onPaus
     <>
       <div className="absolute left-3 top-3 z-40 flex items-center gap-2">
         {showExit && <Link to="/" className={cn(TILE, 'hover:brightness-95')}>{t.practice.exit}</Link>}
-        {roomCode && <div className={TILE}>{t.game.room(roomCode)}</div>}
+        {/* Phones: just the code, so every control fits in one row above the notices. */}
+        {roomCode && (
+          <div className={cn(TILE, 'px-2.5 sm:px-3.5')} title={t.game.room(roomCode)}>
+            <span className="sm:hidden">{roomCode}</span>
+            <span className="hidden sm:inline">{t.game.room(roomCode)}</span>
+          </div>
+        )}
         {/* Phones already show the turn in the hint pill under the hand. */}
         {turn && (
           <div
@@ -88,14 +94,17 @@ export function CornerControls({ roomCode, showExit = false, turn, leave, onPaus
           </div>
         )}
       </div>
-      <div className="absolute right-3 top-3 z-40 flex flex-wrap items-center justify-end gap-2">
+      <div className="absolute right-3 top-3 z-40 flex items-center justify-end gap-1.5 sm:gap-2">
         <div className={TEXT_TILE}>
           {onPause && (
-            <Button size="sm" variant="outline" disabled={pauseBusy} onClick={onPause}>{t.game.pause}</Button>
+            <Button size="sm" variant="outline" aria-label={t.game.pause} disabled={pauseBusy} onClick={onPause}>
+              <Pause aria-hidden className="h-4 w-4 sm:hidden" />
+              <span className="hidden sm:inline">{t.game.pause}</span>
+            </Button>
           )}
           {leave && (
             <Suspense fallback={null}>
-              <LeaveRoomButton roomId={leave.roomId} canBecomeAudience={leave.canBecomeAudience} />
+              <LeaveRoomButton roomId={leave.roomId} canBecomeAudience={leave.canBecomeAudience} atTable />
             </Suspense>
           )}
         </div>
@@ -122,13 +131,11 @@ export function CornerControls({ roomCode, showExit = false, turn, leave, onPaus
                     type="button"
                     aria-pressed={id === theme}
                     onClick={() => { onThemeChange(id); setOpen(false); queueProfileSave(); }}
-                    className={cn(
-                      'flex w-full items-center gap-2 px-2 py-2 text-left text-sm font-semibold',
-                      id === theme && '[&]:bg-black/10',
-                    )}
+                    className="flex w-full items-center gap-2 px-2 py-2 text-left text-sm font-semibold"
                   >
                     <span aria-hidden className="h-5 w-5 rounded-full border-2 border-lc-ivory shadow-[0_0_0_1px_rgba(0,0,0,.2)]" style={{ background: SWATCH[id] }} />
                     {t.game.themes[id]}
+                    {id === theme && <Check aria-hidden className="ml-auto h-4 w-4 shrink-0" strokeWidth={3} />}
                   </button>
                 ))}
                 <SeasonPicker inline />

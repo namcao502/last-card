@@ -33,9 +33,9 @@ function faceSize(text: string): string {
   return 'text-[3.25rem] sm:text-[4.25rem]';
 }
 
-/** Cards whose value reads in the corners (numbers and draws). */
+/** Cards whose value reads in the corners: numbers, draws, x2 and minus. */
 function hasCorners(card: Card): boolean {
-  return card.kind === 'number' || card.kind === 'draw' || card.kind === 'reverseDraw';
+  return faceText(card) !== '';
 }
 
 interface GameCardProps {
@@ -65,7 +65,7 @@ export function GameCard({ card, selected, playable, dimmed, small, large, onCli
   // Big corner index: in an overlapped hand only the left strip shows, so it must identify the card alone.
   // Icon cards repeat their icon in that top-left corner only; at bottom-right it would hit the name label.
   const cornerMark = (withIcon: boolean) => (
-    <span className="flex flex-col items-center font-heading text-[21px] font-black leading-[1.0] sm:text-[25px]">
+    <span className="flex flex-col items-center font-heading text-[21px] font-black leading-[1.0] tracking-[-0.08em] sm:text-[25px]">
       {corner && (
         <span className={cn(underline && 'underline decoration-2 underline-offset-2')}><Glyph text={corner} /></span>
       )}
@@ -86,8 +86,8 @@ export function GameCard({ card, selected, playable, dimmed, small, large, onCli
         <span className={cn('pointer-events-none absolute border-current opacity-35', small ? 'inset-[3px] rounded-md border' : 'inset-1 rounded-[7px] border-[1.5px]')} />
         {!small && (
           <>
-            <span className="absolute left-1.5 top-1">{cornerMark(true)}</span>
-            <span className="absolute bottom-1 right-1.5 rotate-180">{cornerMark(false)}</span>
+            <span className="absolute left-1 top-1">{cornerMark(true)}</span>
+            <span className="absolute bottom-1 right-1 rotate-180">{cornerMark(false)}</span>
           </>
         )}
         <span className="flex flex-col items-center justify-center font-heading leading-none [text-shadow:0_3px_0_rgba(0,0,0,0.15)]">
@@ -152,7 +152,7 @@ export function GameCard({ card, selected, playable, dimmed, small, large, onCli
   }
   if (onInspect) {
     return (
-      <button type="button" onClick={onInspect} aria-label={`${cardLabel(card, t)} details`} className={cn(base, 'cursor-pointer')} style={style}>
+      <button type="button" onClick={onInspect} aria-label={t.game.cardDetails(cardLabel(card, t))} className={cn(base, 'cursor-pointer')} style={style}>
         {content}
       </button>
     );

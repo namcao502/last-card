@@ -10,7 +10,7 @@ import type { SeatRow } from '@/lib/hooks/useRoom';
 import { ChatPanel } from './ChatPanel';
 import { GameLog } from './GameLog';
 
-const TAB = 'rounded-full font-semibold data-active:bg-lc-ink data-active:text-lc-ivory data-active:shadow-none';
+const TAB = 'rounded-full font-semibold data-active:bg-lc-ink data-active:text-lc-ivory data-active:shadow-none hover:data-active:text-lc-ivory';
 
 interface SidePanelProps {
   roomId: string;

@@ -18,9 +18,13 @@ export async function signInViaEmulator(page: Page): Promise<void> {
   await popup.waitForLoadState('domcontentloaded');
 
   // New emulator session: add an account, optionally auto-fill it, then submit.
-  await popup.getByRole('button', { name: /add new account/i }).click();
+  // The widget binds its buttons a moment after they show, so click again until the form opens.
   const autoFill = popup.getByRole('button', { name: /auto-generate user information/i });
-  if (await autoFill.isVisible().catch(() => false)) await autoFill.click();
+  await expect(async () => {
+    if (!(await autoFill.isVisible())) await popup.getByRole('button', { name: /add new account/i }).click({ timeout: 1_000 });
+    await expect(autoFill).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await autoFill.click();
   await popup.getByRole('button', { name: /sign in with google\.com/i }).click();
 
   // The main page picks up the new auth state - the header swaps to the signed-in controls.

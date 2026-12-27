@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { CreateRoomResponse, StateMessage } from '@last-card/protocol';
-import { api, createRoom, emulatorToken, openSocket } from './helpers';
+import { CLOSE_ROOM_DELETED, type CreateRoomResponse, type StateMessage } from '@last-card/protocol';
+import { createRoom, emulatorToken, openSocket } from './helpers';
 
 async function newRoom(uid: string): Promise<string> {
   return (await (await createRoom(uid, { name: 'Host' })).json<CreateRoomResponse>()).code;
 }
 
 describe('room WebSocket', () => {
-  it('returns 404 for an unknown room', async () => {
-    expect((await api('/api/rooms/ZZZZ/ws', { headers: { Upgrade: 'websocket' } })).status).toBe(404);
+  it('closes an unknown room at once with the "room deleted" code', async () => {
+    const { next } = await openSocket('ZZZZ');
+    expect(await next()).toEqual({ kind: 'close', code: CLOSE_ROOM_DELETED });
   });
   it('closes 4001 on a message before hello', async () => {
     const { ws, next } = await openSocket(await newRoom('h1'));

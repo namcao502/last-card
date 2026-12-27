@@ -87,9 +87,14 @@ export class RoomDO extends DurableObject<Env> {
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get('Upgrade') !== 'websocket') return Response.json({ error: 'Expected a WebSocket' }, { status: 426 });
-    if (!this.store.meta()) return Response.json({ error: 'Room not found' }, { status: 404 });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
+    if (!this.store.meta()) {
+      // A browser cannot read the status of a refused upgrade: accept, then close with the reason.
+      server.accept();
+      server.close(CLOSE_ROOM_DELETED, 'Room not found');
+      return new Response(null, { status: 101, webSocket: client });
+    }
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ uid: null } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });

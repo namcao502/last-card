@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Eye } from 'lucide-react';
 import { motion, useAnimationControls } from 'motion/react';
 import type { Card, CardColor } from '@last-card/engine';
 import { cn } from '@/lib/utils';
@@ -20,6 +21,10 @@ interface HintPillProps {
   deadline: number | null;
   /** My actionable turn: the avatar gets the turn ring, glow and pulse. */
   myTurn: boolean;
+  /** Why I am only looking on: a spectator's seat, or knocked out of this game. null while I play. */
+  watching?: 'spectator' | 'out' | null;
+  /** People in the audience, counted at the dock's right end. */
+  spectators?: readonly string[];
 }
 
 /** A colour chip; with no children it is a plain swatch standing for "any card of this colour". */
@@ -135,10 +140,22 @@ function HintBody({ hint, message }: { hint: Hint; message: string }) {
   }
 }
 
+/** How many people are looking on; it sits in the dock, clear of every seat (just above it on phones, where the chat button covers that corner). */
+function SpectatorCount({ names }: { names: readonly string[] }) {
+  const t = useT();
+  const label = `${t.game.spectatorsLabel} ${names.join(', ')}`;
+  return (
+    <span role="img" aria-label={label} title={label} data-testid="spectator-count" className="absolute -top-10 right-1 flex items-center gap-1 rounded-full bg-[var(--frame2)] px-2 py-1 font-sans text-xs shadow-[var(--paper-lift)] sm:static sm:shadow-none font-extrabold leading-none text-lc-ink sm:text-sm">
+      <Eye aria-hidden className="h-3.5 w-3.5 sm:h-4 sm:w-4" strokeWidth={2.5} />{names.length}
+    </span>
+  );
+}
+
 /** What the player must do now, as a rounded pill at the foot of the stage. */
-export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillProps) {
+export function HintPill({ hint, message, avatar, deadline, myTurn, watching = null, spectators = [] }: HintPillProps) {
   const t = useT();
   const tone = toneOf(hint);
+  const watchTag = watching === null ? '' : watching === 'out' ? t.game.outTag : t.game.watchingTag;
   // Small bounce when the state changes; MotionConfig reducedMotion="user" drops it for those users.
   const bounce = useAnimationControls();
   const key = hintKey(hint);
@@ -153,7 +170,7 @@ export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillPr
   return (
     <div
       data-testid="status-dock"
-      className="mx-auto grid w-full max-w-3xl shrink-0 grid-cols-[auto_1fr_auto] items-center gap-2 rounded-2xl border-[3px] border-[var(--frame2)] bg-lc-ink/85 px-2 py-1 shadow-[var(--paper-lift)] sm:gap-3 sm:px-3 sm:py-1"
+      className="relative mx-auto grid w-full max-w-3xl shrink-0 grid-cols-[auto_1fr_auto] items-center gap-2 rounded-2xl border-[3px] border-[var(--frame2)] bg-lc-ink/85 px-2 py-1 shadow-[var(--paper-lift)] sm:gap-3 sm:px-3 sm:py-1"
     >
       {avatar ? (
         <span
@@ -184,20 +201,29 @@ export function HintPill({ hint, message, avatar, deadline, myTurn }: HintPillPr
         className={cn(
           'flex min-w-0 max-w-full items-center justify-self-center gap-1.5 rounded-3xl border-[3px] px-3 py-1 font-serif text-base font-black transition-[opacity,background-color,border-color] sm:gap-2.5 sm:rounded-full sm:px-[18px] sm:py-1.5 sm:text-xl',
           TONE_CLASS[tone],
+          // Someone who only watches reads this line all game long: never faded.
+          watching !== null && 'opacity-100',
         )}
         style={{ backgroundImage: 'var(--paper-grain)' }}
       >
-        <span className="sr-only">{hintText(hint, message, t)}</span>
+        <span className="sr-only">{watchTag && `${watchTag}. `}{hintText(hint, message, t)}</span>
         <span aria-hidden className="flex flex-wrap items-center justify-center gap-x-1.5 sm:gap-x-2.5">
           {myTurn && (
             <span className="hidden whitespace-nowrap rounded-full bg-lc-ink px-2 py-0.5 font-sans text-xs font-extrabold uppercase tracking-wider text-[var(--frame2)] sm:inline">
               {t.game.yourTurn}
             </span>
           )}
+          {watchTag && (
+            <span data-testid="watching-tag" className={cn('whitespace-nowrap rounded-full px-2 py-0.5 font-sans text-[11px] font-extrabold sm:text-xs', watching === 'out' ? 'bg-lc-red text-white' : 'bg-lc-ink text-lc-ivory')}>
+              {watchTag}
+            </span>
+          )}
           <HintBody hint={hint} message={message} />
         </span>
       </motion.div>
-      <span aria-hidden className={avatar ? 'w-[50px] sm:w-16' : ''} />
+      <span className={cn('flex justify-end', avatar && 'w-[50px] sm:w-16')}>
+        {spectators.length !== 0 && <SpectatorCount names={spectators} />}
+      </span>
     </div>
   );
 }

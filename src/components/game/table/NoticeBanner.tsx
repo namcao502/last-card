@@ -40,7 +40,7 @@ export function NoticeBanner({ notice, onDismiss }: NoticeBannerProps) {
   }, [id, persistent, onDismiss]);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-[53%] z-40 flex justify-center px-3 sm:top-[55%]">
+    <div className="pointer-events-none absolute inset-x-0 top-[68%] z-40 flex justify-center px-3 sm:top-[55%]">
       <AnimatePresence mode="popLayout">
         {notice && (
           <motion.div

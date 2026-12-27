@@ -34,7 +34,7 @@ describe('VictoryOverlay', () => {
     const onPrimary = vi.fn().mockResolvedValue(undefined);
     render({ primaryLabel: 'Back to lobby', onPrimary, onHome: vi.fn(), newGame });
     const buttons = Array.from(host.querySelectorAll('button')).map((b) => b.textContent);
-    expect(buttons).toEqual(['New game', 'Back to lobby']);
+    expect(buttons).toEqual(['New game', 'Back to lobby', 'Back to home']);
     await act(async () => { button('New game')!.click(); });
     expect(newGame).toHaveBeenCalledOnce();
     expect(onPrimary).not.toHaveBeenCalled();
@@ -116,8 +116,25 @@ describe('VictoryOverlay', () => {
     expect(host.querySelector('[data-testid="result-stats"]')).toBeNull();
   });
 
-  it('VictoryOverlay_NotHost_OnlyTheRoundEndPrimary', () => {
-    render({ primaryLabel: 'Back to lobby', onPrimary: vi.fn(), onHome: vi.fn() });
-    expect(Array.from(host.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Back to lobby']);
+  it('VictoryOverlay_NotHost_RoundEndPrimaryAndAWayHome', () => {
+    const onHome = vi.fn();
+    render({ primaryLabel: 'Back to lobby', onPrimary: vi.fn(), onHome });
+    expect(Array.from(host.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Back to lobby', 'Back to home']);
+    act(() => button('Back to home')!.click());
+    expect(onHome).toHaveBeenCalledOnce();
+  });
+
+  it.each([['me', 'Victory!'], ['gil', 'Me wins!']])('VictoryOverlay_SeenBy_%s_TitleAndOwnRow', (myId, title) => {
+    const both = [...seats, { ...seats[0], id: 'gil', name: 'Gil', handCount: 3 }];
+    act(() => root.render(
+      <LanguageProvider initialLocale="en">
+        <GameSourceContext.Provider value={{ myId, roundEnd: { primaryLabel: 'Back', onPrimary: vi.fn(), onHome: vi.fn() } } as unknown as GameSourceValue}>
+          <VictoryOverlay meta={meta} seats={both} winnerId="me" />
+        </GameSourceContext.Provider>
+      </LanguageProvider>,
+    ));
+    expect(host.querySelector('h2')?.textContent).toBe(title);
+    expect(host.querySelector('li[data-me]')?.textContent).toContain('(You)');
+    expect(host.querySelectorAll('li[data-me]')).toHaveLength(1);
   });
 });

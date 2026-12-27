@@ -6,8 +6,9 @@ import { useT } from '@/lib/i18n/context';
 import { GameCard } from '../GameCard';
 import { comboMates, setLegality, type ComboContext } from './logic/combo';
 import { nextSelection } from './logic/hand-select';
-import { handStep } from './logic/layout';
+import { handRows } from './logic/layout';
 import { arcPose } from './logic/hand-arc';
+import { cancelButton, frameButton } from './buttons';
 import { useTableShape } from './Stage';
 
 const HAND_SPRING = { type: 'spring', stiffness: 500, damping: 35 } as const;
@@ -15,6 +16,12 @@ const SIDE_GAP = 24;       // felt width the hand never uses
 const TABLE_SHARE = 0.9;   // share of the table's width the hand may span
 const ARC_OVERHANG = 0.3; // x cardW: both sides' tilt overhang (the fan is nearly flat)
 const SM_QUERY = '(min-width: 640px)';
+const ROW_PEEK = 0.36;     // x card height: what a row shows above the row in front of it (its corner marks)
+/** A long hand wraps into rows; a tall phone has room for three, everything else for two. */
+const MAX_ROWS = 2;
+const MAX_ROWS_TALL_PHONE = 3;
+const TALL_PX = 700;
+const CARD_RATIO = 1.4;    // height / width of a hand card
 
 interface HandProps {
   /** Display order, pending plays already hidden. */
@@ -40,11 +47,6 @@ interface HandProps {
   actions: ReactNode;
 }
 
-const barButton = 'min-h-11 whitespace-nowrap rounded-full border-[3px] px-4 py-1.5 font-serif font-black shadow-[var(--paper-lift)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lc-ivory/70 sm:px-5';
-/** Table pill buttons: gold for the main action, ivory paper (ink text) for the secondary one. */
-export const frameButton = `${barButton} border-lc-ivory bg-[var(--frame2)] text-lc-ink disabled:cursor-not-allowed disabled:opacity-55`;
-// Secondary to the frame button: same pill, ivory paper instead of gold.
-export const cancelButton = `${barButton} border-lc-ivory bg-lc-ivory text-lc-ink`;
 
 /** Fits the hand to the felt: measured card width and usable width, as inputs for handStep. */
 function useHandSize(rootRef: React.RefObject<HTMLDivElement | null>, hasCards: boolean) {
@@ -84,7 +86,11 @@ export function Hand(props: HandProps) {
   const avail = shape ? Math.min(size.avail, Math.round(2 * shape.e.rx * TABLE_SHARE) - SIDE_GAP) : size.avail;
 
   // Tilted edge cards overhang by about 0.25 * card height; keep that inside the felt.
-  const step = handStep(cards.length, cardW, avail - Math.round(cardW * ARC_OVERHANG));
+  const maxRows = shape?.compact && window.innerHeight >= TALL_PX ? MAX_ROWS_TALL_PHONE : MAX_ROWS;
+  const { rows, perRow, step } = handRows(cards.length, cardW, avail - Math.round(cardW * ARC_OVERHANG), maxRows);
+  const cardH = Math.ceil(cardW * CARD_RATIO);
+  const rowTop = Math.round(cardH * ROW_PEEK);
+  const rowWidth = (n: number) => cardW + step * (n - 1);
 
   // Leaving my turn drops combo mode.
   useEffect(() => { if (!active && combo !== null) onComboChange(null); }, [active, combo, onComboChange]);
@@ -137,11 +143,15 @@ export function Hand(props: HandProps) {
         onPlay={onPlay}
       />
       <div data-testid="hand" className="flex w-full justify-center pt-3">
-        <div className="flex w-max shrink-0 flex-nowrap">
+        {/* Cards are placed by hand (not by flex), so one still leaving the hand never pushes the others around. */}
+        <div className="relative shrink-0" style={cards.length === 0 ? undefined : { width: rowWidth(perRow), height: cardH + rowTop * (rows - 1) }}>
           {cards.length === 0 && <span className="text-sm text-muted-foreground">{t.game.noCards}</span>}
           <AnimatePresence initial={false}>
             {cards.map((c, i) => {
-              const pose = arcPose(i, cards.length);
+              const row = Math.floor(i / perRow);
+              const col = i % perRow;
+              const inRow = Math.min(perRow, cards.length - row * perRow);
+              const pose = arcPose(col, inRow);
               const isPicked = picked.includes(c.id);
               const isMate = combo !== null && !isPicked && pool.has(c.id);
               const canDrag = active && combo === null && playable(c);
@@ -154,8 +164,8 @@ export function Hand(props: HandProps) {
                   initial={{ y: -80, opacity: 0 }}
                   animate={{ y: pose.y, rotate: pose.rotate, opacity: 1 }}
                   transition={HAND_SPRING}
-                  style={{ marginLeft: i === 0 ? 0 : step - cardW, transformOrigin: '50% 100%' }}
-                  className="relative has-[:focus-visible]:z-30"
+                  style={{ left: (rowWidth(perRow) - rowWidth(inRow)) / 2 + col * step, top: row * rowTop, transformOrigin: '50% 100%' }}
+                  className="absolute has-[:focus-visible]:z-30"
                 >
                   <div data-testid="hand-card">
                     {/* Plain div keeps the HTML5 drag-and-drop; Motion's own drag stays off. */}

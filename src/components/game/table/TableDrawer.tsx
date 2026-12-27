@@ -65,8 +65,9 @@ export function TableDrawer({ children, showBadge, docked = false }: TableDrawer
         style={{ backgroundImage: 'var(--paper-grain)' }}
         inert={!open}
         className={cn(
-          'fixed bottom-0 right-0 top-0 z-[45] w-[min(360px,92vw)] bg-lc-ivory p-2 text-lc-ink shadow-[-1px_0_0_rgba(0,0,0,.12),-24px_0_40px_-20px_rgba(50,30,20,.45)] transition-transform duration-300 motion-reduce:transition-none',
-          open ? 'translate-x-0' : 'translate-x-full',
+          'fixed bottom-0 right-0 top-0 z-[45] w-[min(360px,92vw)] bg-lc-ivory p-2 text-lc-ink transition-transform duration-300 motion-reduce:transition-none',
+          // No shadow while closed: it would show along the screen's edge.
+          open ? 'translate-x-0 shadow-[-1px_0_0_rgba(0,0,0,.12),-24px_0_40px_-20px_rgba(50,30,20,.45)]' : 'translate-x-full',
         )}
       >
         {children(open, setUnread)}

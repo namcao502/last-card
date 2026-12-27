@@ -1,10 +1,11 @@
 import { Eye } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n/context';
 import type { SeatRow } from '@/lib/hooks/useRoom';
 import type { Peek } from '@/lib/hooks/usePeek';
 import { GameCard } from '../GameCard';
 import { PlayerAvatar } from '../PlayerAvatar';
+import { panelButton } from './buttons';
 import { Overlay, Picker } from './primitives';
 import { compareHand, seatName } from './logic/helpers';
 
@@ -34,7 +35,7 @@ export function PeekOverlay({ peek, seats, onClose }: PeekOverlayProps) {
   return (
     <Overlay onClose={onClose} label={t.game.handOf(name)}>
       <Picker title={t.game.handOf(name)} subtitle={`${t.game.cardsCount(cards.length)} · ${t.game.peekNote}`} icon={icon} wide={cards.length > WIDE_FROM}
-        footer={<Button size="lg" className="w-full" onClick={onClose}>{t.game.done}</Button>}
+        footer={<button type="button" className={cn(panelButton, 'w-full')} onClick={onClose}>{t.game.done}</button>}
       >
         <div data-testid="peek-cards" className="flex flex-wrap justify-center gap-2">
           {cards.length === 0

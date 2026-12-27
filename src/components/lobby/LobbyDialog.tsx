@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/auth-context';
 import { useRoom } from '@/lib/hooks/useRoom';
 import { usePresence } from '@/lib/hooks/usePresence';
@@ -35,7 +36,9 @@ function LobbyDialogInner({ roomId }: { roomId: string }) {
   }, [started, roomId, navigate]);
 
   const close = () => navigate('/', { replace: true });
-  useEffect(() => { if (deleted) navigate('/', { replace: true }); }, [deleted, navigate]);
+  // The host closed a room I was in: back home. A room that was never there says so instead.
+  const closedUnderMe = deleted && !!meta;
+  useEffect(() => { if (closedUnderMe) navigate('/', { replace: true }); }, [closedUnderMe, navigate]);
 
   let body: React.ReactNode;
   if (!ready) {
@@ -44,7 +47,7 @@ function LobbyDialogInner({ roomId }: { roomId: string }) {
     body = (
       <div className="space-y-4 py-2 text-center">
         <p className="text-muted-foreground">{t.signInGate.subtitle}</p>
-        <Button size="lg" onClick={() => { signInGoogle().catch(() => {}); }} className="w-full bg-lc-yellow text-lc-ink hover:bg-lc-yellow/90">
+        <Button size="lg" onClick={() => { signInGoogle().catch(() => {}); }} className="w-full">
           {t.signInGate.cta}
         </Button>
       </div>
@@ -53,8 +56,13 @@ function LobbyDialogInner({ roomId }: { roomId: string }) {
     body = <LobbyPanel roomId={roomId} meta={meta} seats={seats} />;
   } else if (started) {
     body = <p className="py-6 text-center text-sm text-muted-foreground">{t.lobby.loadingRoom}</p>;
-  } else if (timedOut) {
-    body = <p className="py-6 text-center text-sm text-muted-foreground">{t.lobby.notFound}</p>;
+  } else if (deleted || timedOut) {
+    body = (
+      <div className="space-y-4 py-2 text-center">
+        <p role="alert" className="text-base font-semibold">{t.lobby.notFound}</p>
+        <Link to="/?browse" className={cn(buttonVariants({ size: 'lg' }), 'w-full')}>{t.browser.title}</Link>
+      </div>
+    );
   } else {
     body = <p className="py-6 text-center text-sm text-muted-foreground">{t.lobby.loadingRoom}</p>;
   }

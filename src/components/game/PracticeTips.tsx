@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useT } from '@/lib/i18n/context';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+import { panelButton } from './table/buttons';
 
 export const PRACTICE_TIPS_KEY = 'lc-practice-tips';
 
@@ -40,7 +41,7 @@ export function PracticeTips() {
         <button
           type="button"
           onClick={() => (last ? close() : setStep(step + 1))}
-          className="rounded-lg bg-lc-ink px-4 py-2 text-sm font-bold text-lc-ivory hover:brightness-110"
+          className={panelButton}
         >
           {last ? t.tips.done : t.tips.next}
         </button>

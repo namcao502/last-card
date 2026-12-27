@@ -30,7 +30,7 @@ createRoot(document.getElementById('root')!).render(
             <App />
           </AuthProvider>
           {/* Top centre: the table keeps its controls in the bottom corners (chat drawer, Send). */}
-          <Toaster position="top-center" />
+          <Toaster position="top-center" mobileOffset={{ top: 62 }} />
           <GlobalLoadingOverlay />
         </LanguageProvider>
       </ThemeProvider>

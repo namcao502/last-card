@@ -6,6 +6,7 @@ import { useLobbies } from '@/lib/hooks/useLobbies';
 import { useJoinRoom } from '@/lib/hooks/useJoinRoom';
 import { callDeleteRoom } from '@/lib/realtime/actions';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useT } from '@/lib/i18n/context';
 import { translateServerError } from '@/lib/server-errors';
 import { canJoinAsPlayer } from '@/lib/lobby-pick';
@@ -63,7 +64,7 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
           return (
             <li key={r.code} className="flex items-center justify-between gap-4 rounded-xl border bg-card p-4">
               <div>
-                <p className="flex items-center gap-2 text-lg font-black tracking-[0.2em] text-lc-yellow">
+                <p className="flex items-center gap-2 text-lg font-black tracking-[0.2em] text-primary">
                   {r.code}
                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-normal ${inGame ? 'bg-lc-red/15 text-lc-red' : 'bg-muted text-muted-foreground'}`}>
                     {inGame ? t.browser.inGame : t.browser.inLobby}
@@ -73,7 +74,7 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
                   {t.browser.roomLine(r.hostName, r.players, r.maxPlayers, r.deckTotal)}
                   {r.colors === 5 && ` · ${t.deck.fiveColors}`}
                 </p>
-                {bots > 0 && playable && <p className="text-xs font-semibold text-lc-yellow">{t.browser.takeBotSeat(bots)}</p>}
+                {bots > 0 && playable && <p className="text-xs font-semibold text-primary">{t.browser.takeBotSeat(bots)}</p>}
               </div>
               <div className="flex flex-wrap justify-end gap-2">
                 <Button size="lg" disabled={!ready || !playable || busy === r.code} onClick={() => join(r.code, 'player')} title={playable ? undefined : inGame ? t.browser.noLateJoin : t.browser.roomFull}>
@@ -94,16 +95,10 @@ export function RoomBrowser({ embedded = false }: { embedded?: boolean }) {
       </ul>
 
       {confirmDelete && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4" onClick={() => busy !== confirmDelete && setConfirmDelete(null)}>
-          <div className="w-full max-w-sm rounded-2xl border bg-card p-6 text-center" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-bold">{t.lobby.deleteConfirmTitle}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{t.lobby.deleteConfirmNote}</p>
-            <div className="mt-5 flex flex-col gap-2">
-              <Button size="lg" disabled={busy === confirmDelete} onClick={() => remove(confirmDelete)} className="bg-lc-red text-white hover:bg-lc-red/90">{t.lobby.deleteRoom}</Button>
-              <Button size="lg" disabled={busy === confirmDelete} variant="ghost" onClick={() => setConfirmDelete(null)}>{t.common.cancel}</Button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog title={t.lobby.deleteConfirmTitle} note={t.lobby.deleteConfirmNote} busy={busy === confirmDelete} onClose={() => setConfirmDelete(null)}>
+          <Button size="lg" disabled={busy === confirmDelete} onClick={() => remove(confirmDelete)} className="bg-lc-red text-white hover:bg-lc-red/90">{t.lobby.deleteRoom}</Button>
+          <Button size="lg" disabled={busy === confirmDelete} variant="ghost" onClick={() => setConfirmDelete(null)}>{t.common.cancel}</Button>
+        </ConfirmDialog>
       )}
     </div>
   );

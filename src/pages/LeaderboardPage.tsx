@@ -7,12 +7,9 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-context';
 import { useLeaderboard } from '@/lib/hooks/useLeaderboard';
 import { useT } from '@/lib/i18n/context';
-import { PAGE_WIDTH } from '@/lib/layout';
+import { PAGE_WIDTH, SKY_BESIDE_TEXT } from '@/lib/layout';
 import { useTableTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-
-/** Keeps clouds and birds to the cards' half (the scene is mirrored), and off phones, where the text spans the width. */
-const SKY_BESIDE_TEXT = 'max-md:invisible md:[clip-path:inset(0_45%_0_0)]';
 
 export function LeaderboardPage() {
   const t = useT();
@@ -22,12 +19,12 @@ export function LeaderboardPage() {
   const hasRows = rows.length !== 0;
   return (
     <main>
-      <SiteHeader className={PAGE_WIDTH} hideSignIn={status === 'signedOut'} />
+      <SiteHeader hideSignIn={status === 'signedOut'} />
       {/* With no rows to list, the scene fills the screen down to the footer. */}
       <section className={cn('relative isolate grid items-center overflow-hidden', !hasRows && 'min-h-[calc(100svh-132px)]')}>
         {/* Runs past the bottom edge, so the hills stay low and the text sits on the sky. */}
         <div aria-hidden data-table-theme={theme} className="absolute inset-x-0 -bottom-28 top-0 -z-10 -scale-x-100" style={{ background: 'linear-gradient(var(--sky1), var(--sky2))' }}>
-          <SceneBackdrop theme={theme} skyClassName={theme === 'neon' ? undefined : SKY_BESIDE_TEXT} />
+          <SceneBackdrop theme={theme} skyClassName={theme === 'neon' ? undefined : cn('max-md:invisible', SKY_BESIDE_TEXT)} />
         </div>
         <div className={cn(PAGE_WIDTH, 'grid items-center gap-x-10 gap-y-8 pb-16 pt-8 md:grid-cols-[1.05fr_1fr] md:pb-20 md:pt-10')}>
           <div>

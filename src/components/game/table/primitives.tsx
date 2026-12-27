@@ -70,16 +70,18 @@ interface PickerProps {
   icon?: React.ReactNode;
   /** Room for a long hand on big screens. */
   wide?: boolean;
+  /** A short message or question rather than a choice of cards. */
+  narrow?: boolean;
   /** Stays in view under the scrolling content. */
   footer?: React.ReactNode;
   children: React.ReactNode;
 }
 
-/** Paper panel for the in-game pickers (target, gift, minus, Eye peek). Only the content scrolls, inside the rounded frame. */
-export function Picker({ title, subtitle, icon, wide = false, footer, children }: PickerProps) {
+/** Paper panel for every in-game dialog (target, gift, minus, Eye peek, card details, pause, leave). Only the content scrolls, inside the rounded frame. */
+export function Picker({ title, subtitle, icon, wide = false, narrow = false, footer, children }: PickerProps) {
   return (
     <div
-      className={cn('flex max-h-[88dvh] flex-col overflow-hidden rounded-2xl border-[3px] border-[var(--frame2)] bg-lc-ivory text-lc-ink shadow-[var(--paper-lift)]', wide ? 'w-[min(92vw,900px)]' : 'w-[min(92vw,560px)]')}
+      className={cn('flex max-h-[88dvh] flex-col overflow-hidden rounded-2xl border-[3px] border-[var(--frame2)] bg-lc-ivory text-lc-ink shadow-[var(--paper-lift)]', wide ? 'w-[min(92vw,900px)]' : narrow ? 'w-[min(92vw,380px)]' : 'w-[min(92vw,560px)]')}
       style={{ backgroundImage: 'var(--paper-grain)' }}
     >
       <div className="flex shrink-0 items-center gap-3 px-4 pt-4 sm:px-5 sm:pt-5">

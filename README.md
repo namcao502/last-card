@@ -1,5 +1,7 @@
 # Last Card
 
+**Tiếng Việt** · [English](README.en.md)
+
 **Đánh hết bài trước là thắng. Nghe dễ, cho tới khi có người ném bom.**
 
 Game bài online cho 2 đến 10 người. Chơi như UNO, nhưng có thêm bom, đấu tay đôi, đổi bài và cộng dồn tới tấp.

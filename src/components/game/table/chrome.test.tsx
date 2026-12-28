@@ -41,6 +41,18 @@ describe('table chrome', () => {
     expect(exit?.parentElement).toBe(host.querySelector('[data-testid="turn-badge"]')?.parentElement);
   });
 
+  it('MusicSwitch_IsOffUntilTurnedOn', () => {
+    localStorage.clear();
+    render(controls(null));
+    act(() => host.querySelector<HTMLButtonElement>('button[aria-haspopup="true"]')!.click());
+    const music = [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find((b) => b.textContent === 'Background music')!;
+    expect(music.getAttribute('aria-checked')).toBe('false');
+    act(() => music.click());
+    expect(music.getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem('lc-music')).toBe('1');
+    localStorage.clear();
+  });
+
   it('TurnBadge_NoTurn_Hidden', () => {
     render(controls(null));
     expect(host.querySelector('[data-testid="turn-badge"]')).toBeNull();

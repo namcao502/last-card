@@ -122,16 +122,23 @@ export function setSoundOn(on: boolean): void {
   notifySettingChanged();
 }
 
+/** The page's one audio context (cues and music share it), or null when Web Audio is missing. */
+export function audioContext(): AudioContext | null {
+  if (!ctx) {
+    const Ctor = window.AudioContext
+      ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    ctx = new Ctor();
+  }
+  return ctx;
+}
+
 /** Short synthesized cue, no asset files. Silent no-op when off or when Web Audio is missing. */
 export function playSound(name: SoundName): void {
   if (!isSoundOn() || !soundAllowedHere()) return;
   try {
-    if (!ctx) {
-      const Ctor = window.AudioContext
-        ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) return;
-      ctx = new Ctor();
-    }
+    const ctx = audioContext();
+    if (!ctx) return;
     // Autoplay policy leaves the context suspended until a user gesture has happened.
     if (ctx.state === 'suspended') void ctx.resume();
     const t0 = ctx.currentTime;

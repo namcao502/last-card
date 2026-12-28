@@ -33,6 +33,7 @@ function claimActive(): void {
   if (!myRoom) return;
   soundHere = true;
   post({ type: 'active', tabId, roomId: myRoom });
+  notify(); // the music resumes here
 }
 
 const onVisible = (): void => { if (document.visibilityState === 'visible') claimActive(); };

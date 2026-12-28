@@ -42,7 +42,7 @@ export const privacy: LegalDoc = {
     {
       heading: '6. Data on your device',
       paragraphs: [
-        'Your browser stores your nickname, your sound setting and your list of blocked players in local storage (keys: nickname, lc-sound, lc-blocked), and your language choice in a cookie.',
+        'Your browser stores your nickname, your sound and music settings and your list of blocked players in local storage (keys: nickname, lc-sound, lc-music, lc-blocked), and your language choice in a cookie.',
         'A service worker caches only the home page so the app can show something when you are offline. Game traffic is never cached.',
       ],
     },

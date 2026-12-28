@@ -250,6 +250,7 @@ export const vi: Dict = {
     themes: { sunset: 'Hoàng hôn', neon: 'Đêm', tea: 'Quán trà' },
     soundOn: 'Bật âm thanh',
     soundOff: 'Tắt âm thanh',
+    music: 'Nhạc nền',
     emptyHistory: 'Chưa ai đánh lá nào.',
     drawChain: 'Bài phạt',
     autoDrawing: 'Không có lá nào đánh được, bốc giúp bạn đây...',

@@ -42,7 +42,7 @@ export const privacy: LegalDoc = {
     {
       heading: '6. Dữ liệu trên thiết bị của bạn',
       paragraphs: [
-        'Trình duyệt lưu biệt danh, cài đặt âm thanh và danh sách người bị chặn trong bộ nhớ cục bộ (các khóa: nickname, lc-sound, lc-blocked), và lựa chọn ngôn ngữ trong một cookie.',
+        'Trình duyệt lưu biệt danh, cài đặt âm thanh, nhạc nền và danh sách người bị chặn trong bộ nhớ cục bộ (các khóa: nickname, lc-sound, lc-music, lc-blocked), và lựa chọn ngôn ngữ trong một cookie.',
         'Service worker chỉ lưu trang chủ để ứng dụng hiển thị được khi bạn ngoại tuyến. Dữ liệu ván chơi không bao giờ được lưu đệm.',
       ],
     },

@@ -260,6 +260,7 @@ export const en = {
     themes: { sunset: 'Sunset', neon: 'Night', tea: 'Tea house' },
     soundOn: 'Turn sound on',
     soundOff: 'Turn sound off',
+    music: 'Background music',
     emptyHistory: 'No moves yet.',
     drawChain: 'Draw chain',
     autoDrawing: 'No playable card - drawing for you...',

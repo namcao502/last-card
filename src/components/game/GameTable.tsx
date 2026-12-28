@@ -51,6 +51,7 @@ import { CornerControls } from './table/CornerControls';
 import { TableDrawer } from './table/TableDrawer';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useTableTheme } from '@/lib/theme';
+import { useTableMusic } from '@/lib/music/useTableMusic';
 import {
   ACTIONABLE_PHASES, DISCARD_PILE_MAX, compareHand,
   isCardPlayable, colorHex, seatName, type PlayDraft,
@@ -88,6 +89,8 @@ export function GameTable() {
   const [inspect, setInspect] = useState<Card | null>(null);
   const [pauseBusy, setPauseBusy] = useState(false);
   const [theme, setTheme] = useTableTheme();
+  // Softer on my turn and while a bomb or a duel is on.
+  useTableMusic(theme, !!pub && (pub.turnId === sourceMyId || pub.phase === 'bombResponse' || pub.phase === 'duel'));
   // Wide screens keep the history / chat panel open beside the table.
   const docked = useMediaQuery(DOCK_QUERY);
   // Bumped with every stamp so the mascot cheers (a winner adds one more).

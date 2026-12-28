@@ -10,6 +10,7 @@ import { readHidePhoto, writeHidePhoto } from '@/lib/avatar';
 import { queueProfileSave } from '@/lib/profile-autosave';
 import { useStoredSetting } from '@/lib/hooks/useStoredSetting';
 import { useT } from '@/lib/i18n/context';
+import { isMusicOn, setMusicOn } from '@/lib/music/player';
 import { TABLE_THEME_SWATCH as SWATCH, TABLE_THEMES, type TableTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -58,6 +59,7 @@ export function CornerControls({ roomCode, showExit = false, turn, leave, onPaus
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const hidePhoto = useStoredSetting(readHidePhoto);
+  const music = useStoredSetting(isMusicOn);
   // Applied by the server on the next hello (reconnect or reload).
   const toggleHidePhoto = () => { writeHidePhoto(!hidePhoto); queueProfileSave(); };
 
@@ -123,7 +125,7 @@ export function CornerControls({ roomCode, showExit = false, turn, leave, onPaus
               <Settings className="h-4 w-4" aria-hidden />
             </Button>
             {open && (
-              <div role="group" aria-label={t.game.tableTheme} className={cn('absolute right-0 top-full z-50 mt-2 w-60 rounded-xl bg-lc-ivory p-2 text-lc-ink', SHEET_ROW)} style={{ backgroundImage: 'var(--paper-grain)', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.14), var(--paper-lift)' }}>
+              <div role="group" aria-label={t.game.tableTheme} className={cn('absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-4.75rem)] w-60 overflow-y-auto rounded-xl bg-lc-ivory p-2 text-lc-ink', SHEET_ROW)} style={{ backgroundImage: 'var(--paper-grain)', boxShadow: 'inset 0 0 0 1px rgba(0,0,0,.14), var(--paper-lift)' }}>
                 <div className="px-2 pb-1 text-xs font-bold opacity-70">{t.game.tableTheme}</div>
                 {TABLE_THEMES.map((id) => (
                   <button
@@ -139,6 +141,16 @@ export function CornerControls({ roomCode, showExit = false, turn, leave, onPaus
                   </button>
                 ))}
                 <SeasonPicker inline />
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={music}
+                  onClick={() => setMusicOn(!music)}
+                  className="mt-1 flex w-full items-center gap-2 border-t border-dashed border-black/20 px-2 py-2 text-left text-sm font-semibold"
+                >
+                  <span aria-hidden className={cn('h-4 w-4 shrink-0 rounded border-2 border-lc-ink', music && 'bg-lc-ink')} />
+                  {t.game.music}
+                </button>
                 {leave && (
                   <button
                     type="button"

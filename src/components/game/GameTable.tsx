@@ -457,7 +457,7 @@ export function GameTable() {
       <RimArrows opponents={opponentOrder(seats, myId).length} direction={pub.direction} />
       <TableFx fx={tableFx} />
       {pub.duel && <DuelLink ids={[pub.duel.challengerId, pub.duel.opponentId]} />}
-      <Seats spotlight={pub.duel ? [pub.duel.challengerId, pub.duel.opponentId] : undefined} seats={seats} myId={myId} presence={presence} deadline={timerDeadline} callout={lastAction} drawReveals={drawReveals} />
+      <Seats spotlight={pub.duel ? [pub.duel.challengerId, pub.duel.opponentId] : undefined} seats={seats} myId={myId} presence={presence} deadline={timerDeadline} clockOn={canPause && !meta.paused} callout={lastAction} drawReveals={drawReveals} />
       <Tray
         pile={pileView}
         drawCount={pub.drawCount}

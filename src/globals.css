@@ -228,8 +228,13 @@ html[data-card-back="midnight"] { --card-back: #1d2342; }
 @keyframes seat-pop { 50% { transform: scale(1.2); } }
 .seat-ring { animation: seat-ring 0.9s ease-out forwards; }
 .seat-pop { animation: seat-pop 1s ease-in-out infinite; }
+/* Turn clock (TurnTimer): its hand sweeps when there is no countdown, and it rings in the last seconds. */
+@keyframes clock-hand { to { rotate: 360deg; } }
+@keyframes clock-ring { 25% { rotate: -9deg; } 75% { rotate: 9deg; } }
+.clock-hand { transform-origin: 50% 100%; animation: clock-hand 2s linear infinite; }
+.clock-ring { animation: clock-ring 0.18s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .seat-ring, .seat-pop { animation: none; }
+  .seat-ring, .seat-pop, .clock-hand, .clock-ring { animation: none; }
 }
 
 /* Tray: bouncing DRAW! tag, discard puff particles and the pulsing stack pill. */

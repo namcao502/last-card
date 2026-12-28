@@ -9,7 +9,7 @@ import { cardInfo } from '@/lib/cards/info';
 import { useT } from '@/lib/i18n/context';
 import type { Dict } from '@/lib/i18n';
 import { PlayerAvatar } from '../PlayerAvatar';
-import { PieTimer } from './TurnTimer';
+import { TurnClock } from './TurnTimer';
 import { hintKey, type Hint } from './logic/hint';
 
 interface HintPillProps {
@@ -17,7 +17,7 @@ interface HintPillProps {
   /** Ready-made text for the duel / swap hints (they name seats, so the caller builds it). */
   message: string;
   avatar: { id: string; name: string; photoUrl?: string } | null;
-  /** Turn deadline while it is my actionable turn, else null (no pie). */
+  /** Turn deadline while it is my actionable turn, else null. */
   deadline: number | null;
   /** My actionable turn: the avatar gets the turn ring, glow and pulse. */
   myTurn: boolean;
@@ -187,7 +187,7 @@ export function HintPill({ hint, message, avatar, deadline, myTurn, watching = n
           )}
         >
           <PlayerAvatar id={avatar.id} name={avatar.name} photoUrl={avatar.photoUrl} className="h-full w-full" />
-          <PieTimer deadline={deadline} />
+          {myTurn && <TurnClock deadline={deadline} />}
           {/* Phones: the pill has no room for the turn chip, so it sits on the avatar instead. */}
           {myTurn && (
             <span aria-hidden className="absolute -bottom-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-lc-ink px-1.5 font-sans text-[9px] font-extrabold uppercase leading-4 tracking-wider text-[var(--frame2)] sm:hidden">

@@ -316,8 +316,11 @@ always defined, and an opening card's effect is never applied.
 
 ## Turn timer and disconnects
 
+The table shows one alarm clock (`TurnClock`), worn by whoever must act. When the turn passes it flies to the next
+seat, counts the seconds and rings in the last three; with no deadline (practice bots) its hand just sweeps.
+
 From `worker/src/game.ts` (the room DO drives these from one alarm):
-- `TURN_MS = 30_000`: whoever must act (turn holder, duel active player, or bomb responder) has 30s; at the
+- `TURN_MS = 30_000`: whoever must act (turn holder, duel active player, bomb responder or swap target) has 30s; at the
   deadline an online human gets the safe default `draw` (`timeoutStep`) - draws the stack, accepts the
   bomb/until threat, or draws one card. `pause` freezes the deadline; `resume` stamps a fresh one.
 - Bots move after `BOT_DELAY_MS = 900`.

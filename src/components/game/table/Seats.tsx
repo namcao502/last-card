@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
 import { useServerNow } from '../source/useServerNow';
-import { PieTimer } from './TurnTimer';
+import { TurnClock } from './TurnTimer';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { PlayerBadge } from '@/components/achievements/PlayerBadge';
 import { onEllipse, seatAngle, seatParams } from './logic/table-shape';
@@ -18,6 +18,8 @@ interface SeatsProps {
   myId: string;
   presence: Record<string, PresenceInfo>;
   deadline: number | null;                // pub.turnDeadline while the phase is actionable, else null
+  /** The game is running: the seat on turn wears the turn clock. */
+  clockOn: boolean;
   callout?: { seatId: string; text: string; seq: number } | null;
   /** Penalty draws to show face up over the drawer's seat. */
   drawReveals?: readonly DrawReveal[];
@@ -38,7 +40,7 @@ export function opponentOrder(seats: SeatRow[], myId: string): SeatRow[] {
 }
 
 /** Opponents seated on the table's rim, which is the turn ring; render inside the (relative) felt box. */
-export function Seats({ seats, myId, presence, deadline, callout, drawReveals = [], spotlight }: SeatsProps) {
+export function Seats({ seats, myId, presence, deadline, clockOn, callout, drawReveals = [], spotlight }: SeatsProps) {
   const ordered = opponentOrder(seats, myId);
   const rings = useHitRings(ordered);
   const shape = useTableShape();
@@ -60,7 +62,7 @@ export function Seats({ seats, myId, presence, deadline, callout, drawReveals = 
           <div
             key={s.id}
             data-dimmed={spotlight && !spotlight.includes(s.id) ? 'true' : undefined}
-            className={cn('absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300', reveal ? 'z-40' : 'z-30', spotlight && !spotlight.includes(s.id) && 'opacity-40')}
+            className={cn('absolute -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300', reveal ? 'z-40' : s.turn ? 'z-[35]' : 'z-30', spotlight && !spotlight.includes(s.id) && 'opacity-40')}
             style={{ left: pos.x, top: pos.y }}
           >
             {callout && callout.seatId === s.id && <SeatCallout key={callout.seq} text={callout.text} />}
@@ -72,7 +74,7 @@ export function Seats({ seats, myId, presence, deadline, callout, drawReveals = 
                 className="seat-ring pointer-events-none absolute left-1/2 top-0 h-[50px] w-[50px] -translate-x-1/2 rounded-full border-[3px] border-dashed border-[var(--frame2)] sm:h-16 sm:w-16"
               />
             )}
-            <SeatAvatar seat={s} offline={offline} lastSeen={presence[s.id]?.lastSeen} deadline={s.turn ? deadline : null} />
+            <SeatAvatar seat={s} offline={offline} lastSeen={presence[s.id]?.lastSeen} deadline={s.turn ? deadline : null} clockOn={clockOn} />
           </div>
         );
       })}
@@ -145,9 +147,10 @@ interface SeatAvatarProps {
   offline: boolean;
   lastSeen: number | undefined;
   deadline: number | null;
+  clockOn: boolean;
 }
 
-function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
+function SeatAvatar({ seat, offline, lastSeen, deadline, clockOn }: SeatAvatarProps) {
   const t = useT();
   const out = seat.status === 'out';
   const lastCard = !out && seat.status === 'active' && seat.handCount === 1;
@@ -181,7 +184,7 @@ function SeatAvatar({ seat, offline, lastSeen, deadline }: SeatAvatarProps) {
         )}
       >
         <PlayerAvatar id={seat.id} name={seat.name} photoUrl={seat.photoUrl} className="h-full w-full" />
-        {onTurn && <PieTimer deadline={deadline} />}
+        {onTurn && clockOn && <TurnClock deadline={deadline} />}
         {seat.badge && <PlayerBadge id={seat.badge} className="absolute -bottom-1 -left-1.5 h-[22px] w-[22px] shadow-[0_0_0_2px_var(--color-lc-ivory)]" />}
         {!out && (
           <span

@@ -150,6 +150,7 @@ play any ordinary card, and you may not play a multi-card set (pair / run) onto 
   draws are black, so once one is on the stack only **black** +draws may continue.
 - **Play x2.** See below.
 - **Play /2.** The total is **halved (rounded down)**, **you** draw that many, and the stack clears.
+  **Two /2 together** quarter it instead.
 - **Shield** - pass the stack (same total) to the **next** player. Shield is black, so the stack is now
   **black-only** for whoever continues it. (Not allowed as your last card.)
 - **Counter** - bounce the stack back to the **previous** player. Counter is black, so the stack is now
@@ -182,6 +183,8 @@ x2 is a black card, so (like any black card) it **cannot be your last card** - y
 - Only playable on an active stack.
 - Halves the running total (rounded down); the player who plays /2 draws the result and the stack clears.
 - Example: A plays +2, B plays +4, C plays /2 -> C draws `6 / 2 = 3`.
+- **Two /2 at once** divide the total by 4 (rounded down): a stack of 14 -> draw 3. A total under 4 means drawing nothing.
+- /2 is a black card, so it (or the pair) **cannot be your last card**.
 
 ---
 

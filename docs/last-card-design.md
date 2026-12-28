@@ -181,7 +181,7 @@ unchanged). Both pass the turn on.
 
 **RD5 - /2 resolves the stack.** `div` (/2) is played by the player facing a pending draw: it halves
 `pending.total` (round down), that player draws the result, the stack clears, turn passes. Example:
-pending 6 -> play /2 -> draw 3.
+pending 6 -> play /2 -> draw 3. Two /2 played together (`divPair` in `classifySet`) divide by 4, rounded down.
 
 **RD6 - Draw stacking order.** A draw card may be played onto a pending stack only if its
 `value >= pending.topValue`. Colored draws may stack on colored draws across colors, e.g.

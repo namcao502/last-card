@@ -134,7 +134,7 @@ export function isMoveLegal(state: GameState, move: Move): LegalityResult {
       if (!canStackDraw(state.pending, c.lead)) return stackDrawReject(state.pending, c.lead);
       return needsColor(c.lead) && !move.chosenColor ? reject('chooseColor', 'Choose a color') : { ok: true };
     }
-    if (c.kind === 'single' && c.lead.kind === 'div') return { ok: true };
+    if (c.lead.kind === 'div') return { ok: true };
     if (c.kind === 'single' && c.lead.kind === 'recycle') {  // RD14: copies the stack card on top
       if (!canRecycleOnStack(state.pending, recycleSource(state.discardPile)))
         return reject('recycleStackCopy', 'On a stack, recycle can only copy a +draw, reverse, x2, shield or counter');

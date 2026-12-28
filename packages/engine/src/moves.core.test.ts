@@ -4,6 +4,8 @@ import { isMoveLegal } from './rules';
 import { DEFAULT_CONFIG } from './config';
 import type { GameState, PlayerState, PendingDraw } from './state';
 import type { Card } from './cards';
+import { botChooseMove } from './bot';
+import type { Move } from './types';
 
 const C = (over: Partial<Card>): Card => ({ id: 'x', color: 'red', kind: 'number', value: 1, ...over });
 function mk(over: Partial<GameState>, hands: Card[][]): GameState {
@@ -130,6 +132,29 @@ describe('applyMove - core', () => {
     expect(r.pending).toBeNull();
     expect(r.players[0].hand.length).toBe(3); // drew 3 (the div card left the hand)
     expect(r.turnIndex).toBe(1);
+  });
+  describe('two /2 at once (RD5)', () => {
+    const div = (id: string): Card => C({ id, color: 'black', kind: 'div', value: 2 });
+    const both: Move = { type: 'play', playerId: 'p1', cardIds: ['v', 'w'] };
+    const facing = (total: number, extra: Card[] = [C({ id: 'k', value: 3 })]) =>
+      mk({ pending: { total, topValue: 4, source: 'blackDraw' }, turnIndex: 0 }, [[div('v'), div('w'), ...extra], [], []]);
+    it.each([[14, 3], [8, 2], [3, 0]])('quarters a stack of %i: the player draws %i', (total, drew) => {
+      const s = facing(total);
+      expect(isMoveLegal(s, both).ok).toBe(true);
+      const r = applyMove(s, both);
+      expect(r).toMatchObject({ pending: null, turnIndex: 1 });
+      expect(r.players[0].hand.length).toBe(1 + drew);
+      expect(r.log.at(-1)!.text).toBe(`/4 - drew ${drew}, stack cleared`);
+    });
+    it('needs a stack, and may not be the last two cards', () => {
+      expect(isMoveLegal({ ...facing(8), pending: null }, both)).toMatchObject({ ok: false, code: 'stackOnlyCard' });
+      expect(isMoveLegal(facing(8, []), both)).toMatchObject({ ok: false, code: 'cannotFinishBlack' });
+    });
+    it('a bot plays both only when the second saves two cards or more', () => {
+      expect(botChooseMove(facing(8), 'p1')).toMatchObject({ cardIds: ['v', 'w'] });
+      expect(botChooseMove(facing(4), 'p1')).toMatchObject({ cardIds: ['v'] });
+      expect(botChooseMove(facing(8, []), 'p1')).toMatchObject({ cardIds: ['v'] });
+    });
   });
   it('shield pushes the pending to the next player (RD7)', () => {
     const pending: PendingDraw = { total: 4, topValue: 4, source: 'blackDraw' };

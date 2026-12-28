@@ -65,6 +65,16 @@ describe('comboMates', () => {
     expect(comboMates([d, m], m, c)).toEqual([d.id]);
   });
 
+  it('divPair_OfferedOnlyOnAStack_AndNeverAsTheLastTwoCards', () => {
+    const a: Card = { id: 'v1', color: 'black', kind: 'div', value: 2 }, b: Card = { ...a, id: 'v2' };
+    const onStack = ctx(draw('red', 4), { pending: { ...stack4 } });
+    expect(comboMates([a, b, num('red', 5)], a, onStack)).toEqual(['v2']);
+    expect(setLegality([a, b], onStack)).toEqual({ ok: true });
+    expect(comboMates([a, b], a, { ...onStack, handSize: 2 })).toEqual([]);
+    expect(comboMates([a, b], a, normal)).toEqual([]);
+    expect(setLegality([a, b], normal)).toEqual({ ok: false, reason: 'x2NeedsStack' });
+  });
+
   it('x2_NotOfferedWhenDrawCannotStack', () => {
     const d = draw('red', 2), m = mult();
     const c = ctx(draw('blue', 4), { pending: stack4 });

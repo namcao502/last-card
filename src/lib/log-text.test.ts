@@ -27,6 +27,8 @@ describe('logText', () => {
     [{ kind: 'system', text: 'won the duel against Bo' }, 'thắng Bo trong trận tay đôi'],
     [{ kind: 'system', detail: true, text: 'Bo must draw until red' }, 'Bo phải bốc tới khi ra Đỏ'],
     [{ kind: 'system', detail: true, text: '/2 - drew 3, stack cleared' }, '/2: bốc 3 lá là xong'],
+    [{ kind: 'system', detail: true, text: '/4 - drew 2, stack cleared' }, '/4: bốc 2 lá là xong'],
+    [{ kind: 'play', text: 'played a pair of /2' }, 'đánh một đôi'],
     [{ kind: 'system', detail: true, text: 'x2 - draw stack is now 8 (black)' }, 'x2: dồn lên 8 lá'],
     [{ kind: 'system', detail: true, text: 'reversed direction; +4 stack on Bo' }, 'đảo chiều: +4 cho Bo'],
     [{ kind: 'system', detail: true, text: "peeked at Bo's hand" }, 'xem trộm bài của Bo'],

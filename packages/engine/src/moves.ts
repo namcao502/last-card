@@ -29,6 +29,7 @@ const drawActiveColor = (c: Card, move: Extract<Move, { type: 'play' }>): Card['
 function describePlay(combo: Combo, move: Extract<Move, { type: 'play' }>): { text: string; chosenColor?: CardColor } {
   const lead = combo.lead;
   const chosenColor = needsColor(lead) ? move.chosenColor : undefined;
+  if (combo.kind === 'divPair') return { text: 'played a pair of /2' };
   if (combo.kind === 'pair') return { text: `played a pair of ${lead.value}s` };
   if (combo.kind === 'run') return { text: `played a run ${combo.cards[0].value}-${combo.cards[combo.cards.length - 1].value}` };
   if (combo.kind === 'pairsRun') return { text: `played ${combo.cards.length / 2} consecutive pairs` };
@@ -255,10 +256,11 @@ function applyPlay(s: GameState, move: Extract<Move, { type: 'play' }>): GameSta
       s.pending.source = 'blackDraw';                      // x2 is black, so it locks the stack to black-only stacking
       logDetail(s, actor, `x2 - draw stack is now ${s.pending.total} (black)`, { stackId: s.chainId });
       advance(s, 1);
-    } else if (combo.lead.kind === 'div') {                // RD5: halve, then this player draws
-      s.pending.total = Math.floor(s.pending.total / 2);
+    } else if (combo.lead.kind === 'div') {                // RD5: halve (two /2: quarter), then this player draws
+      const by = combo.cards.length * 2;
+      s.pending.total = Math.floor(s.pending.total / by);
       const drawn = drawCards(s, actor, s.pending.total);
-      logDetail(s, actor, `/2 - drew ${s.pending.total}, stack cleared`, { stackId: s.chainId, cards: drawn });
+      logDetail(s, actor, `/${by} - drew ${s.pending.total}, stack cleared`, { stackId: s.chainId, cards: drawn });
       s.pending = null; s.colorLocked = false;
       if (s.phase === 'duel') return endDuel(s, actor.id);  // RD11: /2 resolves the stack -> duel ends
       advance(s, 1);

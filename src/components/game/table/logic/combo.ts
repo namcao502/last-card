@@ -23,7 +23,8 @@ const isResponse = (ctx: ComboContext): boolean => ctx.pub.phase === 'bombRespon
 const allowsNumberCombos = (ctx: ComboContext): boolean =>
   ctx.drawnPlayableCardId === null && !isResponse(ctx) && !ctx.pub.pendingUntil && !ctx.pub.pending;
 
-const allowsX2 = (ctx: ComboContext): boolean =>
+/** x2 sets and a pair of /2 answer a stack. */
+const allowsStackSets = (ctx: ComboContext): boolean =>
   ctx.drawnPlayableCardId === null && !isResponse(ctx) && !ctx.pub.pendingUntil && !!ctx.pub.pending;
 
 /** Mirrors the engine's lead checks for a pair / run on a normal turn. */
@@ -43,10 +44,11 @@ export function setLegality(cards: Card[], ctx: ComboContext): SetLegality {
   if (ctx.drawnPlayableCardId !== null || isResponse(ctx) || ctx.pub.pendingUntil)
     return { ok: false, reason: 'noCombos' };
   if (ctx.pub.pending) {
+    if (c.kind === 'divPair') return { ok: true };
     if (!c.isX2) return { ok: false, reason: 'stackOnlyX2' };
     return canStackDraw(ctx.pub.pending, c.draw as Card) ? { ok: true } : { ok: false, reason: 'x2CannotStack' };
   }
-  if (c.isX2) return { ok: false, reason: 'x2NeedsStack' };
+  if (c.isX2 || c.kind === 'divPair') return { ok: false, reason: 'x2NeedsStack' };
   if (!isPlayable(c.lead, ctx.pub.discardTop, ctx.pub.currentColor, ctx.pub.colorLocked))
     return { ok: false, reason: 'leadNotPlayable' };
   if (ctx.pub.goAgain && !isBlack(c.lead) && c.lead.color !== ctx.pub.currentColor)
@@ -58,13 +60,16 @@ export function setLegality(cards: Card[], ctx: ComboContext): SetLegality {
 export function comboMates(hand: Card[], card: Card, ctx: ComboContext): string[] {
   if (card.kind === 'draw' || card.kind === 'mult') {
     const pending = ctx.pub.pending;
-    if (!allowsX2(ctx) || !pending) return [];
+    if (!allowsStackSets(ctx) || !pending) return [];
     const want = card.kind === 'draw' ? 'mult' : 'draw';
     if (card.kind === 'draw' && !canStackDraw(pending, card)) return [];
     return hand
       .filter((c) => c.id !== card.id && c.kind === want && (want === 'mult' || canStackDraw(pending, c)))
       .map((c) => c.id);
   }
+  // Two /2 quarter the stack; not as the last two cards, since a black card may not end the hand.
+  if (card.kind === 'div')
+    return allowsStackSets(ctx) && ctx.handSize > 2 ? hand.filter((c) => c.id !== card.id && c.kind === 'div').map((c) => c.id) : [];
   if (!isColoredNumber(card) || !allowsNumberCombos(ctx)) return [];
 
   const sameColor = hand.filter((c) => isColoredNumber(c) && c.color === card.color);

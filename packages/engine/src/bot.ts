@@ -61,8 +61,11 @@ export function botChooseMove(state: GameState, botId: string): Move {
     if (mult) return { type: 'play', playerId: botId, cardIds: [mult.id] };
     if (me.hand.some(c => c.kind === 'shield')) return { type: 'shield', playerId: botId };
     if (me.hand.some(c => c.kind === 'counter')) return { type: 'counter', playerId: botId };
-    const div = me.hand.find(c => c.kind === 'div');
-    if (div) return { type: 'play', playerId: botId, cardIds: [div.id] };
+    const divs = me.hand.filter(c => c.kind === 'div').slice(0, 2);
+    // A second /2 is worth its card only when it saves two draws or more, and it may not be the last card (RD19).
+    const total = state.pending.total;
+    const both = divs.length === 2 && me.hand.length > 2 && Math.floor(total / 2) - Math.floor(total / 4) >= 2;
+    if (divs.length) return { type: 'play', playerId: botId, cardIds: (both ? divs : divs.slice(0, 1)).map(c => c.id) };
     return { type: 'draw', playerId: botId };
   }
 

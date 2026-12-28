@@ -237,6 +237,7 @@ function HandBar({ cards, comboCtx, combo, actions, onComboChange, onPlay }: Han
       : c.kind === 'run' ? t.game.playRun(c.cards[0].value ?? 0, c.cards[c.cards.length - 1].value ?? 0)
       : c.kind === 'pairsRun' ? t.game.playPairs
       : c.kind === 'x2' ? t.game.playX2
+      : c.kind === 'divPair' ? t.game.playDivPair
       : t.game.playCount(chosen.length);
   } else { label = sameColorPair ? t.game.pickMoreForRun : t.game.invalidSet; ok = false; }
   if (res !== null && res.ok) {

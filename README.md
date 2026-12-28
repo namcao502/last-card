@@ -1,60 +1,60 @@
 # Last Card
 
-**Tiếng Việt** · [English](README.en.md)
+**English** · [Tiếng Việt](README.vi.md)
 
-**Đánh hết bài trước là thắng. Nghe dễ, cho tới khi có người ném bom.**
+**Empty your hand first and you win. Easy, until somebody throws a bomb.**
 
-Game bài online cho 2 đến 10 người. Chơi như UNO, nhưng có thêm bom, đấu tay đôi, đổi bài và cộng dồn tới tấp.
+An online card game for 2 to 10 players. It plays like UNO, plus bombs, duels, hand swaps and draw stacks that just keep growing.
 
-### [▶ Chơi ngay tại lastcard.workday.com.de](https://lastcard.workday.com.de)
+### [▶ Play now at lastcard.workday.com.de](https://lastcard.workday.com.de)
 
-Đánh với máy thì khỏi đăng nhập. Chơi online thì dùng tài khoản Google.
+No sign-in needed against bots. Online games use your Google account.
 
-![Trang chủ Last Card](docs/images/hero.webp)
+![Last Card home page](docs/images/en/hero.webp)
 
-## Chơi thế nào?
+## How do you play?
 
-1. **Vào phòng.** Tạo phòng rồi gửi mã 4 ký tự cho bạn bè, vào phòng đang mở, hoặc đánh thử với máy.
-2. **Đánh bài.** Cùng màu, cùng số hoặc lá đen là đánh được. Không cần nhớ luật: tới lượt bạn, lá nào đánh được sẽ sáng lên.
-3. **Về nhất.** Ai hết bài trước thì thắng, nhưng lá cuối không được là lá đen. Ôm quá 30 lá thì bị loại!
+1. **Join a room.** Create one and send the 4-character code to your friends, join an open room, or warm up against bots.
+2. **Play cards.** Same color, same number, or any black card. No rules to memorize: on your turn, the cards you can play light up.
+3. **Finish first.** Whoever empties their hand first wins, but your last card cannot be black. Hold more than 30 cards and you are out!
 
-![Bàn chơi 6 người, giao diện Hoàng hôn](docs/images/table-sunset.webp)
+![A six-player table in the Sunset theme](docs/images/en/table-sunset.webp)
 
-Có đôi, sảnh hay ba đôi liên tiếp thì đánh luôn cả bộ. Bị cộng thì đỡ, dồn thêm cho người sau, hoặc cắn răng bốc hết.
+Got a pair, a run or three pairs in a row? Play the whole set at once. Facing a draw stack? Block it, pile more on for the next player, or grit your teeth and draw it all.
 
-## Một lá thôi cũng đủ lật kèo
+## One card can flip the whole game
 
-![Các lá đặc biệt](docs/images/special-cards.webp)
+![The special cards](docs/images/en/special-cards.webp)
 
-Ngoài ra còn **/2** (chỉ bốc một nửa, đánh đôi thì còn một phần tư), **Đảo**, **Cướp**, **Tặng**, **Xem bài**, **Bốc tới màu**... Lá mạnh thường có cách trị: Khiên và Phản đỡ được cộng dồn, bom và cả Đổi bài.
+There is also **/2** (draw only half, or a quarter if you play two), **Reverse**, **Steal**, **Gift**, **Eye**, **Draw-until-color** and more. Strong cards usually have an answer: Shield and Counter stop draw stacks, bombs and even a Swap.
 
-Luật đầy đủ có ngay trong game, ở mục **Luật chơi**.
+The full rules are in the game, under **Rules**.
 
-## Có gì hay?
+## What else is in there?
 
-- **Ba giao diện, ba bản nhạc nền:** Hoàng hôn, Đêm và Quán trà, thêm trang trí theo mùa như Tết, Trung thu, Giáng sinh.
-- **Bộ bài tùy chỉnh:** chọn sẵn Mặc định, Nhẹ nhàng hay Loạn đả, hoặc tự chỉnh số lượng từng lá, 4 hay 5 màu, hẹn giờ, giới hạn 25 hay 30 lá.
-- **Thiếu người vẫn chơi được:** thêm máy vào bàn, bạn bè vào giữa ván cũng có chỗ ngồi.
-- **Bảng xếp hạng và 28 thành tựu:** đạt thành tựu để mở lưng bài mới và đeo huy hiệu cạnh tên.
-- **Chat trong phòng, vào xem ván đang chơi,** có tiếng Việt và tiếng Anh.
+- **Three themes, three background tunes:** Sunset, Night and Tea house, plus seasonal decorations such as Tet, Mid-Autumn and Christmas.
+- **Your own deck:** pick Default, Lite or Chaos, or set the count of every card, 4 or 5 colors, a time limit, and a 25 or 30 card hand limit.
+- **Short on players? Play anyway:** fill the table with bots, and friends can still sit down mid-game.
+- **A leaderboard and 28 achievements:** unlock new card backs and wear a badge next to your name.
+- **Room chat and spectating,** in English and Vietnamese.
 
-| Đêm | Quán trà |
+| Night | Tea house |
 |---|---|
-| ![Giao diện Đêm: có người đòi đổi bài](docs/images/table-night.webp) | ![Giao diện Quán trà](docs/images/table-tea.webp) |
+| ![Night theme: a player wants to swap hands](docs/images/en/table-night.webp) | ![Tea house theme](docs/images/en/table-tea.webp) |
 
-### Chơi trên điện thoại cũng gọn
+### Just as good on a phone
 
-Mở bằng trình duyệt là chơi, hoặc thêm ra màn hình chính để chạy toàn màn hình như app.
+Play in the browser, or add it to your home screen to run it full screen like an app.
 
 <p align="center">
-  <img src="docs/images/phone-turn.webp" width="30%" alt="Tới lượt bạn trên điện thoại">
-  <img src="docs/images/phone-duel.webp" width="30%" alt="Chọn người để đấu tay đôi">
-  <img src="docs/images/phone-stack.webp" width="30%" alt="Đang bị cộng +2">
+  <img src="docs/images/en/phone-turn.webp" width="30%" alt="Your turn, on a phone">
+  <img src="docs/images/en/phone-duel.webp" width="30%" alt="Choosing who to duel">
+  <img src="docs/images/en/phone-table.webp" width="30%" alt="Another player just drew two cards">
 </p>
 
-## Dành cho lập trình viên
+## For developers
 
-TypeScript từ đầu tới cuối: React + Vite ở phía người chơi, Cloudflare Workers + Durable Objects ở máy chủ, Firebase chỉ để đăng nhập. Mọi nước đi đều do máy chủ kiểm tra, tay bài của từng người cũng nằm trên máy chủ nên không xem lén được.
+TypeScript end to end: React + Vite in the browser, Cloudflare Workers + Durable Objects on the server, Firebase for sign-in only. The server checks every move and keeps everyone's hand, so there is no peeking.
 
 ```bash
 npm install
@@ -62,8 +62,8 @@ cp env/.env.local.example env/.env.local
 npm run dev
 ```
 
-Vậy là đủ để đánh với máy ở http://127.0.0.1:3000. Muốn chạy cả phần online thì xem trang đầu tiên dưới đây.
+That is enough to play against bots at http://127.0.0.1:3000. To run the online part too, see the first page below.
 
-- [Chạy trên máy, cấu trúc code và test](docs/DEVELOPMENT.md)
-- [Đưa lên web](docs/DEPLOY.md)
-- [Luật chi tiết (tiếng Anh)](docs/last-card-rules.md)
+- [Local setup, code layout and tests](docs/DEVELOPMENT.md)
+- [Deploying](docs/DEPLOY.md)
+- [Detailed rules](docs/last-card-rules.md)

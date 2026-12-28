@@ -1,78 +1,67 @@
 # Last Card
 
-Real-time, server-authoritative multiplayer **Last Card** - an expanded card game with extended
-draw math, multi-card plays, targeted/special cards, a 1v1 duel sub-mode, and a counterable bomb.
+**Đánh hết bài trước là thắng. Nghe dễ, cho tới khi có người ném bom.**
 
-## Architecture
+Game bài online cho 2 đến 10 người. Chơi như UNO, nhưng có thêm bom, đấu tay đôi, đổi bài và cộng dồn tới tấp.
 
-```
-packages/engine    Pure TypeScript rule engine - the single source of truth (no I/O, fully unit-tested).
-                   Consumed AS SOURCE by both the web app and the Worker.
-packages/protocol  Shared wire types + zod schemas (WebSocket messages, HTTP bodies).
-worker             Cloudflare Worker + Durable Objects - authoritative. One RoomDO per room validates every
-                   action, deals cards, does all randomness (steal) and the Eye reveal against state clients
-                   cannot read; a singleton DirectoryDO allocates room codes, lists public lobbies and keeps the leaderboard.
-                   Also proxies Firebase's /__/auth/* so Google sign-in shows our own domain.
-src                Vite + React Router SPA - pages/, components/, lib/ (`@/` points here): landing page,
-                   lobby + deck config, game table, chat, leaderboard. Built to dist/ and served by the Worker's assets binding.
-public             Static assets (icons, manifest, service worker).
-e2e                Playwright specs and both Playwright configs.
-wrangler.jsonc     Worker config.   firebase.json  Auth emulator only.
-```
+### [▶ Chơi ngay tại lastcard.workday.com.de](https://lastcard.workday.com.de)
 
-**Trust boundary:** clients talk to the Worker over HTTP (create room, lobby list, leaderboard) and one WebSocket per
-room; they never write game state. The full `GameState` and all hands stay inside the room's Durable Object,
-which pushes each socket only its redacted view and own hand. Every action is validated there, serialized by
-the DO. Firebase is used for sign-in only; the Worker verifies the Firebase ID token.
+Đánh với máy thì khỏi đăng nhập. Chơi online thì dùng tài khoản Google.
 
-## Local development
+![Trang chủ Last Card](docs/images/hero.webp)
 
-Sign-in runs against the Firebase Auth emulator under the emulator-only project `demo-last-card`; no real
-Firebase or Cloudflare account is needed. Requires Java 21+ (the Auth emulator runs on a JVM).
+## Chơi thế nào?
 
-```
+1. **Vào phòng.** Tạo phòng rồi gửi mã 4 ký tự cho bạn bè, vào phòng đang mở, hoặc đánh thử với máy.
+2. **Đánh bài.** Cùng màu, cùng số hoặc lá đen là đánh được. Không cần nhớ luật: tới lượt bạn, lá nào đánh được sẽ sáng lên.
+3. **Về nhất.** Ai hết bài trước thì thắng, nhưng lá cuối không được là lá đen. Ôm quá 30 lá thì bị loại!
+
+![Bàn chơi 6 người, giao diện Hoàng hôn](docs/images/table-sunset.webp)
+
+Có đôi, sảnh hay ba đôi liên tiếp thì đánh luôn cả bộ. Bị cộng thì đỡ, dồn thêm cho người sau, hoặc cắn răng bốc hết.
+
+## Một lá thôi cũng đủ lật kèo
+
+![Các lá đặc biệt](docs/images/special-cards.webp)
+
+Ngoài ra còn **/2** (chỉ bốc một nửa, đánh đôi thì còn một phần tư), **Đảo**, **Cướp**, **Tặng**, **Xem bài**, **Bốc tới màu**... Lá mạnh thường có cách trị: Khiên và Phản đỡ được cộng dồn, bom và cả Đổi bài.
+
+Luật đầy đủ có ngay trong game, ở mục **Luật chơi**.
+
+## Có gì hay?
+
+- **Ba giao diện, ba bản nhạc nền:** Hoàng hôn, Đêm và Quán trà, thêm trang trí theo mùa như Tết, Trung thu, Giáng sinh.
+- **Bộ bài tùy chỉnh:** chọn sẵn Mặc định, Nhẹ nhàng hay Loạn đả, hoặc tự chỉnh số lượng từng lá, 4 hay 5 màu, hẹn giờ, giới hạn 25 hay 30 lá.
+- **Thiếu người vẫn chơi được:** thêm máy vào bàn, bạn bè vào giữa ván cũng có chỗ ngồi.
+- **Bảng xếp hạng và 28 thành tựu:** đạt thành tựu để mở lưng bài mới và đeo huy hiệu cạnh tên.
+- **Chat trong phòng, vào xem ván đang chơi,** có tiếng Việt và tiếng Anh.
+
+| Đêm | Quán trà |
+|---|---|
+| ![Giao diện Đêm: có người đòi đổi bài](docs/images/table-night.webp) | ![Giao diện Quán trà](docs/images/table-tea.webp) |
+
+### Chơi trên điện thoại cũng gọn
+
+Mở bằng trình duyệt là chơi, hoặc thêm ra màn hình chính để chạy toàn màn hình như app.
+
+<p align="center">
+  <img src="docs/images/phone-turn.webp" width="30%" alt="Tới lượt bạn trên điện thoại">
+  <img src="docs/images/phone-duel.webp" width="30%" alt="Chọn người để đấu tay đôi">
+  <img src="docs/images/phone-stack.webp" width="30%" alt="Đang bị cộng +2">
+</p>
+
+## Dành cho lập trình viên
+
+TypeScript từ đầu tới cuối: React + Vite ở phía người chơi, Cloudflare Workers + Durable Objects ở máy chủ, Firebase chỉ để đăng nhập. Mọi nước đi đều do máy chủ kiểm tra, tay bài của từng người cũng nằm trên máy chủ nên không xem lén được.
+
+```bash
 npm install
-cp env/.env.local.example env/.env.local # demo-last-card config, already pointed at the Auth emulator
-npm run build                      # once: wrangler serves dist/ through its assets binding
-
-npm run dev:auth                   # shell 1: Auth emulator
-npm run dev:worker                 # shell 2: wrangler dev on 127.0.0.1:8787 (Worker + Durable Objects)
-npm run dev                        # shell 3: the app at http://127.0.0.1:3000, /api proxied to the Worker
+cp env/.env.local.example env/.env.local
+npm run dev
 ```
 
-Open the app at **http://127.0.0.1:3000**, not `localhost`: the Auth emulator runs on 127.0.0.1 and
-its sign-in popup only works same-site. To play multiplayer, use a second browser profile or an
-incognito window and sign in as a different emulator account. Auth emulator data resets on restart;
-room data persists in `.wrangler/state`.
+Vậy là đủ để đánh với máy ở http://127.0.0.1:3000. Muốn chạy cả phần online thì xem trang đầu tiên dưới đây.
 
-## Customizing the deck / rules
-
-Last Card is THE ruleset; what you tune is the **deck composition** (per-card counts) plus a few
-settings, all in `RuleConfig` (`packages/engine/src/config.ts`). The lobby's Deck Config screen edits
-these (see `src/lib/config-fields.ts`). The resolved rules are documented in
-`docs/last-card-design.md` (RD1-RD22); the source ruleset is `docs/last-card-rules.md`.
-
-### Adding a new card kind
-
-1. Add it to `CardKind` and `DeckCounts` (+ `DEFAULT_DECK`, `buildDeck`, `deckTotal`, `deckCountsSchema`) in
-   `packages/engine/src/cards.ts` / `config.ts`.
-2. Add its `CARD_TRAITS` entry (`card-traits.ts`) and, if it does more than advance one seat, an `EFFECTS`
-   function (`effects.ts`).
-3. Teach `classifySet` (if it changes multi-card rules) and `isMoveLegal` (`combos.ts` / `rules.ts`).
-4. Add a `CONFIG_FIELDS` entry (`src/lib/config-fields.ts`) and render it in `GameCard`.
-5. Write engine tests first (TDD) and keep `npm run test:engine` green.
-
-## Tests
-
-| Suite | Command |
-|-------|---------|
-| Engine (pure) | `npm run test:engine` |
-| Web client | `npm run test:web` |
-| Worker + Durable Objects | `npm run test:worker` |
-| E2E smoke + practice (no backend) | `npm run test:e2e` |
-| E2E gameplay + online (Auth emulator + wrangler dev + vite, needs Java) | `npm run test:e2e:gameplay` |
-
-CI runs all of these. The gameplay E2E starts everything itself (`firebase emulators:exec --only auth`, plus
-the two web servers from `e2e/playwright.emulator.config.ts`), needs `dist/` built first, uses the emulator-only
-project `demo-last-card` and serves the app on `127.0.0.1` (same site as the Auth emulator, so its sign-in
-popup works).
+- [Chạy trên máy, cấu trúc code và test](docs/DEVELOPMENT.md)
+- [Đưa lên web](docs/DEPLOY.md)
+- [Luật chi tiết (tiếng Anh)](docs/last-card-rules.md)

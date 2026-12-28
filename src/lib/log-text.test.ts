@@ -23,6 +23,7 @@ describe('logText', () => {
     [{ kind: 'counter', text: 'countered the swap' }, 'tung Phản chặn đổi bài'],
     [{ kind: 'system', text: 'wants to swap hands with Tai' }, 'muốn đổi bài với Tai'],
     [{ kind: 'eliminate', text: 'overloaded (31) and is out' }, 'ôm 31 lá, bị loại'],
+    [{ kind: 'system', text: 'overloaded (33) before playing a card: back in with 7' }, 'ôm 33 lá mà chưa đánh lá nào: chia lại 7 lá, chơi tiếp'],
     [{ kind: 'win', text: 'wins on time with the fewest cards!' }, 'thắng vì ít bài nhất khi hết giờ!'],
     [{ kind: 'system', text: 'won the duel against Bo' }, 'thắng Bo trong trận tay đôi'],
     [{ kind: 'system', detail: true, text: 'Bo must draw until red' }, 'Bo phải bốc tới khi ra Đỏ'],

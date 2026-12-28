@@ -283,6 +283,7 @@ removed from the turn rotation, becoming an audience member. Rules:
   A player who only left or lost connection may still come back.
 - The game ends (`gameOver`) when only **one active player remains** (that player wins), in addition to
   the normal firstToEmpty win.
+- Exception, RD26 below: a player who has not played a card yet is dealt a new hand instead.
 - The check runs after every draw resolution (a single +14 stack can push a hand past the limit).
 
 **RD23 - Deck out.** With nothing left to draw (`cardsLeft(state) === 0`: empty draw pile, one discard), a draw or a
@@ -294,6 +295,12 @@ Views carry `cardsLeft` and `passesLeft` for the warning.
 it while paused, and calls `endOnTime` when it runs out: a pending stack, draw-until-color threat or bomb is paid first
 (stalling does not dodge it), then the fewest cards win with the RD23 tie-breaks. `PublicState.gameEndsAt` carries the
 end time to the clients. Practice games have no limit.
+
+**RD26 - Second chance.** `PlayerState.secondChance` is true until a player's first play, shield or counter. Going over the
+limit while it is does not eliminate: the hand goes under the discard pile and they are dealt `startingHandSize` new
+cards, still in turn order (a paid stack still costs the turn, a duel is still lost). It is used up by
+this, so a table that only ever draws still ends. A late joiner, and a human who takes over a bot, start with a second chance;
+a game stored before the rule has none and keeps RD20.
 
 **RD25 - Blocking a swap.** A swap (direct or recycled) enters `phase:'targetResponse'` with
 `targetResponse = { kind: 'swap', actorId, targetId }` and nothing moves until the target answers: `shield` or `counter`

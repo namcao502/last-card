@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card } from './cards';
 import { DEFAULT_CONFIG, mergeConfig, ruleConfigSchema } from './config';
 import { applyMove, endOnTime, forfeit, seatPlayer, takeOverSeat } from './moves';
-import { activeId, WIN_TEXT, type GameState, type PlayerState } from './state';
+import { activeId, createGame, WIN_TEXT, type GameState, type PlayerState } from './state';
 
 const C = (id: string, value = 1, kind: Card['kind'] = 'number', color: Card['color'] = 'blue'): Card => ({ id, color, kind, value });
 const hand = (id: string, n: number): Card[] => Array.from({ length: n }, (_, i) => C(`${id}${i}`));
@@ -64,6 +64,55 @@ describe('hand limit (RD20)', () => {
     expect(ruleConfigSchema.parse(old).maxHand).toBe(30);
     expect(draws(old as GameState['config'], 26).players[0].status).toBe('active');
     expect(draws(old as GameState['config'], 27).players[0].status).toBe('out');
+  });
+});
+
+describe('second chance before the first card (RD26)', () => {
+  const stack = (total: number): Partial<GameState> => ({ pending: { total, topValue: 10, source: 'blackDraw' } });
+  const cardCount = (s: GameState): number => s.drawPile.length + s.discardPile.length + s.players.reduce((n, p) => n + p.hand.length, 0);
+  const fresh = (hands: Card[][], over: Partial<GameState> = {}): GameState => withPlayer(mk(hands, over), 'p1', { secondChance: true });
+
+  it('deals a new starting hand instead of knocking out, and loses no card', () => {
+    const before = fresh([hand('a', 7), hand('b', 3), hand('c', 3)], stack(24));
+    const s = applyMove(before, { type: 'draw', playerId: 'p1' });
+    expect(s.players[0]).toMatchObject({ status: 'active', secondChance: false });
+    expect(s.players[0].knockedOut).toBeUndefined();
+    expect(s.players[0].hand).toHaveLength(DEFAULT_CONFIG.startingHandSize);
+    expect(s).toMatchObject({ pending: null, turnIndex: 1, phase: 'playing' });
+    expect(cardCount(s)).toBe(cardCount(before));
+    expect(s.discardPile.at(-1)?.id).toBe('top');
+    expect(s.log.map((e) => e.text)).toContain('overloaded (31) before playing a card: back in with 7');
+    expect(s.log.some((e) => e.kind === 'eliminate')).toBe(false);
+  });
+  it('comes once a game', () => {
+    const again = applyMove(fresh([hand('a', 7), hand('b', 3), hand('c', 3)], stack(24)), { type: 'draw', playerId: 'p1' });
+    const s = applyMove({ ...again, turnIndex: 0, ...stack(24) }, { type: 'draw', playerId: 'p1' });
+    expect(s.players[0]).toMatchObject({ status: 'out', knockedOut: true });
+  });
+  it('keeps a two-player game going', () => {
+    expect(applyMove(fresh([hand('a', 7), hand('b', 3)], stack(24)), { type: 'draw', playerId: 'p1' })).toMatchObject({ phase: 'playing', winnerId: null });
+  });
+  it('ends with the first card played, a shield included', () => {
+    const shielded = applyMove(fresh([[C('sh', 0, 'shield', 'black'), ...hand('a', 3)], hand('b', 3)], stack(4)), { type: 'shield', playerId: 'p1' });
+    expect(shielded.players[0].secondChance).toBe(false);
+    const led = applyMove(fresh([[C('r', 9, 'number', 'red'), ...hand('a', 28)], hand('b', 3), hand('c', 3)]), { type: 'play', playerId: 'p1', cardIds: ['r'] });
+    expect(led.players[0].secondChance).toBe(false);
+    const hit = applyMove({ ...led, turnIndex: 0, ...stack(4) }, { type: 'draw', playerId: 'p1' });
+    expect(hit.players[0]).toMatchObject({ status: 'out', knockedOut: true });
+  });
+  it('covers every way to go over: draw-until-color, bomb, gift and a lost duel', () => {
+    const until = applyMove(fresh([hand('a', 7), hand('b', 3)], { pendingUntil: { color: 'green' } }), { type: 'draw', playerId: 'p1' });
+    const bomb = applyMove(fresh([hand('a', 29), hand('b', 3)], { phase: 'bombResponse', turnIndex: 1, bombResponse: { bomberId: 'p2', pending: ['p1'], bomberDraw: 0, endColor: 'red' } }), { type: 'draw', playerId: 'p1' });
+    const gift = applyMove(fresh([hand('a', 30), [C('g', 0, 'gift', 'black'), ...hand('b', 3)]], { turnIndex: 1 }), { type: 'play', playerId: 'p2', cardIds: ['g'], targetId: 'p1', giftCardId: 'b0' });
+    const duel = applyMove(withPlayer(duelState(hand('a', 3), hand('b', 29)), 'p2', { secondChance: true }), { type: 'draw', playerId: 'p2' });
+    expect([until.players[0], bomb.players[0], gift.players[0], duel.players[1]].map((p) => [p.status, p.hand.length])).toEqual(Array(4).fill(['active', 7]));
+    expect(duel.phase).toBe('playing');
+  });
+  it('starts fresh in a new game, for a late joiner and for a human taking a bot seat', () => {
+    const g = createGame([{ id: 'p1', name: 'A', isBot: false }, { id: 'p2', name: 'B', isBot: true }], DEFAULT_CONFIG, 's');
+    expect(g.players.map((p) => p.secondChance)).toEqual([true, true]);
+    expect(seatPlayer(g, { id: 'p3', name: 'C', isBot: false }).players[2].secondChance).toBe(true);
+    expect(takeOverSeat(withPlayer(g, 'p2', { secondChance: false }), 'p2', { id: 'p4', name: 'D', isBot: false }).players[1].secondChance).toBe(true);
   });
 });
 

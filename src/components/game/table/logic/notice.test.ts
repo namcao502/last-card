@@ -23,6 +23,11 @@ describe('noticeFor', () => {
     expect(n?.body).toContain('quá 30 lá');
     expect(noticeFor(base(), base({ seats: withMeOut(), handLimit: 25 }), ME, vi)?.body).toContain('quá 25 lá');
   });
+  it('secondChance_TellsMeOnly', () => {
+    const line = (actorId: string) => noticeFor(base(), base({ log: [entry(99, { actorId, text: 'overloaded (33) before playing a card: back in with 7' })] }), ME, vi);
+    expect(line(ME)).toMatchObject({ kind: 'secondChance', channel: 'pill', pillText: 'Quá tải! Bạn được chia bài mới' });
+    expect(line('bob')?.kind).not.toBe('secondChance');
+  });
   it('bombOnMe', () => {
     const n = noticeFor(base(), base({ phase: 'bombResponse', turnId: ME, bombPending: [ME, 'cy'] }), ME, vi);
     expect(n).toMatchObject({ tone: 'danger', title: 'Bom!' });

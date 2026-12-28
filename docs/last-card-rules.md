@@ -328,6 +328,9 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
 - **Hand overload.** If your hand ever grows past the room's limit, **30 cards** by default or 25 if the host picks it (from drawing a stack, Steal, Gift, Bomb,
   or Draw-until-color), you are **eliminated** and become a spectator until the next game. Your whole hand goes
   under the discard pile and comes back into play with the next reshuffle.
+  **Second chance:** if you have not played a single card yet this game, you are not eliminated: your cards go back
+  and you are dealt a new starting hand. A Shield or Counter counts as a card played.
+  You get this once per game.
 
 ---
 

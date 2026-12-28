@@ -3,9 +3,8 @@ import { activePlayers, cardsLeft, nextActiveIndex, recycleTarget, WIN_TEXT, typ
 import { isLeadPlayable } from './rules';
 import { needsColor } from './card-traits';
 import { EFFECTS, type EffectFn } from './effects';
-import { advance, eliminateIfOverloaded, logDetail, pushLog, seatName } from './turn-helpers';
+import { advance, eliminateIfOverloaded, logDetail, pushLog, reshuffle, seatName, takeCards } from './turn-helpers';
 import { classifySet, type Combo } from './combos';
-import { createRng, shuffle } from './rng';
 import type { Move } from './types';
 
 export const clone = (s: GameState): GameState => ({
@@ -37,22 +36,9 @@ function describePlay(combo: Combo, move: Extract<Move, { type: 'play' }>): { te
   return { text: `played ${cardName(lead)}`, chosenColor };
 }
 
-function reshuffle(s: GameState): void {
-  if (s.discardPile.length <= 1) return;
-  const top = s.discardPile.pop()!;
-  s.drawPile = shuffle(s.discardPile, createRng(s.seed + ':' + s.discardPile.length));
-  s.discardPile = [top];
-}
-
 /** Moves up to `count` cards from the draw pile into the hand; returns the cards actually drawn. */
 export function drawCards(s: GameState, p: PlayerState, count: number): Card[] {
-  const drawn: Card[] = [];
-  for (let i = 0; i < count; i++) {
-    if (s.drawPile.length === 0) reshuffle(s);
-    if (s.drawPile.length === 0) break;
-    const c = s.drawPile.pop()!;
-    p.hand.push(c); drawn.push(c);
-  }
+  const drawn = takeCards(s, p, count);
   eliminateIfOverloaded(s, p);
   return drawn;
 }
@@ -170,6 +156,7 @@ function resolveDraw(s: GameState): GameState {
 
 function discardKind(s: GameState, p: PlayerState, kind: 'shield' | 'counter'): void {
   const i = p.hand.findIndex(c => c.kind === kind);
+  p.secondChance = false;
   if (i >= 0) s.discardPile.push(p.hand.splice(i, 1)[0]);
 }
 function resolveShield(s: GameState): GameState {           // push pending to next player
@@ -228,6 +215,7 @@ function recycleOnStack(s: GameState, actor: PlayerState, move: Extract<Move, { 
 function applyPlay(s: GameState, move: Extract<Move, { type: 'play' }>): GameState {
   s.drawnPlayable = null;                                  // committing a play ends any post-draw decision
   const actor = s.players.find(p => p.id === move.playerId)!;
+  actor.secondChance = false;
   const cards = move.cardIds.map(id => actor.hand.find(c => c.id === id)!);
   const combo = (classifySet(cards) as { ok: true; combo: Combo }).combo; // legality already validated
   actor.hand = actor.hand.filter(c => !move.cardIds.includes(c.id));
@@ -478,7 +466,7 @@ export function seatPlayer(state: GameState, seed: PlayerSeed): GameState {
     }
     return s;
   }
-  const p: PlayerState = { id: seed.id, name: seed.name, isBot: seed.isBot, connected: true, status: 'active', hand: [] };
+  const p: PlayerState = { id: seed.id, name: seed.name, isBot: seed.isBot, connected: true, status: 'active', hand: [], secondChance: true };
   s.players.push(p);
   drawCards(s, p, s.config.startingHandSize);
   pushLog(s, { actorId: p.id, actorName: p.name, kind: 'system', text: 'joined the game' });
@@ -506,7 +494,7 @@ export function takeOverSeat(state: GameState, botId: string, seed: PlayerSeed):
   if (!bot || !bot.isBot || bot.status !== 'active') return state;
   const s = withoutPlayer(state, seed.id);
   const swap = (id: string): string => (id === botId ? seed.id : id);
-  s.players = s.players.map((p) => (p.id === botId ? { ...p, id: seed.id, name: seed.name, isBot: false, connected: true } : p));
+  s.players = s.players.map((p) => (p.id === botId ? { ...p, id: seed.id, name: seed.name, isBot: false, connected: true, secondChance: true } : p));
   if (s.duel) s.duel = { challengerId: swap(s.duel.challengerId), opponentId: swap(s.duel.opponentId), activeId: swap(s.duel.activeId) };
   if (s.bombResponse) s.bombResponse = { ...s.bombResponse, bomberId: swap(s.bombResponse.bomberId), pending: s.bombResponse.pending.map(swap) };
   if (s.targetResponse) s.targetResponse = { ...s.targetResponse, actorId: swap(s.targetResponse.actorId), targetId: swap(s.targetResponse.targetId) };

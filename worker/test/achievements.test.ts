@@ -78,7 +78,7 @@ describe('nextTally', () => {
   it('credits a stack played through the real engine', () => {
     const plus: Card = { id: 'plus', kind: 'draw', color: 'black', value: 10 };
     const base = newGame();
-    const start: GameState = { ...base, players: base.players.map((p) => (p.id === 'a' ? { ...p, hand: [plus, ...cardsOf(3)] } : { ...p, hand: cardsOf(25) })) };
+    const start: GameState = { ...base, players: base.players.map((p) => (p.id === 'a' ? { ...p, hand: [plus, ...cardsOf(3)] } : { ...p, secondChance: false, hand: cardsOf(25) })) };
     const played = applyMove(start, { type: 'play', playerId: 'a', cardIds: ['plus'], chosenColor: 'red' });
     const end = applyMove(played, { type: 'draw', playerId: 'b' });
     expect(tallyOf(start, played, end).players.a).toMatchObject({ biggestHit: 10, knockOuts: 1 });

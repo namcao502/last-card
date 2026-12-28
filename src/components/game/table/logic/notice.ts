@@ -119,6 +119,11 @@ export function noticeFor(prev: NoticeSnapshot | null, next: NoticeSnapshot, myI
     return prev !== null && otherOut ? otherOutNotice(otherOut.actorName, next.handLimit, t) : null;
   }
 
+  // Over the limit before my first card: a new hand instead of going out (RD26).
+  if (prev !== null && entries.some((e) => e.actorId === myId && e.text.startsWith('overloaded'))) {
+    return pillNotice('secondChance', n.secondChanceTitle, n.secondChanceBody(next.handLimit), n.secondChancePill);
+  }
+
   if (prev !== null) {
     // 3. Bomb waiting on me.
     const bombNow = next.phase === 'bombResponse' && next.bombPending.includes(myId);

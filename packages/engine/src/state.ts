@@ -11,6 +11,8 @@ export interface PlayerState {
   hand: Card[];
   /** Overloaded (RD20): out for the rest of this game, unlike a player who left. */
   knockedOut?: true;
+  /** Overloading deals a new hand instead of knocking out (RD26): until the first card played, and once. Absent on older games. */
+  secondChance?: boolean;
 }
 export interface PendingDraw { total: number; topValue: number; source: 'colorDraw' | 'blackDraw' }
 /** A draw-until-color threat awaiting the next player's response (bounce or accept). */
@@ -77,7 +79,7 @@ export function createGame(seeds: PlayerSeed[], config: RuleConfig, seed: string
     throw new Error(`Cannot deal ${config.startingHandSize} to ${seeds.length} players from a ${deck.length}-card deck`);
 
   const players: PlayerState[] = seeds.map(s => ({
-    id: s.id, name: s.name, isBot: s.isBot, connected: true, status: 'active', hand: [],
+    id: s.id, name: s.name, isBot: s.isBot, connected: true, status: 'active', hand: [], secondChance: true,
   }));
   let idx = 0;
   for (let r = 0; r < config.startingHandSize; r++)

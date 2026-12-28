@@ -26,6 +26,7 @@ const RULES: readonly Rule[] = [
   [/^shielded$/, (_m, t) => t.log.shielded],
   [/^countered$/, (_m, t) => t.log.countered],
   [/^was skipped$/, (_m, t) => t.log.skipped],
+  [/^overloaded \((\d+)\) before playing a card: back in with (\d+)$/, (m, t) => t.log.secondChance(m[1], m[2])],
   [/^overloaded \((\d+)\) and is out$/, (m, t) => t.log.overloaded(m[1])],
   [/^wins!$/, (_m, t) => t.log.wins],
   [/^wins with the fewest cards!$/, (_m, t) => t.log.fewestCards],

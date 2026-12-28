@@ -102,20 +102,31 @@ describe('audience join during a live game', () => {
 });
 
 describe('hand limit', () => {
-  it('a room made with 25 knocks out a player who goes over it', async () => {
-    const code = await newRoomCode('hlh', { name: 'Host', config: { ...DEFAULT_CONFIG, maxHand: 25 } });
-    const client = await connect(code, 'hlh', { member: true });
+  /** `host` holds 25 cards in a room with that limit, then draws one more. */
+  const goOver = async (host: string, secondChance: boolean) => {
+    const code = await newRoomCode(host, { name: 'Host', config: { ...DEFAULT_CONFIG, maxHand: 25 } });
+    const client = await connect(code, host, { member: true });
     await client.act('addBot');
     await client.act('addBot');
     await client.act('start');
     expect((await client.waitState(playing)).meta.config.maxHand).toBe(25);
     await editGame(code, (g) => {
       const mine = g.drawPile.slice(0, 25);
-      return { ...g, drawPile: g.drawPile.slice(25), turnIndex: g.players.findIndex((p) => p.id === 'hlh'),
-        players: g.players.map((p) => (p.id === 'hlh' ? { ...p, hand: mine } : p)) };
+      return { ...g, drawPile: g.drawPile.slice(25), turnIndex: g.players.findIndex((p) => p.id === host),
+        players: g.players.map((p) => (p.id === host ? { ...p, secondChance, hand: mine } : p)) };
     });
-    expect(await client.act('move', { move: { type: 'draw', playerId: 'hlh' } })).toMatchObject({ ok: true });
-    expect((await readGame(code))!.players.find((p) => p.id === 'hlh')).toMatchObject({ status: 'out', knockedOut: true });
+    expect(await client.act('move', { move: { type: 'draw', playerId: host } })).toMatchObject({ ok: true });
+    return (await readGame(code))!.players.find((p) => p.id === host)!;
+  };
+
+  it('a room made with 25 knocks out a player who goes over it', async () => {
+    expect(await goOver('hlh', false)).toMatchObject({ status: 'out', knockedOut: true });
+  });
+
+  it('before their first card they get a new hand instead', async () => {
+    const me = await goOver('hls', true);
+    expect(me.status).toBe('active');
+    expect(me.hand).toHaveLength(DEFAULT_CONFIG.startingHandSize);
   });
 });
 

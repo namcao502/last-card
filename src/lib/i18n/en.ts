@@ -681,7 +681,7 @@ export const en = {
     heading: 'Special cards',
     intro: 'A single card can flip the whole game.',
     drawName: 'Draw stack',
-    draw: 'The next player must answer with a bigger draw card, or draw the whole stack.',
+    draw: 'The next player must answer with an equal or bigger draw card, or draw the whole stack.',
     multName: 'Double',
     mult: 'When facing a stack: pair it with a draw card to double that card, or play it alone to add more.',
     shieldName: 'Shield',

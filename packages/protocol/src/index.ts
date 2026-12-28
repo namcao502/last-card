@@ -7,7 +7,7 @@ export * from './achievements';
 
 // ---- Client-facing state types (shared by client and Worker) ----------------------
 
-export type RoomPhase = 'lobby' | 'playing' | 'duel' | 'bombResponse' | 'gameOver';
+export type RoomPhase = 'lobby' | 'playing' | 'duel' | 'bombResponse' | 'targetResponse' | 'gameOver';
 
 export interface SeatRow {
   id: string; name: string; isBot: boolean; seatIndex: number; connected: boolean; handCount: number;
@@ -52,7 +52,7 @@ export interface LobbyRoom {
   startingHandSize: number;
   /** Card colours in the deck (4 or 5). */
   colors?: number;
-  phase?: 'lobby' | 'playing' | 'duel' | 'bombResponse';
+  phase?: 'lobby' | 'playing' | 'duel' | 'bombResponse' | 'targetResponse';
   /** Bot seats a joining human may take over. */
   bots?: number;
   lateJoin?: boolean;

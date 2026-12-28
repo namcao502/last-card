@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { LayoutGroup, MotionConfig, useAnimationControls } from 'motion/react';
-import { classifySet, colorsOf, needsColor, isTargeted, WIN_TEXT, type Card, type Move, type LogEntry } from '@last-card/engine';
+import { classifySet, colorsOf, maxHandOf, needsColor, isTargeted, WIN_TEXT, type Card, type Move, type LogEntry } from '@last-card/engine';
 import { useGameSource } from './source/GameSource';
 import { GameCard, cardLabel } from './GameCard';
 import { cardInfo } from '@/lib/cards/info';
@@ -198,7 +198,7 @@ export function GameTable() {
   }, [info]);
 
   // Auto-draw for the active player when they have no legal move: there is nothing to
-  // decide, so draw (or take the stack / accept the bomb) on their behalf after a short
+  // decide, so draw (or take the stack / accept the bomb or swap) on their behalf after a short
   // beat. Guarded once per turn. The drawn-playable choice state is excluded.
   const autoDrewRef = useRef('');
   useEffect(() => {
@@ -216,7 +216,7 @@ export function GameTable() {
     if (autoDrewRef.current === key) return;
     const timer = setTimeout(() => {
       autoDrewRef.current = key;
-      showInfo(t.game.autoDrawing);
+      if (pub.phase !== 'targetResponse') showInfo(t.game.autoDrawing);   // accepting a swap draws nothing
       submitMove({ type: 'draw', playerId: myId })
         .catch((e) => toast.error(translateServerError(e, t) || t.errors.moveRejected));
     }, 700);
@@ -231,6 +231,7 @@ export function GameTable() {
     if (!pub || !meta) return;
     const hint = hintFor(pub);
     const turnBody = hint.kind === 'bomb' ? t.game.bombYour
+      : hint.kind === 'swap' && pub.targetResponse ? t.game.swapYour(seatName(seats, pub.targetResponse.actorId))
       : hint.kind === 'duel' && pub.duel
         ? t.game.duel(seatName(seats, pub.duel.challengerId), seatName(seats, pub.duel.opponentId), seatName(seats, pub.turnId))
         : hint.kind === 'match'
@@ -242,7 +243,7 @@ export function GameTable() {
       phase: pub.phase, paused: meta.paused === true, turnId: pub.turnId,
       pendingTotal: pub.pending?.total ?? 0, pendingUntilColor: pub.pendingUntil?.color ?? null,
       duel: pub.duel ? { challengerId: pub.duel.challengerId, opponentId: pub.duel.opponentId } : null,
-      bombPending: pub.bombResponse?.pending ?? [], turnBody,
+      bombPending: pub.bombResponse?.pending ?? [], swap: pub.targetResponse ?? null, turnBody, handLimit: maxHandOf(meta.config),
       seats: seats.map((s) => ({ id: s.id, name: s.name, status: s.status, isAudience: s.isAudience === true })),
       log: log.filter((x): x is LogEntry => !!x),
     };
@@ -423,11 +424,12 @@ export function GameTable() {
       .map((card) => ({ card, fromX: 0, fromY: 0, fromMe: true, group: 'pending' })),
   ];
   const myActionableTurn = myTurn && !meta.paused && !iAmAudience && !eliminated && ACTIONABLE_PHASES.includes(pub.phase);
-  const showDrawTag = myActionableTurn && (!!pub.pending || !hand.some(clientPlayable));
+  const showDrawTag = myActionableTurn && pub.phase !== 'targetResponse' && (!!pub.pending || !hand.some(clientPlayable));
   // Contextual buttons shown above the hand (not in combo mode).
   const drawMove = () => submit({ type: 'draw', playerId: myId });
   const actions = eliminated || !myTurn ? null
     : pub.phase === 'bombResponse' ? <button type="button" className={frameButton} onClick={drawMove}>{t.game.accept}</button>
+    : pub.phase === 'targetResponse' ? <button type="button" className={frameButton} onClick={drawMove}>{t.game.acceptSwap}</button>
     : pub.pending ? <button type="button" className={frameButton} onClick={drawMove}>{t.game.drawAmount(pub.pending.total)}</button>
     : pub.pendingUntil ? <button type="button" className={frameButton} onClick={drawMove}>{t.game.drawUntil(t.colors[pub.pendingUntil.color])}</button>
     : drawnPlayableCardId ? (
@@ -448,6 +450,7 @@ export function GameTable() {
   });
   const hintMessage = hint.kind === 'duel' && pub.duel
     ? t.game.duel(seatName(seats, pub.duel.challengerId), seatName(seats, pub.duel.opponentId), seatName(seats, pub.turnId))
+    : hint.kind === 'swap' && pub.targetResponse ? t.game.swapYour(seatName(seats, pub.targetResponse.actorId))
     : '';
   const overlay = (
     <>

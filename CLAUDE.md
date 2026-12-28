@@ -120,8 +120,8 @@ emulator's unsigned tokens; their `aud` must equal `FIREBASE_PROJECT_ID` (E2E us
 - `view.ts` — `redactFor(state, viewerId)` -> `PublicView` (what the server projects to clients).
 - `bot.ts` — `botChooseMove` AI. `rng.ts` — seeded deterministic RNG.
 
-`GameState.phase` is `playing | duel | bombResponse | gameOver`. The id of who must act depends on the
-phase (bomb response queue / duel `activeId` / `turnIndex`); the single `activeId(state)` helper in
+`GameState.phase` is `playing | duel | bombResponse | targetResponse | gameOver`. The id of who must act depends on the
+phase (bomb response queue / swap target / duel `activeId` / `turnIndex`); the single `activeId(state)` helper in
 `state.ts` resolves it for every call site (worker game.ts, rules.ts, view.ts) — use it rather than
 re-deriving the turn holder.
 
@@ -129,7 +129,7 @@ re-deriving the turn holder.
 
 Last Card is THE ruleset; what you tune is **deck composition** (per-card counts) + a few settings, all
 in `RuleConfig`. The lobby Deck Config screen edits these (`src/lib/config-fields.ts`). Resolved rules are
-documented as RD1–RD24 in `docs/last-card-design.md` (referenced throughout the engine, e.g. "RD19:
+documented as RD1–RD25 in `docs/last-card-design.md` (referenced throughout the engine, e.g. "RD19:
 cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`.
 
 ### Adding a new card kind (TDD — keep `npm run test:engine` green)

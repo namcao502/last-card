@@ -10,7 +10,7 @@ import { ServerError } from '@/lib/server-errors';
 export const PRACTICE_ME = 'you';
 /** Same slice length the server projects, so the History panel looks identical. */
 const PROJECTED_LOG = 40;
-const ACTIONABLE_PHASES = ['playing', 'duel', 'bombResponse'];
+const ACTIONABLE_PHASES = ['playing', 'duel', 'bombResponse', 'targetResponse'];
 
 export function startPractice(botCount: number, myName: string, seed: string, colors = 4): GameState {
   const bots = Array.from({ length: botCount }, (_, i) => ({ id: `bot-${i + 1}`, name: `Bot ${i + 1}`, isBot: true }));

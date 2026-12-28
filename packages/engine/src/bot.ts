@@ -29,6 +29,14 @@ export function botChooseMove(state: GameState, botId: string): Move {
     return { type: 'draw', playerId: botId };
   }
 
+  // Asked for a swap: block it only when it would leave us with more cards than we hold.
+  if (state.phase === 'targetResponse' && state.targetResponse) {
+    const actor = state.players.find(p => p.id === state.targetResponse!.actorId);
+    const worse = (actor?.hand.length ?? 0) > me.hand.length;
+    const block = worse && !lastCard ? me.hand.find(c => c.kind === 'shield' || c.kind === 'counter') : undefined;
+    return { type: block ? (block.kind as 'shield' | 'counter') : 'draw', playerId: botId };
+  }
+
   // Facing a draw-until-color threat: bounce with a (non-last) draw-until-color or recycle, else accept.
   if (state.pendingUntil) {
     const bounce = me.hand.length > 1

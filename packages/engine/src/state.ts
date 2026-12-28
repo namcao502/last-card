@@ -2,8 +2,7 @@ import { buildDeck, type Card, type CardColor } from './cards';
 import { colorsOf, type RuleConfig } from './config';
 import { createRng, shuffle } from './rng';
 
-export type GamePhase = 'playing' | 'duel' | 'bombResponse' | 'gameOver';
-export const MAX_HAND = 30;                        // hand.length > 30 -> eliminated (RD20)
+export type GamePhase = 'playing' | 'duel' | 'bombResponse' | 'targetResponse' | 'gameOver';
 
 export interface PlayerSeed { id: string; name: string; isBot: boolean }
 export interface PlayerState {
@@ -17,6 +16,8 @@ export interface PendingDraw { total: number; topValue: number; source: 'colorDr
 /** A draw-until-color threat awaiting the next player's response (bounce or accept). */
 export interface PendingUntil { color: CardColor }
 export interface DuelState { challengerId: string; opponentId: string; activeId: string }
+/** A targeted card waiting for its target to block it with a shield / counter, or accept it (RD25). */
+export interface TargetResponse { kind: 'swap'; actorId: string; targetId: string }
 export interface BombResponse { bomberId: string; pending: string[]; bomberDraw: number; endColor: CardColor }
 
 /** Log text of each way to win; the Worker and the client tell them apart by it. */
@@ -56,6 +57,8 @@ export interface GameState {
   pendingUntil: PendingUntil | null;   // a draw-until-color threat the player on turn must answer
   duel: DuelState | null;
   bombResponse: BombResponse | null;
+  /** Non-null only in phase 'targetResponse' (absent on games stored before the rule). */
+  targetResponse?: TargetResponse | null;
   goAgain: boolean;
   drawnPlayable: { playerId: string; cardId: string } | null; // a card just drawn that may be played, or kept by drawing again
   winnerId: string | null;
@@ -111,10 +114,11 @@ export const cardsLeft = (s: GameState): number => s.drawPile.length + Math.max(
 export const activePlayers = (s: GameState): PlayerState[] => s.players.filter(p => p.status === 'active');
 
 /** The id of the player who must act now, accounting for the duel / bomb sub-phases:
- *  the bomb-response queue head, else the duel's active duelist, else the seat at turnIndex.
+ *  the bomb-response queue head, else the target of a swap, else the duel's active duelist, else the seat at turnIndex.
  *  Returns undefined only for a malformed state (e.g. an empty bomb queue or bad turnIndex). */
 export function activeId(s: GameState): string | undefined {
   return s.phase === 'bombResponse' && s.bombResponse ? s.bombResponse.pending[0]
+    : s.phase === 'targetResponse' && s.targetResponse ? s.targetResponse.targetId
     : s.phase === 'duel' && s.duel ? s.duel.activeId
     : s.players[s.turnIndex]?.id;
 }

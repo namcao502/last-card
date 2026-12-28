@@ -3,7 +3,7 @@ export const REASON_CODES = [
   // classifySet
   'noCards', 'badPairOrX2', 'badRun', 'badSet',
   // isMoveLegal
-  'gameNotInProgress', 'notYourTurn', 'notInGame', 'noCardOfKind', 'lastCardShield', 'bombResponseOnly',
+  'gameNotInProgress', 'notYourTurn', 'notInGame', 'noCardOfKind', 'lastCardShield', 'bombResponseOnly', 'targetResponseOnly',
   'drawnCardOnly', 'nothingToShield', 'duplicateCard', 'invalidColor', 'cardNotInHand', 'cannotFinishBlack',
   'drawTooLow', 'drawBlackOnly', 'drawCannotStack', 'chooseColor', 'stackPlayOnly', 'untilResponseOnly',
   'stackOnlyCard', 'useShieldAction', 'notPlayable', 'mustContinueColor', 'chooseOpponent', 'chooseGift',

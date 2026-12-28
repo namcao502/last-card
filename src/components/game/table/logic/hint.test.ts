@@ -26,6 +26,7 @@ describe('hintFor', () => {
   it('duel and bomb by phase', () => {
     expect(hintFor({ ...base, phase: 'duel' })).toEqual({ kind: 'duel' });
     expect(hintFor({ ...base, phase: 'bombResponse' })).toEqual({ kind: 'bomb' });
+    expect(hintFor({ ...base, phase: 'targetResponse' })).toEqual({ kind: 'swap' });
   });
   it('priority bomb > duel > stack > until > locked > match', () => {
     const all = {

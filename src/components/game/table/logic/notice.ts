@@ -37,13 +37,17 @@ export interface NoticeSnapshot {
   pendingUntilColor: CardColor | null;
   duel: { challengerId: string; opponentId: string } | null;
   bombPending: string[];
+  /** A swap waiting for its target's answer. */
+  swap: { actorId: string; targetId: string } | null;
   /** Body of the plain "your turn" notice (the hint text). */
   turnBody: string;
+  /** Cards a player may hold before being knocked out. */
+  handLimit: number;
   seats: NoticeSeat[];
   log: LogEntry[];
 }
 
-const ACTIONABLE: ReadonlySet<GamePhase> = new Set<GamePhase>(['playing', 'duel', 'bombResponse']);
+const ACTIONABLE: ReadonlySet<GamePhase> = new Set<GamePhase>(['playing', 'duel', 'bombResponse', 'targetResponse']);
 
 const find = (s: NoticeSnapshot, id: string): NoticeSeat | undefined => s.seats.find((x) => x.id === id);
 
@@ -88,9 +92,9 @@ function doneToMe(entries: LogEntry[], myId: string, t: Dict): Notice | null {
   return null;
 }
 
-function otherOutNotice(name: string, t: Dict): Notice {
+function otherOutNotice(name: string, limit: number, t: Dict): Notice {
   const n = t.game.notice;
-  return pillNotice('otherOut', n.otherOutTitle(name), n.otherOutBody, n.otherOutTitle(name));
+  return pillNotice('otherOut', n.otherOutTitle(name), n.otherOutBody(limit), n.otherOutTitle(name));
 }
 
 /** The notice to show for the change prev -> next, or null. Fires on transitions only. */
@@ -106,13 +110,13 @@ export function noticeFor(prev: NoticeSnapshot | null, next: NoticeSnapshot, myI
   const eliminatedNow = prev !== null && !me.isAudience && !wasOut &&
     (me.status === 'out' || entries.some((e) => e.kind === 'eliminate' && e.actorId === myId));
   if (eliminatedNow) {
-    return make('eliminated', 'danger', n.eliminatedTitle, n.eliminatedBody, { channel: 'banner', persistent: true, assertive: true });
+    return make('eliminated', 'danger', n.eliminatedTitle, n.eliminatedBody(next.handLimit), { channel: 'banner', persistent: true, assertive: true });
   }
 
   // 8. Another player went out (spectators and eliminated players see only this).
   const otherOut = entries.findLast((e) => e.kind === 'eliminate' && e.actorId !== myId);
   if (!isActive(next, myId)) {
-    return prev !== null && otherOut ? otherOutNotice(otherOut.actorName, t) : null;
+    return prev !== null && otherOut ? otherOutNotice(otherOut.actorName, next.handLimit, t) : null;
   }
 
   if (prev !== null) {
@@ -120,6 +124,10 @@ export function noticeFor(prev: NoticeSnapshot | null, next: NoticeSnapshot, myI
     const bombNow = next.phase === 'bombResponse' && next.bombPending.includes(myId);
     if (bombNow && !(prev.phase === 'bombResponse' && prev.bombPending.includes(myId))) {
       return make('bomb', 'danger', n.bombTitle, n.bombBody);
+    }
+    // Someone wants to swap hands with me.
+    if (next.swap?.targetId === myId && prev.swap?.targetId !== myId) {
+      return make('swapAsk', 'danger', n.swapAskTitle(find(next, next.swap.actorId)?.name ?? '?'), n.swapAskBody);
     }
     // 4. A duel against me just began.
     if (next.duel !== null && next.duel.opponentId === myId &&
@@ -140,7 +148,7 @@ export function noticeFor(prev: NoticeSnapshot | null, next: NoticeSnapshot, myI
     // 7. Something was done to me.
     const done = doneToMe(entries, myId, t);
     if (done) return done;
-    if (otherOut) return otherOutNotice(otherOut.actorName, t);
+    if (otherOut) return otherOutNotice(otherOut.actorName, next.handLimit, t);
   }
 
   // 9. My turn just began (also on the very first snapshot).

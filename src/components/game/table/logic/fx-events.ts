@@ -22,11 +22,11 @@ export interface FxEvent {
   recycled?: Card;
 }
 
-/** Card kinds whose play (or recycled copy) gets an effect. */
+/** Card kinds whose play (or recycled copy) gets an effect. A swap waits for its target: see fxEventsFrom. */
 const KIND_FX: Partial<Record<CardKind, FxKind>> = {
   shield: 'shield', counter: 'counter', reverseDraw: 'reverse', mult: 'x2', div: 'halve',
   skip: 'skip', playAgain: 'playAgain', wild: 'wild', bomb: 'bomb', duel: 'duel',
-  steal: 'steal', gift: 'gift', swap: 'swap', eye: 'eye', drawUntilColor: 'drawUntil',
+  steal: 'steal', gift: 'gift', eye: 'eye', drawUntilColor: 'drawUntil',
 };
 
 /** The detail lines that follow entry `i` (its consequences), up to the next main entry. */
@@ -60,7 +60,13 @@ function playEvent(e: LogEntry, details: LogEntry[]): FxEvent | null {
 export function fxEventsFrom(log: readonly LogEntry[], afterSeq: number): FxEvent[] {
   const out: FxEvent[] = [];
   log.forEach((e, i) => {
-    if (e.seq <= afterSeq || e.detail) return;
+    if (e.seq <= afterSeq) return;
+    // The hands only fly once the target has accepted, which the engine logs as a detail line.
+    if (e.detail && e.targetId && e.text.startsWith('swapped hands')) {
+      out.push({ kind: 'swap', actorId: e.actorId, seq: e.seq, onStack: false, targetId: e.targetId });
+      return;
+    }
+    if (e.detail) return;
     if (e.kind === 'shield' || e.kind === 'counter') {
       out.push({ kind: e.kind, actorId: e.actorId, seq: e.seq, onStack: e.stackId !== undefined });
       return;

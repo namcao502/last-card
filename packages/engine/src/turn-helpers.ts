@@ -1,5 +1,6 @@
 import type { Card, CardColor } from './cards';
-import { nextActiveIndex, MAX_HAND, type GameState, type PlayerState, type LogEntry } from './state';
+import { maxHandOf } from './config';
+import { nextActiveIndex, type GameState, type PlayerState, type LogEntry } from './state';
 
 /** Keep the game history bounded so the serialized state stays small. Granular per-effect logging
  *  emits several lines per action, so the cap is generous (only plays and penalty draws carry cards). */
@@ -31,9 +32,9 @@ export function advance(s: GameState, steps = 1): void {
 }
 
 /** Single elimination chokepoint (RD20): call after ANY hand growth (draws, gift, steal, drawUntilColor).
- *  The hand goes under the discard pile: kept, 30+ cards would leave the game and the deck could run dry for good. */
+ *  The hand goes under the discard pile: kept, those cards would leave the game and the deck could run dry for good. */
 export function eliminateIfOverloaded(s: GameState, p: PlayerState): void {
-  if (p.hand.length > MAX_HAND && p.status === 'active') {
+  if (p.hand.length > maxHandOf(s.config) && p.status === 'active') {
     p.status = 'out';
     p.knockedOut = true;
     pushLog(s, { actorId: p.id, actorName: p.name, kind: 'eliminate', text: `overloaded (${p.hand.length}) and is out` });

@@ -69,6 +69,13 @@ describe('fxEventsFrom: special cards', () => {
     ]);
   });
 
+  it('fxEventsFrom_SwapWaitsForTheTarget_AndABlockedOneNeverFlies', () => {
+    const asked = [entry({ cards: [card('sw', 'swap')] }), target('p3', 'wants to swap hands with p3')];
+    expect(fxEventsFrom(asked, 0)).toEqual([]);
+    const blocked = [...asked, entry({ kind: 'shield', actorId: 'p3', text: 'shielded the swap' })];
+    expect(fxEventsFrom(blocked, 0).map((f) => [f.kind, f.onStack])).toEqual([['shield', false]]);
+  });
+
   it('fxEventsFrom_PlayAgainBombAndWild', () => {
     const log = [
       entry({ cards: [card('pa', 'playAgain', null, 'red')] }),

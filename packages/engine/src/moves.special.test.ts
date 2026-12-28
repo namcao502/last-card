@@ -91,14 +91,16 @@ describe('special effects', () => {
     expect(done.turnIndex).toBe(1); // after bomber p1 -> p2
   });
   it('swap exchanges hands with the target', () => {
-    const r = applyMove(mk({}, [[C({ id: 'a', color: 'black', kind: 'swap', value: null }), C({ id: 'k', value: 3 })], [C({ id: 'y', value: 7 })], []]),
+    const asked = applyMove(mk({}, [[C({ id: 'a', color: 'black', kind: 'swap', value: null }), C({ id: 'k', value: 3 })], [C({ id: 'y', value: 7 })], []]),
       { type: 'play', playerId: 'p1', cardIds: ['a'], targetId: 'p2' });
+    const r = applyMove(asked, { type: 'draw', playerId: 'p2' }); // the target lets it happen
     expect(r.players[0].hand.map(c => c.id)).toEqual(['y']); // p1 took p2's single card
     expect(r.players[1].hand.map(c => c.id)).toEqual(['k']); // p2 took p1's leftover
   });
   it('records the target id on the swap consequence log line', () => {
-    const r = applyMove(mk({}, [[C({ id: 'a', color: 'black', kind: 'swap', value: null }), C({ id: 'k', value: 3 })], [C({ id: 'y', value: 7 })], []]),
+    const asked = applyMove(mk({}, [[C({ id: 'a', color: 'black', kind: 'swap', value: null }), C({ id: 'k', value: 3 })], [C({ id: 'y', value: 7 })], []]),
       { type: 'play', playerId: 'p1', cardIds: ['a'], targetId: 'p2' });
+    const r = applyMove(asked, { type: 'draw', playerId: 'p2' });
     expect(r.log.find(e => e.detail && e.text.startsWith('swapped'))?.targetId).toBe('p2');
   });
   it('duel: +4T enters duel; opponent drawing ends it and passes after the challenger', () => {

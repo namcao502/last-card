@@ -78,20 +78,22 @@ export function getPlayableCards(state: GameState, playerId: string): Card[] {
 }
 
 export function isMoveLegal(state: GameState, move: Move): LegalityResult {
-  if (!['playing', 'duel', 'bombResponse'].includes(state.phase)) return reject('gameNotInProgress', 'Game not in progress');
+  if (!['playing', 'duel', 'bombResponse', 'targetResponse'].includes(state.phase)) return reject('gameNotInProgress', 'Game not in progress');
   if (move.playerId !== activeId(state)) return reject('notYourTurn', 'Not your turn');
   const me = state.players.find(p => p.id === move.playerId);
   if (!me || me.status !== 'active') return reject('notInGame', 'You are not in the game');
 
-  // Bomb response: each hit player may only accept (draw 4), shield, or counter.
-  if (state.phase === 'bombResponse') {
+  // Bomb / swap response: the player hit may only accept (a draw move), shield, or counter.
+  if (state.phase === 'bombResponse' || state.phase === 'targetResponse') {
     if (move.type === 'draw') return { ok: true };
     if (move.type === 'shield' || move.type === 'counter') {
       if (!me.hand.some(c => c.kind === move.type)) return reject('noCardOfKind', `You have no ${move.type} card`, { kind: move.type });
       if (me.hand.length === 1) return reject('lastCardShield', 'Cannot use your last card as shield/counter (RD19) - you must accept');
       return { ok: true };
     }
-    return reject('bombResponseOnly', 'Respond to the bomb: draw, shield, or counter');
+    return state.phase === 'bombResponse'
+      ? reject('bombResponseOnly', 'Respond to the bomb: draw, shield, or counter')
+      : reject('targetResponseOnly', 'Respond to the swap: accept, shield, or counter');
   }
 
   // After drawing a playable card this turn, the only options are to play THAT card or draw again to keep it.

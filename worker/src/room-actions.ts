@@ -7,7 +7,7 @@ import { ActionError } from './action-error';
 import { pickNextHost } from './lifecycle';
 import type { RoomRecord, RoomStore, SeatRecord } from './room-store';
 
-const LIVE_PHASES: ReadonlySet<string> = new Set(['playing', 'duel', 'bombResponse']);
+const LIVE_PHASES: ReadonlySet<string> = new Set(['playing', 'duel', 'bombResponse', 'targetResponse']);
 const MAX_AUDIENCE = 10; // hard cap on spectators per room (players are capped by config.maxPlayers)
 const BOT_NAMES = ['Aria', 'Rex', 'Mia', 'Leo', 'Zoe', 'Max', 'Ivy', 'Sam'];
 

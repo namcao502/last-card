@@ -1,5 +1,5 @@
 import type { Card, CardColor } from './cards';
-import { activeId, activePlayers, cardsLeft, type GameState, type GamePhase, type PendingDraw, type PendingUntil, type DuelState, type BombResponse, type LogEntry } from './state';
+import { activeId, activePlayers, cardsLeft, type GameState, type GamePhase, type PendingDraw, type PendingUntil, type DuelState, type BombResponse, type TargetResponse, type LogEntry } from './state';
 import { recycleSource } from './rules';
 
 export interface PublicPlayer {
@@ -19,6 +19,7 @@ export interface PublicView {
   pendingUntil: PendingUntil | null;
   duel: DuelState | null;
   bombResponse: BombResponse | null;
+  targetResponse: TargetResponse | null;
   goAgain: boolean;
   drawnPlayable: { playerId: string; cardId: string } | null; // owner-only: a just-drawn card you may play or keep
   drawCount: number;
@@ -48,6 +49,7 @@ export function redactFor(state: GameState, viewerId: string | null): PublicView
     pendingUntil: state.pendingUntil,
     duel: state.duel,
     bombResponse: state.bombResponse,
+    targetResponse: state.targetResponse ?? null,
     goAgain: state.goAgain,
     drawnPlayable: me && state.drawnPlayable?.playerId === me.id ? state.drawnPlayable : null,
     drawCount: state.drawPile.length,

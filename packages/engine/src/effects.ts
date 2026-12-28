@@ -67,10 +67,10 @@ export const EFFECTS: Partial<Record<CardKind, EffectFn>> = {
     advance(s, 1);                                         // pass the threat to the next player to answer
   },
   swap: (s, actor, _lead, move) => {
-    const t = s.players.find(p => p.id === move.targetId)!;
-    [actor.hand, t.hand] = [t.hand, actor.hand];
-    logDetail(s, actor, `swapped hands with ${t.name}`, { targetId: t.id });
-    advance(s, 1);
+    // RD25: the target may block it first; moves.ts trades the hands once it is accepted.
+    s.phase = 'targetResponse';
+    s.targetResponse = { kind: 'swap', actorId: actor.id, targetId: move.targetId! };
+    logDetail(s, actor, `wants to swap hands with ${seatName(s, move.targetId)}`, { targetId: move.targetId });
   },
   steal: (s, actor, _lead, move) => {
     const t = s.players.find(p => p.id === move.targetId)!;

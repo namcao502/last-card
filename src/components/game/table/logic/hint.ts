@@ -9,6 +9,7 @@ export type Hint =
   | { kind: 'until'; color: CardColor }
   | { kind: 'duel' }
   | { kind: 'bomb' }
+  | { kind: 'swap' }
   | { kind: 'pickColor'; top: Card } // set by the caller while the colour picker is open
   | { kind: 'waiting'; who: HintWho } // someone else holds the turn
   | { kind: 'info'; text: string }; // transient one-off message (shown ~2.6s)
@@ -17,9 +18,10 @@ export interface HintWho { id: string; name: string; photoUrl?: string }
 
 export type HintState = Pick<PublicState, 'phase' | 'discardTop' | 'currentColor' | 'colorLocked' | 'pending' | 'pendingUntil'>;
 
-/** What the player must do now. Priority: bomb > duel > stack > until > locked > match. */
+/** What the player must do now. Priority: bomb / swap > duel > stack > until > locked > match. */
 export function hintFor(pub: HintState): Hint {
   if (pub.phase === 'bombResponse') return { kind: 'bomb' };
+  if (pub.phase === 'targetResponse') return { kind: 'swap' };
   if (pub.phase === 'duel') return { kind: 'duel' };
   if (pub.pending) {
     return { kind: 'stack', total: pub.pending.total, blackOnly: pub.pending.source === 'blackDraw', minValue: pub.pending.topValue };
@@ -57,6 +59,7 @@ export function hintKey(hint: Hint): string {
     case 'waiting': return `waiting:${hint.who.id}`;
     case 'info': return `info:${hint.text}`;
     case 'duel':
+    case 'swap':
     case 'bomb': return hint.kind;
   }
 }

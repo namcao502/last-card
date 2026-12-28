@@ -101,6 +101,57 @@ describe('audience join during a live game', () => {
   });
 });
 
+describe('hand limit', () => {
+  it('a room made with 25 knocks out a player who goes over it', async () => {
+    const code = await newRoomCode('hlh', { name: 'Host', config: { ...DEFAULT_CONFIG, maxHand: 25 } });
+    const client = await connect(code, 'hlh', { member: true });
+    await client.act('addBot');
+    await client.act('addBot');
+    await client.act('start');
+    expect((await client.waitState(playing)).meta.config.maxHand).toBe(25);
+    await editGame(code, (g) => {
+      const mine = g.drawPile.slice(0, 25);
+      return { ...g, drawPile: g.drawPile.slice(25), turnIndex: g.players.findIndex((p) => p.id === 'hlh'),
+        players: g.players.map((p) => (p.id === 'hlh' ? { ...p, hand: mine } : p)) };
+    });
+    expect(await client.act('move', { move: { type: 'draw', playerId: 'hlh' } })).toMatchObject({ ok: true });
+    expect((await readGame(code))!.players.find((p) => p.id === 'hlh')).toMatchObject({ status: 'out', knockedOut: true });
+  });
+});
+
+describe('swap response', () => {
+  const askedToSwap = async (host: string) => {
+    const code = await newRoomCode(host, { name: 'Host' });
+    const client = await connect(code, host, { member: true });
+    await client.act('addBot');
+    await client.act('start');
+    await client.waitState(playing);
+    await editGame(code, (g) => {
+      const bot = g.players.find((p) => p.isBot)!;
+      const card = (id: string, kind: 'shield' | 'number') => ({ id, kind, color: kind === 'shield' ? 'black' as const : 'red' as const, value: kind === 'shield' ? null : 1 });
+      return { ...g, phase: 'targetResponse', turnIndex: g.players.indexOf(bot), targetResponse: { kind: 'swap', actorId: bot.id, targetId: host },
+        players: g.players.map((p) => ({ ...p, hand: p.isBot ? [card('b1', 'number')] : [card('s1', 'shield'), card('m1', 'number')] })) };
+    });
+    return { code, client };
+  };
+
+  it('the target may block it', async () => {
+    const { code, client } = await askedToSwap('swh');
+    expect(await client.act('move', { move: { type: 'shield', playerId: 'swh' } })).toMatchObject({ ok: true });
+    const game = (await readGame(code))!;
+    expect(game.phase).toBe('playing');
+    expect(game.players.find((p) => p.id === 'swh')!.hand.map((c) => c.id)).toEqual(['m1']);
+  });
+
+  it('a target who runs out of time accepts it', async () => {
+    const { code } = await askedToSwap('swt');
+    await forceDue(code, 'turn');
+    const game = (await readGame(code))!;
+    expect(game.phase).toBe('playing');
+    expect(game.players.find((p) => p.id === 'swt')!.hand.map((c) => c.id)).toEqual(['b1']);
+  });
+});
+
 describe('time limit', () => {
   const timedRoom = async (host: string, timeLimitMin: number) => {
     const code = await newRoomCode(host, { name: 'Host', config: { ...DEFAULT_CONFIG, timeLimitMin } });

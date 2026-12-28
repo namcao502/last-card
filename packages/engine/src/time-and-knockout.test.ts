@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from './cards';
-import { DEFAULT_CONFIG, mergeConfig } from './config';
+import { DEFAULT_CONFIG, mergeConfig, ruleConfigSchema } from './config';
 import { applyMove, endOnTime, forfeit, seatPlayer, takeOverSeat } from './moves';
 import { activeId, WIN_TEXT, type GameState, type PlayerState } from './state';
 
@@ -39,6 +39,31 @@ describe('a knocked-out player stays out (RD20)', () => {
     expect(s.discardPile).toHaveLength(4);
     expect(s.discardPile.at(-1)?.id).toBe('top');
     expect(base.players).toHaveLength(3);
+  });
+});
+
+describe('hand limit (RD20)', () => {
+  const draws = (config: GameState['config'], held: number): GameState =>
+    applyMove(mk([hand('a', held), hand('b', 3), hand('c', 3)], { config, pending: { total: 4, topValue: 4, source: 'blackDraw' } }), { type: 'draw', playerId: 'p1' });
+
+  it('is 30 by default, 25 when the room asks for it, and nothing else', () => {
+    expect(DEFAULT_CONFIG.maxHand).toBe(30);
+    expect(mergeConfig({ maxHand: 25 }).maxHand).toBe(25);
+    for (const maxHand of [0, 24, 27, 31]) expect(ruleConfigSchema.safeParse({ ...DEFAULT_CONFIG, maxHand }).success).toBe(false);
+  });
+  it('25 keeps a player holding 25 and knocks out one holding 26', () => {
+    const config = mergeConfig({ maxHand: 25 });
+    expect(draws(config, 21).players[0]).toMatchObject({ status: 'active' });
+    expect(draws(config, 21).players[0].hand).toHaveLength(25);
+    expect(draws(config, 22).players[0]).toMatchObject({ status: 'out', knockedOut: true, hand: [] });
+    expect(draws(DEFAULT_CONFIG, 22).players[0].status).toBe('active');
+  });
+  it('a game stored before the option keeps the limit of 30', () => {
+    const old: Partial<GameState['config']> = { ...DEFAULT_CONFIG };
+    delete old.maxHand;
+    expect(ruleConfigSchema.parse(old).maxHand).toBe(30);
+    expect(draws(old as GameState['config'], 26).players[0].status).toBe('active');
+    expect(draws(old as GameState['config'], 27).players[0].status).toBe('out');
   });
 });
 

@@ -7,7 +7,7 @@ const ME = 'me';
 const seat = (id: string, name: string, status: 'active' | 'out' = 'active', isAudience = false) => ({ id, name, status, isAudience });
 const base = (over: Partial<NoticeSnapshot> = {}): NoticeSnapshot => ({
   phase: 'playing', paused: false, turnId: 'bob', pendingTotal: 0, pendingUntilColor: null,
-  duel: null, bombPending: [], turnBody: 'Đỏ HOẶC ĐEN',
+  duel: null, bombPending: [], swap: null, turnBody: 'Đỏ HOẶC ĐEN', handLimit: 30,
   seats: [seat(ME, 'Tai'), seat('bob', 'Bob'), seat('cy', 'Cy')],
   log: [], ...over,
 });
@@ -21,10 +21,16 @@ describe('noticeFor', () => {
     const n = noticeFor(base(), base({ seats: withMeOut() }), ME, vi);
     expect(n).toMatchObject({ tone: 'danger', title: 'Bạn bị loại rồi', persistent: true, assertive: true });
     expect(n?.body).toContain('quá 30 lá');
+    expect(noticeFor(base(), base({ seats: withMeOut(), handLimit: 25 }), ME, vi)?.body).toContain('quá 25 lá');
   });
   it('bombOnMe', () => {
     const n = noticeFor(base(), base({ phase: 'bombResponse', turnId: ME, bombPending: [ME, 'cy'] }), ME, vi);
     expect(n).toMatchObject({ tone: 'danger', title: 'Bom!' });
+  });
+  it('swapAskedOfMe_NotOfOthers', () => {
+    const ask = (targetId: string) => noticeFor(base(), base({ phase: 'targetResponse', turnId: targetId, swap: { actorId: 'bob', targetId } }), ME, vi);
+    expect(ask(ME)).toMatchObject({ kind: 'swapAsk', tone: 'danger', channel: 'none', title: 'Bob muốn đổi bài với bạn!' });
+    expect(ask('cy')).toBeNull();
   });
   it('duelAgainstMe', () => {
     const n = noticeFor(base(), base({ phase: 'duel', turnId: ME, duel: { challengerId: 'bob', opponentId: ME } }), ME, vi);
@@ -65,7 +71,7 @@ describe('noticeFor', () => {
   });
   it('otherEliminated', () => {
     const log = [entry(7, { kind: 'eliminate', actorId: 'cy', actorName: 'Cy' })];
-    expect(noticeFor(base(), base({ log }), ME, vi)).toMatchObject({ tone: 'info', title: 'Cy bị loại' });
+    expect(noticeFor(base(), base({ log }), ME, vi)).toMatchObject({ tone: 'info', title: 'Cy bị loại', body: 'Ôm quá 30 lá.' });
   });
   it('myTurnPlain', () => {
     const n = noticeFor(base(), base({ turnId: ME }), ME, vi);

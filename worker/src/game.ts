@@ -7,7 +7,7 @@ import type { Peek, PublicState, WorkerErrorCode } from '@last-card/protocol';
 import { ActionError } from './action-error';
 import type { GameClock, RoomStore } from './room-store';
 
-export const ACTIONABLE: ReadonlySet<string> = new Set(['playing', 'duel', 'bombResponse']);
+export const ACTIONABLE: ReadonlySet<string> = new Set(['playing', 'duel', 'bombResponse', 'targetResponse']);
 /** A player has this long to act before the safe default (draw) is applied for them. */
 export const TURN_MS = 30_000;
 export const BOT_DELAY_MS = 900;
@@ -30,7 +30,7 @@ export function publicState(game: GameState, turnDeadline: number | null, endsAt
   return {
     phase: v.phase, discardTop: v.discardTop, recycleCopies: v.recycleCopies, currentColor: v.currentColor,
     colorLocked: v.colorLocked, turnId: v.turnId, direction: v.direction, pending: v.pending, pendingUntil: v.pendingUntil,
-    duel: v.duel, bombResponse: v.bombResponse, goAgain: v.goAgain, drawnPlayable: v.drawnPlayable, drawCount: v.drawCount,
+    duel: v.duel, bombResponse: v.bombResponse, targetResponse: v.targetResponse, goAgain: v.goAgain, drawnPlayable: v.drawnPlayable, drawCount: v.drawCount,
     cardsLeft: v.cardsLeft, passesLeft: v.passesLeft,
     winnerId: v.winnerId, log: v.log.slice(-PROJECTED_LOG), turnDeadline, gameEndsAt: endsAt, rev: game.eventSeq,
   };

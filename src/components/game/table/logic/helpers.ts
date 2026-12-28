@@ -3,7 +3,7 @@ import type { PublicState } from '@/lib/hooks/useRoom';
 import { CARD_COLORS } from '@/lib/constants';
 import type { PileEntry } from '../Tray';
 
-export const ACTIONABLE_PHASES = ['playing', 'duel', 'bombResponse'];
+export const ACTIONABLE_PHASES = ['playing', 'duel', 'bombResponse', 'targetResponse'];
 export const DISCARD_PILE_MAX = 10;   // how many recently-played cards to keep fanned on the board
 
 /** A play awaiting extra input (color / target / gift / minus discards). `effective` is the card
@@ -29,7 +29,7 @@ export function compareHand(a: Card, b: Card): number {
 /** Whether a single card is a legal lead/response given the current public state. */
 export function isCardPlayable(c: Card, pub: PublicState, drawnPlayableCardId: string | null): boolean {
   if (drawnPlayableCardId) return c.id === drawnPlayableCardId; // after a draw, only the drawn card may be played
-  if (pub.phase === 'bombResponse') return CARD_TRAITS[c.kind].ownMove;
+  if (pub.phase === 'bombResponse' || pub.phase === 'targetResponse') return CARD_TRAITS[c.kind].ownMove;
   if (pub.pendingUntil) return c.kind === 'drawUntilColor' || c.kind === 'recycle'; // bounce a draw-until-color threat
   if (pub.pending) {
     if (c.kind === 'recycle') return canRecycleOnStack(pub.pending, pub.recycleCopies); // copies the stack card on top

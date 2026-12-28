@@ -17,6 +17,7 @@ export const clone = (s: GameState): GameState => ({
   drawnPlayable: s.drawnPlayable ? { ...s.drawnPlayable } : null,
   duel: s.duel ? { ...s.duel } : null,
   bombResponse: s.bombResponse ? { ...s.bombResponse, pending: [...s.bombResponse.pending] } : null,
+  targetResponse: s.targetResponse ? { ...s.targetResponse } : null,
   log: [...s.log],
 });
 
@@ -73,7 +74,7 @@ function checkEnd(s: GameState): GameState {
 
 /** RD23: with nothing left to draw, a full round of passes ends the game; the fewest cards win. */
 function countEmptyPass(before: GameState, s: GameState, passed: boolean): GameState {
-  if (s.phase === 'gameOver' || before.phase === 'bombResponse') return s; // a bomb response is not a turn
+  if (s.phase === 'gameOver' || before.phase === 'bombResponse' || before.phase === 'targetResponse') return s; // a response is not a turn
   if (!passed || cardsLeft(before) !== 0) return { ...s, emptyPasses: 0 };
   const emptyPasses = (before.emptyPasses ?? 0) + 1;
   return emptyPasses < activePlayers(s).length ? { ...s, emptyPasses } : endOnFewestCards(s, WIN_TEXT.deckOut);
@@ -91,11 +92,11 @@ function endOnFewestCards(s: GameState, text: string): GameState {
   return s;
 }
 
-/** RD24: time is up. Whatever is owed (stack, threat, bomb) is paid first, then the fewest cards win. */
+/** RD24: time is up. Whatever is owed (stack, threat, bomb, swap) is paid first, then the fewest cards win. */
 export function endOnTime(state: GameState): GameState {
   if (state.phase === 'gameOver') return state;
   let s = clone(state);
-  while (s.phase !== 'gameOver' && (s.pending || s.pendingUntil || s.phase === 'bombResponse')) s = resolveSkip(s);
+  while (s.phase !== 'gameOver' && (s.pending || s.pendingUntil || s.phase === 'bombResponse' || s.phase === 'targetResponse')) s = resolveSkip(s);
   return s.phase === 'gameOver' ? s : endOnFewestCards(s, WIN_TEXT.timeUp);
 }
 
@@ -106,6 +107,7 @@ export function applyMove(state: GameState, move: Move): GameState {
 function resolveMove(state: GameState, move: Move): GameState {
   const s = clone(state);
   if (s.phase === 'bombResponse') return resolveBombResponse(s, move); // each hit player responds in turn
+  if (s.phase === 'targetResponse') return resolveTargetResponse(s, move);
   switch (move.type) {
     case 'draw': return resolveDraw(s);
     case 'shield': return resolveShield(s);
@@ -328,6 +330,30 @@ function resolveBombResponse(s: GameState, move: Move): GameState {
   return br.pending.length > 0 ? s : finishBomb(s);
 }
 
+/** RD25: the target blocks a targeted card with a shield / counter, or accepts it. */
+function resolveTargetResponse(s: GameState, move: Move): GameState {
+  const { actorId, targetId } = s.targetResponse!;
+  const actor = s.players.find(p => p.id === actorId)!;
+  const target = s.players.find(p => p.id === targetId)!;
+  if (move.type === 'shield' || move.type === 'counter') {
+    discardKind(s, target, move.type);
+    pushLog(s, { actorId: target.id, actorName: target.name, kind: move.type, text: `${move.type === 'shield' ? 'shielded' : 'countered'} the swap` });
+  } else {                                                  // any other move (draw) = accept
+    [actor.hand, target.hand] = [target.hand, actor.hand];
+    logDetail(s, actor, `swapped hands with ${target.name}`, { targetId: target.id });
+  }
+  return endTargetResponse(s);
+}
+
+/** Back to normal play, from the player after whoever played the targeted card. */
+function endTargetResponse(s: GameState): GameState {
+  s.phase = 'playing';
+  s.turnIndex = s.players.findIndex(p => p.id === s.targetResponse!.actorId);
+  s.targetResponse = null;
+  advance(s, 1);
+  return checkEnd(s);
+}
+
 function finishBomb(s: GameState): GameState {
   const br = s.bombResponse!;
   const bomber = s.players.find(p => p.id === br.bomberId)!;
@@ -384,7 +410,7 @@ function applyRecycle(s: GameState, move: Extract<Move, { type: 'play' }>): void
 /**
  * Advance past the player on turn WITHOUT a normal draw (disconnect "pass").
  * Forced situations still auto-resolve with the safe default so the state stays
- * valid: a pending draw stack is absorbed, a bomb response is accepted, and a
+ * valid: a pending draw stack is absorbed, a bomb or swap response is accepted, and a
  * duel is exited. A plain turn is simply skipped with no penalty.
  */
 export function skipTurn(state: GameState): GameState {
@@ -395,6 +421,8 @@ function resolveSkip(state: GameState): GameState {
   const s = clone(state);
   if (s.phase === 'bombResponse' && s.bombResponse)
     return resolveBombResponse(s, { type: 'draw', playerId: s.bombResponse.pending[0] });
+  if (s.phase === 'targetResponse' && s.targetResponse)
+    return resolveTargetResponse(s, { type: 'draw', playerId: s.targetResponse.targetId });
   if (s.pendingUntil) return resolveDrawUntil(s);    // accept a draw-until-color threat
   if (s.pending) return resolveDraw(s);              // absorb the forced stack (ends a duel if mid-duel)
   if (s.phase === 'duel') return endDuel(s, s.duel!.activeId); // no stack: just exit the duel
@@ -420,6 +448,8 @@ export function forfeit(state: GameState, playerId: string): GameState {
     s.bombResponse.pending = s.bombResponse.pending.filter(id => id !== playerId);
     return s.bombResponse.pending.length > 0 ? checkEnd(s) : finishBomb(s);
   }
+  if (s.phase === 'targetResponse' && s.targetResponse)  // either side gone: the swap is off
+    return [s.targetResponse.actorId, s.targetResponse.targetId].includes(playerId) ? endTargetResponse(s) : checkEnd(s);
   if (s.phase === 'duel' && s.duel && (s.duel.challengerId === playerId || s.duel.opponentId === playerId))
     return endDuel(s, playerId);                      // a duelist left -> back to normal play
   if (s.players[s.turnIndex]?.id === playerId) {      // it was their normal turn
@@ -477,6 +507,7 @@ export function takeOverSeat(state: GameState, botId: string, seed: PlayerSeed):
   s.players = s.players.map((p) => (p.id === botId ? { ...p, id: seed.id, name: seed.name, isBot: false, connected: true } : p));
   if (s.duel) s.duel = { challengerId: swap(s.duel.challengerId), opponentId: swap(s.duel.opponentId), activeId: swap(s.duel.activeId) };
   if (s.bombResponse) s.bombResponse = { ...s.bombResponse, bomberId: swap(s.bombResponse.bomberId), pending: s.bombResponse.pending.map(swap) };
+  if (s.targetResponse) s.targetResponse = { ...s.targetResponse, actorId: swap(s.targetResponse.actorId), targetId: swap(s.targetResponse.targetId) };
   if (s.drawnPlayable) s.drawnPlayable = { ...s.drawnPlayable, playerId: swap(s.drawnPlayable.playerId) };
   if (s.winnerId !== null) s.winnerId = swap(s.winnerId);
   // Old lines keep the bot's name; ids follow the seat so the UI groups them with the new owner.

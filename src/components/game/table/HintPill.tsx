@@ -14,7 +14,7 @@ import { hintKey, type Hint } from './logic/hint';
 
 interface HintPillProps {
   hint: Hint;
-  /** Ready-made text for the duel / bomb hints (they name seats, so the caller builds it). */
+  /** Ready-made text for the duel / swap hints (they name seats, so the caller builds it). */
   message: string;
   avatar: { id: string; name: string; photoUrl?: string } | null;
   /** Turn deadline while it is my actionable turn, else null (no pie). */
@@ -62,6 +62,7 @@ export function hintText(hint: Hint, message: string, t: Dict): string {
       return `${h.stackHit(hint.total)} ${hint.blackOnly ? h.stackBlockBlack : h.stackBlock} +${hint.minValue} ${h.stackOrDraw(hint.total)}`;
     case 'until': return `${h.drawUntil} ${t.colors[hint.color]} ${h.untilDodge}`;
     case 'bomb': return `${h.bomb} ${h.bombOptions}`;
+    case 'swap':
     case 'duel': return message;
     case 'pickColor': return t.game.chooseColor;
     case 'waiting': return h.waiting(hint.who.name);
@@ -76,6 +77,7 @@ function toneOf(hint: Hint): Tone {
   switch (hint.kind) {
     case 'stack':
     case 'bomb':
+    case 'swap':
     case 'until': return 'red';
     case 'waiting': return 'dim';
     case 'info': return 'ink';
@@ -118,6 +120,7 @@ function HintBody({ hint, message }: { hint: Hint; message: string }) {
       return <><span>{h.drawUntil}</span><Chip color={hint.color} /><Small>{h.untilDodge}</Small></>;
     case 'bomb':
       return <><span>{h.bomb}</span><Small>·</Small><span>{h.bombOptions}</span></>;
+    case 'swap':
     case 'duel':
       return <span className="text-base sm:text-xl">{message}</span>;
     case 'waiting':

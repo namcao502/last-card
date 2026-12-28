@@ -81,8 +81,7 @@ Mirrors `isPlayable` (rules.ts); the first card of a play is tested against the 
 ## State model
 
 ```ts
-export type GamePhase = 'playing' | 'duel' | 'bombResponse' | 'gameOver';  // single round; no 'roundEnd'
-export const MAX_HAND = 30;       // hand.length > 30 -> eliminated (RD20)
+export type GamePhase = 'playing' | 'duel' | 'bombResponse' | 'targetResponse' | 'gameOver';  // single round; no 'roundEnd'
 
 export interface PendingDraw {
   total: number;                 // accumulated cards the resolver must draw
@@ -101,9 +100,10 @@ export interface BombResponse {
   bomberDraw: number;        // accumulated cards the bomber draws (4 per counter)
   endColor: CardColor;       // color the bomber chose, applied after resolution
 }
+export interface TargetResponse { kind: 'swap'; actorId: string; targetId: string } // RD25
 export interface PlayerState {
   id: string; name: string; isBot: boolean; connected: boolean;
-  status: 'active' | 'out';      // 'out' = eliminated (hand exceeded MAX_HAND), now audience
+  status: 'active' | 'out';      // 'out' = eliminated (hand exceeded maxHand), now audience
   hand: Card[];                  // no per-player score: win is fixed (empty hand / last standing)
 }
 
@@ -134,6 +134,7 @@ export interface GameState {
   pendingUntil: PendingUntil | null; // a draw-until-color threat the player on turn must answer (RD17)
   duel: DuelState | null;        // non-null only in phase 'duel'
   bombResponse: BombResponse | null; // non-null only in phase 'bombResponse'
+  targetResponse?: TargetResponse | null; // non-null only in phase 'targetResponse'
   goAgain: boolean;              // true after playAgain: same player continues, color-restricted
   drawnPlayable: { playerId: string; cardId: string } | null; // just-drawn playable card: play it or draw again to keep (RD21)
   winnerId: string | null;
@@ -247,7 +248,7 @@ sets `chosenColor`; any other copied card is rejected (`recycleStackCopy`). Not 
 `targetId`'s hand to the peeker only; it is never part of the broadcast state. Illegal while a `pending`
 stack exists (`stackPlayOnly`). Turn passes.
 
-**RD16 - swap / steal / gift.** `swap` exchanges full hands with `targetId`. `steal` takes one
+**RD16 - swap / steal / gift.** `swap` exchanges full hands with `targetId`, once the target has answered (RD25). `steal` takes one
 server-chosen random card from `targetId`. `gift` moves `giftCardId` from the caller to `targetId`.
 All pass the turn after resolving; illegal while a `pending` stack exists (`stackPlayOnly`: only a draw,
 x2 or /2 is allowed on a stack). A gift cannot be the play that empties your hand (`cannotFinishGift`). A steal (direct or recycled) may not
@@ -270,8 +271,8 @@ and the final card played is black (colorless/special). Players cannot win on a 
 must shed black cards earlier or keep them covered by colored cards. For multi-card sets, the rule
 applies to the last card of the set. (Implemented in `isMoveLegal`, not as a silent no-op.)
 
-**RD20 - Overload elimination -> audience.** Whenever a player's hand exceeds 30 cards
-(`hand.length > 30`, i.e. 31+) after drawing, that player is immediately set to `status:'out'` and
+**RD20 - Overload elimination -> audience.** Whenever a player's hand exceeds `RuleConfig.maxHand`
+(30 by default, or 25; read it with `maxHandOf`) after drawing, that player is immediately set to `status:'out'` and
 removed from the turn rotation, becoming an audience member. Rules:
 - Eliminated players are **skipped** by turn advancement and the duel pointer.
 - They **cannot be targeted** by duel / eye / swap / steal / gift, and are not hit by the bomb.
@@ -282,7 +283,7 @@ removed from the turn rotation, becoming an audience member. Rules:
   A player who only left or lost connection may still come back.
 - The game ends (`gameOver`) when only **one active player remains** (that player wins), in addition to
   the normal firstToEmpty win.
-- The check runs after every draw resolution (a single +14 stack can push a hand past 30). `MAX_HAND = 30`.
+- The check runs after every draw resolution (a single +14 stack can push a hand past the limit).
 
 **RD23 - Deck out.** With nothing left to draw (`cardsLeft(state) === 0`: empty draw pile, one discard), a draw or a
 skipped turn counts as a pass (`emptyPasses`). Any play, or any card drawn, resets it. When the passes reach the number
@@ -293,6 +294,13 @@ Views carry `cardsLeft` and `passesLeft` for the warning.
 it while paused, and calls `endOnTime` when it runs out: a pending stack, draw-until-color threat or bomb is paid first
 (stalling does not dodge it), then the fewest cards win with the RD23 tie-breaks. `PublicState.gameEndsAt` carries the
 end time to the clients. Practice games have no limit.
+
+**RD25 - Blocking a swap.** A swap (direct or recycled) enters `phase:'targetResponse'` with
+`targetResponse = { kind: 'swap', actorId, targetId }` and nothing moves until the target answers: `shield` or `counter`
+cancels it (the card is spent; both do the same here), `draw` accepts and trades the hands without drawing. Like a bomb
+response, a last card may not block (`lastCardShield`), the normal turn deadline applies, and a timeout, a skip or the end
+of the clock accepts. If either side leaves, the swap is off. Play resumes from the player after the swapper. `kind` is
+there so another targeted card can use the same answer: add it to `TargetResponse` and to `resolveTargetResponse`.
 
 **RD21 - Draw-then-play.** A plain `draw` with **no** pending stack draws one card; if that card is
 immediately playable, the turn stays open (`drawnPlayable` is set) and the player may either play **that
@@ -335,7 +343,8 @@ core, not toggles). Default deck counts (`DEFAULT_DECK`, total 180; tunable; val
 | | | | drawUntilColor / shield / counter | 3 / 4 / 4 |
 
 Configurable settings (`ruleConfigSchema`): `version` (literal 1), `startingHandSize` (1-15, default 7),
-`maxPlayers` (2-10, default 6), and the `deck` counts. The win condition is **fixed** (empty your hand,
+`maxPlayers` (2-10, default 6), `colors` (4 or 5), `timeLimitMin` (RD24), `maxHand` (25 or 30, default 30; RD20),
+and the `deck` counts. The win condition is **fixed** (empty your hand,
 or be the last player standing) - there is no points-target toggle. `mergeConfig` validates the result,
 including that the deck is large enough to deal every player (`startingHandSize * maxPlayers + 1 <= deckTotal`).
 

@@ -21,6 +21,9 @@ export function deckTotal(d: DeckCounts, colorCount: number = COLORS.length): nu
   return colored + black;
 }
 
+/** RD20: also the limit of games stored before `maxHand` was an option. */
+const DEFAULT_MAX_HAND = 30;
+
 // Win condition is fixed: empty your hand (or be the last player standing).
 export const ruleConfigSchema = z.object({
   version: z.literal(1),
@@ -31,6 +34,8 @@ export const ruleConfigSchema = z.object({
   colors: z.number().int().min(4).max(5).default(4),
   /** Game length in minutes, 0 = no limit (RD24). The server runs the clock. */
   timeLimitMin: z.number().int().min(0).max(60).default(0),
+  /** Holding more cards than this knocks a player out (RD20): 30, or 25 for shorter games. */
+  maxHand: z.union([z.literal(25), z.literal(30)]).default(DEFAULT_MAX_HAND),
 }).refine(
   (c) => c.startingHandSize * c.maxPlayers + 1 <= deckTotal(c.deck, c.colors),
   { message: 'startingHandSize x maxPlayers must leave room in the deck', path: ['startingHandSize'] },
@@ -45,12 +50,16 @@ export const DEFAULT_CONFIG: RuleConfig = {
   deck: DEFAULT_DECK,
   colors: 4,
   timeLimitMin: 0,
+  maxHand: DEFAULT_MAX_HAND,
 };
 
 /** The colours in a game's deck. `colors` is missing on configs stored before the option (= 4). */
 export function colorsOf(config: { colors?: number }): readonly PlayColor[] {
   return config.colors === 5 ? [...COLORS, FIFTH_COLOR] : COLORS;
 }
+
+/** The hand limit of a game. `maxHand` is missing on configs stored before the option (= 30). */
+export const maxHandOf = (config: { maxHand?: number }): number => config.maxHand ?? DEFAULT_MAX_HAND;
 
 type ConfigPatch = Partial<Omit<RuleConfig, 'deck'>> & { deck?: Partial<DeckCounts> };
 
@@ -64,6 +73,7 @@ export function mergeConfig(patch: ConfigPatch): RuleConfig {
     deck: { ...d.deck, ...patch.deck },
     colors: patch.colors ?? d.colors,
     timeLimitMin: patch.timeLimitMin ?? d.timeLimitMin,
+    maxHand: patch.maxHand ?? d.maxHand,
   };
   return ruleConfigSchema.parse(merged);
 }

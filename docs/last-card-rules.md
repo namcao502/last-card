@@ -265,6 +265,9 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
 ### 🔄 Swap hand
 
 - Choose an opponent and **exchange your whole hand** with theirs.
+- They get to answer first: a **Shield or Counter** blocks the swap (that card is spent and nobody's hand moves),
+  otherwise they accept it. A player down to their **last card** cannot block.
+- Either way, play goes on from the player after you. A recycled Swap can be blocked too.
 
 ### 🥷 Steal
 
@@ -297,14 +300,14 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
 
 ### 🛡 Shield
 
-- Only playable against an active draw stack (including a Bomb).
+- Only playable against an active draw stack, a Bomb, or a Swap aimed at you (it blocks the swap, Section 9).
 - Passes the **entire stack (same total) to the next player**.
 - Shield is black, so the stack becomes **black-only**: only black +draws may continue it.
 - Cannot be your last card.
 
 ### 🌀 Counter
 
-- Only playable against an active draw stack (including a Bomb).
+- Only playable against an active draw stack, a Bomb, or a Swap aimed at you (it blocks the swap, Section 9).
 - **Bounces the entire stack back to the previous player.**
 - Counter is black, so the stack becomes **black-only**: only black +draws may continue it.
 - Cannot be your last card.
@@ -319,7 +322,7 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
   Draw-until-color, Eye / Swap / Steal, Shield, Counter, and Gift. A Gift also sheds the gifted card, so
   it cannot be your second-to-last card either, and a recycled minus cannot dump your hand to zero. End
   the game on a **colored** card (number, colored +draw, Play again, Skip, or Minus).
-- **Hand overload.** If your hand ever grows past **30 cards** (from drawing a stack, Steal, Gift, Bomb,
+- **Hand overload.** If your hand ever grows past the room's limit, **30 cards** by default or 25 if the host picks it (from drawing a stack, Steal, Gift, Bomb,
   or Draw-until-color), you are **eliminated** and become a spectator until the next game. Your whole hand goes
   under the discard pile and comes back into play with the next reshuffle.
 
@@ -331,8 +334,8 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
   legal card or draw instead.
 - **Running out of draw cards.** When the draw pile is empty, all discarded cards except the one on top
   are shuffled back into a new draw pile.
-- **Time limit (optional).** The host can set a time limit for the room. When time is up, any draw stack, threat or bomb
-  still open is paid, then the player with the **fewest cards** wins (then the lowest points:
+- **Time limit (optional).** The host can set a time limit for the room. When time is up, any draw stack, threat, bomb or swap
+  still open is settled, then the player with the **fewest cards** wins (then the lowest points:
   number, draw and reverse cards count their number; Play again, Skip, Minus, x2, /2, Shield and Counter 20; the rest 50).
 - **No cards left at all.** When every card is in a hand except the top discard, drawing does nothing: it is a
   pass. If everyone passes in a row (one full round without a card played), the game ends and the **fewest cards**
@@ -340,7 +343,7 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
   fewer are left, and counts the remaining passes once there are none.
 - **Turn timer and disconnects.** Each turn has a time limit (about **30 seconds**). If you run out of
   time or disconnect, the server plays the safe default for you: absorb a pending draw stack, take a
-  draw-until-color threat, accept a bomb, or otherwise pass the turn with no penalty. A player who stays
+  draw-until-color threat, accept a bomb or a swap, or otherwise pass the turn with no penalty. A player who stays
   disconnected past a **30-second** grace period becomes a spectator; reconnecting in time restores you.
 - **No playable card.** If it is your turn and nothing in your hand is legal, the game draws for you
   automatically (you do not have to hunt for the draw button).
@@ -352,7 +355,7 @@ Black cards can be played on any color. The draw / x2 / /2 cards are covered in 
 Legality depends on **which context you are in**:
 
 - **Normal turn** - no active draw stack, color not locked (Section 5).
-- **Responding** - an active +draw stack, a Bomb, or a Draw-until-color threat (Sections 7, 9, 10).
+- **Responding** - an active +draw stack, a Bomb, a Swap aimed at you, or a Draw-until-color threat (Sections 7, 9, 10).
 
 A card that is legal in one context is often illegal in the other (e.g. Eye plays on a +2 that is just
 the top discard, but **not** on a +2 that is a live stack aimed at you).
@@ -377,7 +380,7 @@ the top discard, but **not** on a +2 that is a live stack aimed at you).
 | Eye / Swap / Steal / Gift | any top | keeps color | ❌ (Gift also not 2nd-to-last) |
 | Draw-until-color | any top | **picks** color; aims the threat | ❌ |
 | x2 / /2 | **never a normal lead** - stack response only | - | ❌ |
-| Shield / Counter | **never a normal lead** - stack/bomb response only | - | ❌ |
+| Shield / Counter | **never a normal lead** - stack/bomb/swap response only | - | ❌ |
 
 ### 13.2 Responding - what can answer each live threat
 
@@ -386,6 +389,7 @@ the top discard, but **not** on a +2 that is a live stack aimed at you).
 | **+draw stack, top is colored** | Draw all · stack a +draw (colored **or** black, value ≥ top) · Reverse +draw (flips direction) · x2 · /2 · Shield · Counter · Recycle (copies the stack card on top) |
 | **+draw stack, top is black / reverse / duel** | Draw all · stack a **black** +draw or Reverse (value ≥ top) · x2 · /2 · Shield · Counter · Recycle (copies the stack card on top) · (a **colored** +draw is **not** allowed) |
 | **Bomb (++4)** | Accept (draw 4) · Shield · Counter — *not* with your last card |
+| **Swap aimed at you** | Accept (hands are exchanged) · Shield · Counter — *not* with your last card |
 | **Draw-until-color** | Play Draw-until-color · Recycle · or take it (draw until the chosen color, then skipped) |
 
 Reminders: a stacked +draw must be **≥ the current top value**; once a **black** +draw (incl. Reverse)

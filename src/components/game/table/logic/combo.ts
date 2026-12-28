@@ -16,12 +16,15 @@ export type SetLegality = { ok: true } | { ok: false; reason: ComboProblem };
 
 const isColoredNumber = (c: Card): boolean => c.kind === 'number' && c.color !== 'black' && c.value !== null;
 
-/** Only a plain turn (no stack, draw-until threat, bomb response or just-drawn card) allows pairs and runs. */
+/** Answering a bomb or a swap: only a shield, a counter or accepting. */
+const isResponse = (ctx: ComboContext): boolean => ctx.pub.phase === 'bombResponse' || ctx.pub.phase === 'targetResponse';
+
+/** Only a plain turn (no stack, draw-until threat, bomb / swap response or just-drawn card) allows pairs and runs. */
 const allowsNumberCombos = (ctx: ComboContext): boolean =>
-  ctx.drawnPlayableCardId === null && ctx.pub.phase !== 'bombResponse' && !ctx.pub.pendingUntil && !ctx.pub.pending;
+  ctx.drawnPlayableCardId === null && !isResponse(ctx) && !ctx.pub.pendingUntil && !ctx.pub.pending;
 
 const allowsX2 = (ctx: ComboContext): boolean =>
-  ctx.drawnPlayableCardId === null && ctx.pub.phase !== 'bombResponse' && !ctx.pub.pendingUntil && !!ctx.pub.pending;
+  ctx.drawnPlayableCardId === null && !isResponse(ctx) && !ctx.pub.pendingUntil && !!ctx.pub.pending;
 
 /** Mirrors the engine's lead checks for a pair / run on a normal turn. */
 function canLead(c: Card, ctx: ComboContext): boolean {
@@ -37,7 +40,7 @@ export function setLegality(cards: Card[], ctx: ComboContext): SetLegality {
   const c = res.combo;
   if (c.kind === 'single') return { ok: true };
   if (ctx.handSize === c.cards.length && isBlack(c.finalTop)) return { ok: false, reason: 'cannotFinishBlack' };
-  if (ctx.drawnPlayableCardId !== null || ctx.pub.phase === 'bombResponse' || ctx.pub.pendingUntil)
+  if (ctx.drawnPlayableCardId !== null || isResponse(ctx) || ctx.pub.pendingUntil)
     return { ok: false, reason: 'noCombos' };
   if (ctx.pub.pending) {
     if (!c.isX2) return { ok: false, reason: 'stackOnlyX2' };

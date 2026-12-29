@@ -39,4 +39,6 @@ Renaming or deleting a DO class needs a new migration entry; never edit an appli
 - Sign in, create a room, add a bot, start: the bot should move within a second.
 - Chat reports: Workers Logs, filter on `event = chat_report`.
 - Free-plan limits to watch (Workers Free): 100,000 Worker requests/day and 100,000 Durable Object
-  requests/day (WebSocket messages count), 5 GB Durable Object storage.
+  requests/day (WebSocket messages count), 5 GB Durable Object storage, and 100,000 storage rows written/day.
+  The rows run out first: a move writes about 7 (measured locally), so expect roughly 80 four-player games a day.
+  Past the limit every write fails, in every room, until 00:00 UTC.

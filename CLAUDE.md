@@ -75,6 +75,8 @@ bundle them directly; there is no build step for either package.
   A chosen badge (`player_badge`) shows on seats and the leaderboard; `CARD_BACK_REWARDS` ties card backs to unlocks.
 - `room.ts` `RoomDO` (one per room code): all room records in SQLite-backed KV (`room-store.ts`), presence =
   open hibernatable WebSockets. One DO serializes every action, so there are no transactions to retry.
+  Every storage write is a billed row and `DirectoryDO` is shared by all rooms: write only what changed, and call the
+  directory only when the lobby entry differs from `lobbySent` (`write-budget.test.ts` pins the cost of a move).
 - `room-actions.ts`: the action table (join, leave, start, move, pause, resume, chat, report, setChatMuted,
   updateRoomSettings, ...). A join into a full room takes over a bot seat (engine `takeOverSeat`); `meta.lateJoin`
   false refuses players mid-game.

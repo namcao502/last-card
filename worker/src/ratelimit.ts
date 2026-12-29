@@ -35,6 +35,8 @@ export function consumeRate(sql: SqlStorage, uid: string, key: RateLimitKey, now
     'SELECT start, count FROM rate_limit WHERE uid = ? AND key = ?', uid, key).toArray();
   const next = nextWindow(rows.length !== 0 ? rows[0] : null, now, limitFor(key));
   if (next === null) return false;
-  sql.exec('INSERT OR REPLACE INTO rate_limit (uid, key, start, count) VALUES (?, ?, ?, ?)', uid, key, next.start, next.count);
+  // An upsert, not INSERT OR REPLACE: replacing also rewrites the primary-key index, a second billed row on every move.
+  sql.exec(`INSERT INTO rate_limit (uid, key, start, count) VALUES (?, ?, ?, ?)
+    ON CONFLICT(uid, key) DO UPDATE SET start = excluded.start, count = excluded.count`, uid, key, next.start, next.count);
   return true;
 }

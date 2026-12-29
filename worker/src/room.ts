@@ -12,7 +12,7 @@ import { botStep, gameEndsAt, offlineStep, planTurn, publicState, timeoutStep, t
 import { isAbandoned, nextIdleCheck, ROOM_IDLE_MS } from './lifecycle';
 import { consumeRate, RATE_LIMIT_TABLE_SQL } from './ratelimit';
 import { ACTION_RATE_KEYS, ActionError, NO_LOOK, runAction, withSeatLook, type ActionResult, type SeatLook } from './room-actions';
-import { RoomStore, type DueTimes, type SeatRecord } from './room-store';
+import { NOT_LISTED, RoomStore, type DueTimes, type RoomRecord, type SeatRecord } from './room-store';
 import { countedHumans, gameResults } from './stats';
 
 export type { RoomRecord, SeatRecord, ParticipantRecord } from './room-store';
@@ -63,26 +63,43 @@ export class RoomDO extends DurableObject<Env> {
     return true;
   }
 
-  /** Mirror of syncLobby: listed while public with a human player and not finished, otherwise removed. */
-  private async syncLobby(): Promise<void> {
-    const directory = this.env.DIRECTORY.getByName(DIRECTORY_NAME);
-    const meta = this.store.meta();
+  /** The room's public lobby entry, or null while it is not listed: private, finished, or without a human player. */
+  private lobbyEntry(meta: RoomRecord): LobbyRoom | null {
     const seatMap = this.store.seats();
     const seats = Object.values(seatMap);
     const players = seats.filter((s) => !s.isAudience).length;
     const hasHuman = seats.some((s) => !s.isBot);
-    if (!meta || !meta.isPublic || players === 0 || !hasHuman || meta.phase === 'gameOver') {
-      if (meta) await directory.removeLobby(meta.code);
-      return;
-    }
-    const entry: LobbyRoom = {
+    if (!meta.isPublic || players === 0 || !hasHuman || meta.phase === 'gameOver') return null;
+    return {
       code: meta.code, hostId: meta.hostId, hostName: seatMap[meta.hostId]?.name ?? 'Host', players,
       maxPlayers: meta.maxPlayers, phase: meta.phase, createdAt: meta.createdAt,
       deckTotal: deckTotal(meta.config.deck, meta.config.colors), startingHandSize: meta.config.startingHandSize,
       colors: colorsOf(meta.config).length,
       bots: seats.filter((s) => s.isBot && !s.isAudience && s.status === 'active').length, lateJoin: meta.lateJoin !== false,
     };
-    await directory.upsertLobby(entry);
+  }
+
+  /**
+   * Tell the directory when the room's lobby entry changed. Every room shares that one object and most moves change
+   * nothing in the entry, so the last one sent is kept. A failure is logged and sent again at the next change of the
+   * room: the list being behind must not keep the players from their new state.
+   */
+  private async syncLobby(): Promise<void> {
+    const meta = this.store.meta();
+    if (!meta) return;
+    const entry = this.lobbyEntry(meta);
+    const sent = entry ? JSON.stringify(entry) : NOT_LISTED;
+    if (this.store.lobbySent() === sent) return;
+    // Before the call, not after: a change handled while it is in flight compares with this entry.
+    this.store.putLobbySent(sent);
+    const directory = this.env.DIRECTORY.getByName(DIRECTORY_NAME);
+    try {
+      if (entry) await directory.upsertLobby(entry);
+      else await directory.removeLobby(meta.code);
+    } catch (err) {
+      console.error('Lobby sync failed', err);
+      if (this.store.lobbySent() === sent) this.store.putLobbySent(undefined);
+    }
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -281,13 +298,14 @@ export class RoomDO extends DurableObject<Env> {
       // Re-read each time: an earlier handler may have re-planned the turn timers.
       const at = this.store.due()[purpose];
       if (at === undefined || at > now || !this.store.meta()) continue;
-      await this.setDue(purpose, null);
+      // reapIfIdle and changed() re-plan the timer that fired; only a timer that did nothing is cleared here.
       if (purpose === 'idle') await this.reapIfIdle(now);
       else if (this.driveTurn(purpose, now)) await this.changed();
+      else await this.setDue(purpose, null);
     }
-    // The runtime drops the alarm once it fires, even when it fired early: re-arm for what is left.
+    // The runtime drops the alarm once it fires, even when it fired early: re-arm for what is left, unless a step did.
     const remaining = Object.values(this.store.due());
-    if (this.store.meta() && remaining.length !== 0) await this.ctx.storage.setAlarm(Math.min(...remaining));
+    if (this.store.meta() && remaining.length !== 0 && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Math.min(...remaining));
   }
 
   /** One timer-driven step; true when the game changed. Paused or finished games are left alone by the steps. */

@@ -33,7 +33,11 @@ export const ROOM_KEYS = {
   gameClock: 'gameClock',
   gameTally: 'gameTally',
   gameUnlocks: 'gameUnlocks',
+  lobbySent: 'lobbySent',
 } as const;
+
+/** `lobbySent` of a room the directory was told to take off the list. */
+export const NOT_LISTED = '';
 
 export class RoomStore {
   // Set by every game write; the RoomDO re-plans turn timers when it finds it set.
@@ -85,11 +89,17 @@ export class RoomStore {
   gameUnlocks(): GameUnlocks | undefined { return this.kv.get<GameUnlocks>(ROOM_KEYS.gameUnlocks); }
   /** Add unlocks of the game with this seed; dropped when that game is gone (new game, room deleted) meanwhile. */
   addGameUnlocks(seed: string, added: Record<string, AchievementId[]>): void {
-    if (this.game()?.seed !== seed) return;
+    if (Object.keys(added).length === 0 || this.game()?.seed !== seed) return;
     const stored = this.gameUnlocks();
     const before = stored?.seed === seed ? stored.byUid : {};
     const byUid = Object.fromEntries(Object.entries(added).map(([uid, ids]) => [uid, [...(before[uid] ?? []), ...ids]]));
     this.kv.put(ROOM_KEYS.gameUnlocks, { seed, byUid: { ...before, ...byUid } } satisfies GameUnlocks);
+  }
+  /** The lobby entry (JSON) the directory was last told, NOT_LISTED, or undefined when it has to be told again. */
+  lobbySent(): string | undefined { return this.kv.get<string>(ROOM_KEYS.lobbySent); }
+  putLobbySent(sent: string | undefined): void {
+    if (sent === undefined) this.kv.delete(ROOM_KEYS.lobbySent);
+    else this.kv.put(ROOM_KEYS.lobbySent, sent);
   }
   due(): DueTimes { return this.kv.get<DueTimes>(ROOM_KEYS.due) ?? {}; }
 
@@ -120,7 +130,7 @@ export class RoomStore {
     }));
     this.putSeats(projected);
     const meta = this.meta();
-    if (meta) this.putMeta({ ...meta, phase: next.phase });
+    if (meta && meta.phase !== next.phase) this.putMeta({ ...meta, phase: next.phase }); // most moves keep the phase
   }
 
   clearGame(): void {

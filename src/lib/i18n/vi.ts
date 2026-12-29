@@ -638,7 +638,7 @@ export const vi: Dict = {
     eyebrow: 'Game bài online · 2 đến 10 người',
     titleLine1: 'Đánh hết bài trước,',
     titleLine2: 'là thắng.',
-    subtitle: 'Chơi như UNO, nhưng có thêm bom, đấu tay đôi, đổi bài và cộng dồn tới tấp.',
+    subtitle: 'Đánh lá trùng màu hoặc trùng số, và coi chừng bom, đấu tay đôi, đổi bài, cộng dồn tới tấp.',
     createRoom: 'Tạo phòng',
     browseRooms: 'Tìm phòng',
     quickPlay: 'Chơi nhanh online',

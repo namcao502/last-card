@@ -94,7 +94,7 @@ export const terms: LegalDoc = {
     },
     {
       heading: '7. Không liên kết',
-      paragraphs: ['"Last Card" là một dự án độc lập, không liên kết, không được bảo trợ hay xác nhận bởi Mattel hoặc UNO.'],
+      paragraphs: ['"Last Card" là một dự án độc lập, không liên kết, không được bảo trợ hay xác nhận bởi bất kỳ game bài hay nhà phát hành nào khác.'],
     },
     {
       heading: '8. Thay đổi và liên hệ',

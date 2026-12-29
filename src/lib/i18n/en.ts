@@ -653,7 +653,7 @@ export const en = {
     eyebrow: 'Online card game · 2 to 10 players',
     titleLine1: 'Empty your hand first,',
     titleLine2: 'and you win.',
-    subtitle: 'UNO-style rules, plus draw stacks, duels, bombs and swaps.',
+    subtitle: 'Match the color or the number, and watch out for draw stacks, duels, bombs and swaps.',
     createRoom: 'New room',
     browseRooms: 'Find room',
     playVsBots: 'Play vs bots',

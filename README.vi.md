@@ -4,7 +4,7 @@
 
 **Đánh hết bài trước là thắng. Nghe dễ, cho tới khi có người ném bom.**
 
-Game bài online cho 2 đến 10 người. Chơi như UNO, nhưng có thêm bom, đấu tay đôi, đổi bài và cộng dồn tới tấp.
+Game bài online cho 2 đến 10 người. Đánh lá trùng màu hoặc trùng số, và coi chừng bom, đấu tay đôi, đổi bài, cộng dồn tới tấp.
 
 ### [▶ Chơi ngay tại lastcard.workday.com.de](https://lastcard.workday.com.de)
 
@@ -40,7 +40,7 @@ Luật đầy đủ có ngay trong game, ở mục **Luật chơi**.
 
 | Đêm | Quán trà |
 |---|---|
-| ![Giao diện Đêm: có người đòi đổi bài](docs/images/vi/table-night.webp) | ![Giao diện Quán trà](docs/images/vi/table-tea.webp) |
+| ![Giao diện Đêm: có người vừa đổi cả tay bài với bạn](docs/images/vi/table-night.webp) | ![Giao diện Quán trà](docs/images/vi/table-tea.webp) |
 
 ### Chơi trên điện thoại cũng gọn
 
@@ -49,7 +49,7 @@ Mở bằng trình duyệt là chơi, hoặc thêm ra màn hình chính để ch
 <p align="center">
   <img src="docs/images/vi/phone-turn.webp" width="30%" alt="Tới lượt bạn trên điện thoại">
   <img src="docs/images/vi/phone-duel.webp" width="30%" alt="Chọn người để đấu tay đôi">
-  <img src="docs/images/vi/phone-stack.webp" width="30%" alt="Đang bị cộng +2">
+  <img src="docs/images/vi/phone-stack.webp" width="30%" alt="Đang đấu tay đôi, +4 đang đến">
 </p>
 
 ## Dành cho lập trình viên

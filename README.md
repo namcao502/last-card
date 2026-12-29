@@ -4,7 +4,7 @@
 
 **Empty your hand first and you win. Easy, until somebody throws a bomb.**
 
-An online card game for 2 to 10 players. It plays like UNO, plus bombs, duels, hand swaps and draw stacks that just keep growing.
+An online card game for 2 to 10 players. Match the color or the number, and watch out for bombs, duels, hand swaps and draw stacks that just keep growing.
 
 ### [▶ Play now at lastcard.workday.com.de](https://lastcard.workday.com.de)
 
@@ -40,7 +40,7 @@ The full rules are in the game, under **Rules**.
 
 | Night | Tea house |
 |---|---|
-| ![Night theme: a player wants to swap hands](docs/images/en/table-night.webp) | ![Tea house theme](docs/images/en/table-tea.webp) |
+| ![Night theme: you drew a card you can play](docs/images/en/table-night.webp) | ![Tea house theme](docs/images/en/table-tea.webp) |
 
 ### Just as good on a phone
 

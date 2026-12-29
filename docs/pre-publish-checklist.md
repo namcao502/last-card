@@ -18,9 +18,9 @@ nothing here has been measured on a live deployment yet.
 
 - [x] **Privacy policy + Terms pages.** Done: `/privacy`, `/terms`. Required with Google sign-in (and for OAuth consent-screen
       verification).
-- [x] Keep "UNO" out of all UI, metadata and store listings (Mattel trademark). Do not mimic UNO card
-      art / trade dress (white tilted oval, logo, font). Rules themselves are fine.
-      Checked 2026-12-10: UNO appears only in the Terms disclaimer; card back uses a square badge.
+- [x] Keep other card games' brand names out of the whole repo: UI, Terms, metadata, store listings, README. Do not
+      mimic their card art / trade dress (tilted oval, logo, font). Rules themselves are fine.
+      Checked 2026-12-29: no brand name left; the card back uses a square badge.
 
 ## Cost / operations
 

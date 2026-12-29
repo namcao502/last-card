@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Real-time, **server-authoritative** multiplayer "Last Card" (an expanded UNO-like card game). A pure
+Real-time, **server-authoritative** multiplayer "Last Card" (a shedding card game: match the color or the number, plus action cards). A pure
 TypeScript rule engine is the single source of truth, consumed **as source** by both the Vite SPA web
 client and the Cloudflare Worker. Clients never write game state; every action is re-validated
 server-side inside the room's Durable Object. Firebase is used for **Authentication only**.

@@ -1,6 +1,6 @@
 # Last Card - Full Rules
 
-Last Card is a server-authoritative multiplayer shedding game in the UNO / Crazy Eights family. The
+Last Card is a server-authoritative multiplayer shedding game in the Crazy Eights family. The
 goal is simple - be the first to empty your hand - but getting there is not, because the deck is full
 of draw stacks, reversals, duels, bombs, and cards that mess with other players' hands.
 

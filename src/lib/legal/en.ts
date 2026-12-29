@@ -94,7 +94,7 @@ export const terms: LegalDoc = {
     },
     {
       heading: '7. No affiliation',
-      paragraphs: ['"Last Card" is an independent project. It is not affiliated with, endorsed by or sponsored by Mattel or UNO.'],
+      paragraphs: ['"Last Card" is an independent project. It is not affiliated with, endorsed by or sponsored by any other card game or its publisher.'],
     },
     {
       heading: '8. Changes and contact',

@@ -21,6 +21,7 @@ nothing here has been measured on a live deployment yet.
 - [x] Keep other card games' brand names out of the whole repo: UI, Terms, metadata, store listings, README. Do not
       mimic their card art / trade dress (tilted oval, logo, font). Rules themselves are fine.
       Checked 2026-12-29: no brand name left; the card back uses a square badge.
+      Checked 2026-12-30: action-card pictures (`src/lib/cards/art.tsx`) and card-back patterns are drawn for this game.
 
 ## Cost / operations
 

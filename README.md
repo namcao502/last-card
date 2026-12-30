@@ -24,6 +24,8 @@ Got a pair, a run or three pairs in a row? Play the whole set at once. Facing a 
 
 ## One card can flip the whole game
 
+Every action card shows what it does right in the middle: a +8 really has eight cards fanned out on it.
+
 ![The special cards](docs/images/en/special-cards.webp)
 
 There is also **/2** (draw only half, or a quarter if you play two), **Reverse**, **Steal**, **Gift**, **Eye**, **Draw-until-color** and more. Strong cards usually have an answer: Shield and Counter stop draw stacks, bombs and even a Swap.
@@ -35,12 +37,14 @@ The full rules are in the game, under **Rules**.
 - **Three themes, three background tunes:** Sunset, Night and Tea house, plus seasonal decorations such as Tet, Mid-Autumn and Christmas.
 - **Your own deck:** pick Default, Lite or Chaos, or set the count of every card, 4 or 5 colors, a time limit, and a 25 or 30 card hand limit.
 - **Short on players? Play anyway:** fill the table with bots, and friends can still sit down mid-game.
-- **A leaderboard and 28 achievements:** unlock new card backs and wear a badge next to your name.
+- **A leaderboard and 28 achievements:** wear a badge next to your name and unlock card backs, each with its own pattern.
 - **Room chat and spectating,** in English and Vietnamese.
+
+![Seven card backs, from Classic red to Midnight](docs/images/en/card-backs.webp)
 
 | Night | Tea house |
 |---|---|
-| ![Night theme: you drew a card you can play](docs/images/en/table-night.webp) | ![Tea house theme](docs/images/en/table-tea.webp) |
+| ![Night theme: a +2 is on its way to another player](docs/images/en/table-night.webp) | ![Tea house theme: somebody just played a Swap](docs/images/en/table-tea.webp) |
 
 ### Just as good on a phone
 
@@ -49,7 +53,7 @@ Play in the browser, or add it to your home screen to run it full screen like an
 <p align="center">
   <img src="docs/images/en/phone-turn.webp" width="30%" alt="Your turn, on a phone">
   <img src="docs/images/en/phone-duel.webp" width="30%" alt="Choosing who to duel">
-  <img src="docs/images/en/phone-table.webp" width="30%" alt="Another player just drew two cards">
+  <img src="docs/images/en/phone-stack.webp" width="30%" alt="A draw stack has grown to 14 cards">
 </p>
 
 ## For developers

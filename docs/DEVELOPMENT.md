@@ -15,6 +15,7 @@ worker             Cloudflare Worker + Durable Objects - authoritative. One Room
                    Also proxies Firebase's /__/auth/* so Google sign-in shows our own domain.
 src                Vite + React Router SPA - pages/, components/, lib/ (`@/` points here): landing page,
                    lobby + deck config, game table, chat, leaderboard. Built to dist/ and served by the Worker's assets binding.
+                   Card pictures are SVG drawn for this game: lib/cards/art.tsx (faces), assets/card-backs/ (backs).
 public             Static assets (icons, manifest, service worker).
 e2e                Playwright specs and both Playwright configs.
 wrangler.jsonc     Worker config.   firebase.json  Auth emulator only.

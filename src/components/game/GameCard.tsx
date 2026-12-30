@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import type { Card } from '@last-card/engine';
 import { CARD_SIZE, CARD_SIZE_LARGE, Glyph } from './CardBack';
 import { cn } from '@/lib/utils';
+import { CardArt, hasCardArt } from '@/lib/cards/art';
 import { CardIcon, hasCardIcon } from '@/lib/cards/icons';
 import { CARD_COLORS, COLORS, TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
@@ -54,6 +55,10 @@ interface GameCardProps {
 export function GameCard({ card, selected, playable, dimmed, small, large, onClick, onInspect }: GameCardProps) {
   const t = useT();
   const showIcon = hasCardIcon(card);
+  // Full-size action cards act out their effect in the centre; small ones only have room for the icon.
+  const showArt = !small && hasCardArt(card);
+  // Draws and x2 also print their value large over the art, so they need no second corner.
+  const valueOnArt = showArt && (card.kind === 'draw' || card.kind === 'mult');
   const value = faceText(card);
   // Icon cards print their short name under the icon, so black specials are told apart at a glance.
   // Reverse-draw keeps its value in the corners instead (a label there collides with the corner mark).
@@ -87,12 +92,19 @@ export function GameCard({ card, selected, playable, dimmed, small, large, onCli
         {!small && (
           <>
             <span className="absolute left-1 top-1">{cornerMark(true)}</span>
-            <span className="absolute bottom-1 right-1 rotate-180">{cornerMark(false)}</span>
+            {!valueOnArt && <span className="absolute bottom-1 right-1 rotate-180">{cornerMark(false)}</span>}
           </>
         )}
-        <span className="flex flex-col items-center justify-center font-heading leading-none [text-shadow:0_3px_0_rgba(0,0,0,0.15)]">
-          {showIcon ? (
-            <CardIcon card={card} className={small ? 'h-5 w-5' : 'h-10 w-10 sm:h-12 sm:w-12'} />
+        <span className={cn('flex flex-col items-center justify-center font-heading leading-none [text-shadow:0_3px_0_rgba(0,0,0,0.15)]', showArt && (valueOnArt ? 'pt-4' : 'pt-2.5'))}>
+          {showArt ? (
+            <>
+              <CardArt card={card} className={cn(large ? 'h-12 w-12' : 'h-11 w-11', 'sm:h-[60px] sm:w-[60px]')} />
+              {valueOnArt && (
+                <Glyph text={value} className="-mt-5 text-[2rem] font-black [paint-order:stroke_fill] [text-shadow:none] sm:-mt-6 sm:text-[2.6rem]" style={{ WebkitTextStroke: `6px ${fill}` }} />
+              )}
+            </>
+          ) : showIcon ? (
+            <CardIcon card={card} className="h-5 w-5" />
           ) : (
             <Glyph text={value} className={small ? (value.length >= 3 ? 'text-sm' : 'text-xl') : cn('font-bold', faceSize(value))} />
           )}

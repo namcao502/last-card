@@ -163,6 +163,8 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
   voices; `LEVEL` keeps music about 6 dB under the card cues), `player.ts`, `useTableMusic.ts`. Off by default, per device.
 - **Card backs:** colour, art tile (`src/assets/card-backs/<id>.svg`, drawn for this game) and tile size live in one
   `[data-card-back="<id>"]` rule per back in `globals.css`; face-down cards read them through `CardBack.tsx`.
+- **Card art:** full-size action cards show a picture of their effect (`src/lib/cards/art.tsx`, drawn for this game); small
+  cards, corners and hints use the plain icons in `icons.tsx`. A new card kind needs both.
 - Immutability is enforced by convention: `applyMove`/`skipTurn`/`forfeit`/`seatPlayer` all `clone()`
   the state first and return a new object. Never mutate the input `GameState`.
 - The history `log` is capped (`LOG_MAX` in turn-helpers.ts) and uses `seq`/`stackId`/`detail` fields the UI

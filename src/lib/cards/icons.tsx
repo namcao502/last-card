@@ -1,7 +1,7 @@
 import type { Card, CardKind } from '@last-card/engine';
 import {
   Ban, RotateCcw, Swords, Bomb, Recycle, Eye, ArrowLeftRight,
-  Hand, Gift, VenetianMask, Shield, Reply, Rainbow, Divide, Undo2, type LucideIcon,
+  Hand, Gift, Layers, Shield, Reply, Rainbow, Divide, Undo2, type LucideIcon,
 } from 'lucide-react';
 
 /**
@@ -19,7 +19,7 @@ const CARD_ICONS: Partial<Record<CardKind, LucideIcon>> = {
   swap: ArrowLeftRight,
   steal: Hand,
   gift: Gift,
-  drawUntilColor: VenetianMask,
+  drawUntilColor: Layers,
   shield: Shield,
   counter: Reply,
   wild: Rainbow,

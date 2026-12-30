@@ -24,8 +24,8 @@ const CARD_BACK_ART = back('var(--card-art-size)');
 export const CARD_BACK_ART_SMALL = back('calc(var(--card-art-size) * .6)');
 
 /** Decorative text drawn by CSS, so it is not counted as the owning button's visible label (axe label-content-name-mismatch). */
-export function Glyph({ text, className }: { text: string; className?: string }) {
-  return <span aria-hidden data-glyph={text} className={cn("before:content-[attr(data-glyph)]", className)} />;
+export function Glyph({ text, className, style }: { text: string; className?: string; style?: CSSProperties }) {
+  return <span aria-hidden data-glyph={text} className={cn("before:content-[attr(data-glyph)]", className)} style={style} />;
 }
 
 /** Face-down card: ivory stock, a panel with the chosen back's art and a square badge ("LC" unless labelled). Same footprint as GameCard. */

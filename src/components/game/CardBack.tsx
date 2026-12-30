@@ -15,20 +15,20 @@ export const CARD_SIZE = 'h-[106px] w-[74px] sm:h-[136px] sm:w-24';
 /** Centre-pile footprint: 84x118 below the sm breakpoint, 110x154 from it up. */
 export const CARD_SIZE_LARGE = 'h-[118px] w-[84px] sm:h-[154px] sm:w-[110px]';
 
-// --frame/--frame2 come from the table theme; fallbacks keep cards outside the table (lobby, info) looking right.
-const BACK_PATTERN = [
-  'repeating-linear-gradient(45deg, transparent 0 6px, rgba(255,255,255,.14) 6px 7px)',
-  'repeating-linear-gradient(-45deg, transparent 0 6px, rgba(255,255,255,.14) 6px 7px)',
-  'var(--paper-grain)',
-  'var(--card-back, var(--frame, #c9474f))',
-].join(', ');
+// --card-back/--card-art come from the chosen back (globals.css), --frame/--frame2 from the table theme; the fallbacks
+// keep cards outside the table (lobby, info) looking right.
+const back = (size: string) => `var(--paper-grain), var(--card-art) center / ${size}, var(--card-back, var(--frame, #c9474f))`;
+/** Background of a face-down card. */
+const CARD_BACK_ART = back('var(--card-art-size)');
+/** The same for tiny cards (seat fans, card flights, previews): smaller tiles, so the art still reads. */
+export const CARD_BACK_ART_SMALL = back('calc(var(--card-art-size) * .6)');
 
 /** Decorative text drawn by CSS, so it is not counted as the owning button's visible label (axe label-content-name-mismatch). */
 export function Glyph({ text, className }: { text: string; className?: string }) {
   return <span aria-hidden data-glyph={text} className={cn("before:content-[attr(data-glyph)]", className)} />;
 }
 
-/** Face-down card: ivory stock, themed crosshatch panel and a square badge ("LC" unless labelled). Same footprint as GameCard. */
+/** Face-down card: ivory stock, a panel with the chosen back's art and a square badge ("LC" unless labelled). Same footprint as GameCard. */
 export function CardBack({ small, large, className, style, label }: CardBackProps) {
   const word = label !== undefined && label.length > 2;
   return (
@@ -43,7 +43,7 @@ export function CardBack({ small, large, className, style, label }: CardBackProp
     >
       <span
         className={cn('absolute flex items-center justify-center overflow-hidden', small ? 'inset-1 rounded-lg' : 'inset-[5px] rounded-[10px]')}
-        style={{ background: BACK_PATTERN }}
+        style={{ background: small ? CARD_BACK_ART_SMALL : CARD_BACK_ART }}
       >
         <span
           className={cn(

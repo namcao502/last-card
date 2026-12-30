@@ -245,7 +245,7 @@ for (const size of [{ width: 768, height: 1024 }, { width: 1024, height: 768 }, 
   });
 }
 
-test('the card back setting recolours face-down cards on the table', async ({ page }) => {
+test('the card back setting changes the colour and art of face-down cards on the table', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('lc-card-back', 'navy'));
   await startPractice(page);
   expect(await page.evaluate(() => document.documentElement.dataset.cardBack)).toBe('navy');
@@ -258,6 +258,21 @@ test('the card back setting recolours face-down cards on the table', async ({ pa
   const outsideTray = await page.evaluate((c) => Array.from(document.querySelectorAll('body *'))
     .filter((n) => !n.closest('[data-testid="tray"]') && getComputedStyle(n).backgroundColor === c).length, navy);
   expect(outsideTray).toBeGreaterThan(0);
+  // The art of the chosen back is painted, not the default one.
+  const art = await page.evaluate((c) => Array.from(document.querySelectorAll('body *'))
+    .filter((n) => getComputedStyle(n).backgroundColor === c && getComputedStyle(n).backgroundImage !== 'none')
+    .map((n) => getComputedStyle(n).backgroundImage), navy);
+  const navyArt = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--card-art'));
+  const classicArt = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.dataset.cardBack = 'classic';
+    const v = getComputedStyle(probe).getPropertyValue('--card-art');
+    probe.remove();
+    return v;
+  });
+  expect(navyArt).not.toBe(classicArt);
+  expect(art.length).toBeGreaterThan(1);
+  expect(new Set(art).size).toBe(1);
   mkdirSync(SCREENS_DIR, { recursive: true });
   await page.screenshot({ path: `${SCREENS_DIR}/card-back-navy.png` });
 });

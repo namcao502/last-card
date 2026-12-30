@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { Ban, Eye, Recycle, RotateCw, Sparkles, Swords } from 'lucide-react';
 import type { Card, CardColor } from '@last-card/engine';
 import { CARD_COLORS } from '@/lib/constants';
+import { CARD_BACK_ART_SMALL } from '../CardBack';
 import { GameCard } from '../GameCard';
 import { At, seatBox, type Box } from './fx-place';
 
@@ -52,7 +53,7 @@ export function CardFlight({ from, to, count = 1, sparkle = false, delay = 0 }: 
             className="absolute inset-0 rounded-[5px] border-2 border-lc-ivory"
             style={{
               transform: `translate(${i * 3}px, ${-i * 3}px)`,
-              background: 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.18) 3px 4px), var(--card-back, var(--frame, #c9474f))',
+              background: CARD_BACK_ART_SMALL,
               boxShadow: 'var(--paper-lift)',
             }}
           />

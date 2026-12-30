@@ -161,6 +161,8 @@ cannot finish on a black card"); the source ruleset is `docs/last-card-rules.md`
   hand layout, effect events, impact tiers...) and its unit tests live in `table/logic/`.
 - **Background music:** `src/lib/music/`: `songs.ts` (one tune per table theme, plain note data), `synth.ts` (Web Audio
   voices; `LEVEL` keeps music about 6 dB under the card cues), `player.ts`, `useTableMusic.ts`. Off by default, per device.
+- **Card backs:** colour, art tile (`src/assets/card-backs/<id>.svg`, drawn for this game) and tile size live in one
+  `[data-card-back="<id>"]` rule per back in `globals.css`; face-down cards read them through `CardBack.tsx`.
 - Immutability is enforced by convention: `applyMove`/`skipTurn`/`forfeit`/`seatPlayer` all `clone()`
   the state first and return a new object. Never mutate the input `GameState`.
 - The history `log` is capped (`LOG_MAX` in turn-helpers.ts) and uses `seq`/`stackId`/`detail` fields the UI

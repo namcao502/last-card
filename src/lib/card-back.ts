@@ -6,8 +6,6 @@ import { CARD_BACK_REWARDS } from '@last-card/protocol/achievements';
 export const CARD_BACKS = ['classic', 'navy', 'forest', 'gold', 'royal', 'ember', 'midnight'] as const satisfies readonly CardBackId[];
 
 export const CARD_BACK_KEY = 'lc-card-back';
-/** Preview colour per back; matches globals.css (classic shows the sunset table's frame red). */
-export const CARD_BACK_COLOR: Record<CardBackId, string> = { classic: '#c9474f', navy: '#2f4a7a', forest: '#2f6b4f', gold: '#b8862f', royal: '#6b3fa0', ember: '#c4561d', midnight: '#1d2342' };
 const DEFAULT_CARD_BACK: CardBackId = 'classic';
 
 /** The card back an achievement unlocks, if any. */
@@ -28,7 +26,7 @@ export function readCardBack(): CardBackId {
   }
 }
 
-/** The colour is a CSS variable keyed off <html data-card-back>; "classic" removes it (follows the table theme). */
+/** Colour and art are CSS variables keyed off data-card-back (globals.css), set here on <html>; "classic" removes it (follows the table theme). */
 export function applyCardBack(back: CardBackId): void {
   const root = document.documentElement;
   if (back === DEFAULT_CARD_BACK) root.removeAttribute('data-card-back');

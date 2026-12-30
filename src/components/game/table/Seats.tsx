@@ -5,6 +5,7 @@ import { TIMING } from '@/lib/constants';
 import { useT } from '@/lib/i18n/context';
 import { useServerNow } from '../source/useServerNow';
 import { TurnClock } from './TurnTimer';
+import { CARD_BACK_ART_SMALL } from '../CardBack';
 import { PlayerAvatar } from '../PlayerAvatar';
 import { PlayerBadge } from '@/components/achievements/PlayerBadge';
 import { onEllipse, seatAngle, seatParams } from './logic/table-shape';
@@ -121,7 +122,7 @@ function ReconnectCountdown({ lastSeen }: { lastSeen: number | undefined }) {
   return <SeatLabel>{t.game.offline(left)}</SeatLabel>;
 }
 
-/** Up to FAN_MAX striped backs fanned wide behind the avatar, so a hand's size reads at a glance. */
+/** Up to FAN_MAX card backs fanned wide behind the avatar, so a hand's size reads at a glance. */
 function CardFan({ count }: { count: number }) {
   const shown = Math.min(count, FAN_MAX);
   return (
@@ -131,7 +132,7 @@ function CardFan({ count }: { count: number }) {
           key={i}
           className="absolute -left-[14px] -top-[44px] h-[42px] w-[28px] rounded-[5px] border-2 border-lc-ivory sm:-left-[19px] sm:-top-[56px] sm:h-[54px] sm:w-[38px]"
           style={{
-            background: 'repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.18) 3px 4px), var(--card-back, var(--frame))',
+            background: CARD_BACK_ART_SMALL,
             boxShadow: 'var(--paper-lift)',
             transform: `rotate(${(i - (shown - 1) / 2) * 14}deg)`,
             transformOrigin: '50% 135%',

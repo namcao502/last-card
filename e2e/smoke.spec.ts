@@ -30,6 +30,21 @@ test.describe('Landing page', () => {
   });
 });
 
+test.describe('Vietnamese fonts', () => {
+  test.use({ locale: 'vi-VN' });
+
+  test('uses the small Vietnamese files and never downloads latin-ext', async ({ page }) => {
+    const fonts: string[] = [];
+    page.on('request', (r) => { if (r.url().includes('.woff2')) fonts.push(r.url()); });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect.poll(() => fonts.filter((u) => u.includes('-vietnamese-')).length).toBe(3);
+    await page.evaluate(() => document.fonts.ready);
+    expect(fonts.filter((u) => u.includes('-latin-ext-'))).toEqual([]);
+  });
+});
+
 test.describe('Room popups (URL-driven)', () => {
   const titles: Record<string, string> = {
     create: 'Create a room',
